@@ -2048,7 +2048,7 @@ function monsterRangeText(r,suffix=''){return r[0]===r[1]?r[0]+suffix:r[0]+'–'
 function monsterStageInfo(m,stage){let zs=m.zones?.length?[...m.zones].sort((a,b)=>a-b):m.kind==='boss'?[bossVariants.findIndex(b=>b.name===m.name)]:zones.map((z,i)=>i).filter(i=>foes.findIndex(f=>f.name===m.base)<Math.min(foes.length,3+i));zs=zs.filter(i=>zones[i]);return zs.map(i=>{let s=monsterStatRanges(m,i),mult=m.kind==='boss'?3:m.kind==='rare'?2:1,range=monsterRangeText,grid=rows=>'<div class="statgrid">'+rows.map(([k,v])=>'<div class="stat"><small>'+statLabel(k.split(' · ')[0],k)+'</small><b>'+esc(v)+'</b></div>').join('')+'</div>',val;
  if(stage==='Health')val=grid([['Max HP',range(s.hp)]]);
  else if(stage==='Mana')val=grid([['Max MP',range(s.mana)]])+ '<small>'+(isPinkcap(m)?'Healing magic · 4 MP per cast · 9s cooldown':s.spell?esc(s.spell)+' magic · 4 MP per cast':'No spellcasting')+'</small>';
- else if(stage==='Attack')val=grid([['Physical damage',range(s.atk)],['Magic damage',range(s.magic)],['Attack interval',range(s.interval,'s')],['Critical chance',range(s.crit,'%')]])+'<small>Base damage before defenses and combat modifiers.</small>';
+ else if(stage==='Attack')val=grid([[isEmberGuardian(m)?'Fire damage':'Physical damage',range(s.atk)],[isEmberGuardian(m)?'Fire spell damage':'Magic damage',range(s.magic)],['Attack interval',range(s.interval,'s')],['Critical chance',range(s.crit,'%')]])+'<small>Base damage before defenses and combat modifiers.</small>';
  else if(stage==='Resistance')val=grid([['Armor class',range(s.armorClass)],['Physical Resistance',range(s.physical,'%')],['Arcane Resistance',range(s.arcane,'%')],...Object.entries(s.elements).map(([k,v])=>[modifierDisplayLabel(k),range(v,'%')])])+'<small>Negative resistance indicates a weakness.</small>';
  else if(stage==='Attributes')val=grid(Object.entries(s.attrs).map(([k,v])=>[k+' · '+statNames[k],range(v)]));
  else if(isStripebackRider(m))val='<p>Rewards are earned after defeating the mount.</p>';
@@ -2285,7 +2285,7 @@ function playerArmorDamage(raw,armorValue){
  if(protection<=0)return hit-protection;
  return hit*(1-Math.min(.65,protection/(hit+protection)));
 }
-function enemyDamage(e,armorValue,variation){return Math.max(1,Math.round(playerArmorDamage((e.attackPower??e.atk)+variation,armorValue)*(e.damageFactor??1)))}
+function enemyDamage(e,armorValue,variation){let raw=(e.attackPower??e.atk)+variation,damage=isEmberGuardian(e)?raw*(1-elementalDefense('Fire')/100):playerArmorDamage(raw,armorValue);return Math.max(1,Math.round(damage*(e.damageFactor??1)))}
 function enemyMagicDamage(e,variation){let elemental=String(e.spell||'').toLowerCase()==='arcane'?arcaneResistance():elementalDefense(e.spell||'');return Math.max(1,Math.round(((e.magicDamage||e.atk)+variation)*(e.damageFactor??1)*(1-elemental/100)))}
 function encounterGroupSize(r,kind,random=Math.random){let roll=random();if(kind==='boss')return roll<.004?5:roll<.015?4:roll<.06?3:roll<.26?2:1;
  let depth=Number.isFinite(r.questDepth)?r.questDepth:r.questTier==='deep'?.9:r.questTier==='inner'?.65:.15;
@@ -2568,13 +2568,13 @@ function attackEnemyGroup(r,dt){
   if(cast)e.mana-=4;if(crit)d=Math.round(d*1.5);
   if(tryDodge(r)){
    if(index===0)r.cd.enemy=e.attackInterval??1.5;else e.rearCooldown=e.attackInterval??1.5;
-   combatEffect('dodge',0,false,{skillId:'dodge',color:'#a9e5c5',sourceX:enemyFormationX(r,index),ranged,spell:cast?e.spell:null,mineHorror:horror,emberFireball:isEmberGuardian(e),stripebackFire:isStripebackDrake(e)&&cast,sunbloomAttack:sunbloom?(cast?'pulse':'lash'):null,sourceSize:e.size||1});
+   combatEffect('dodge',0,false,{skillId:'dodge',color:'#a9e5c5',sourceX:enemyFormationX(r,index),ranged,spell:isEmberGuardian(e)?'Fire':cast?e.spell:null,mineHorror:horror,emberFireball:isEmberGuardian(e),stripebackFire:isStripebackDrake(e)&&cast,sunbloomAttack:sunbloom?(cast?'pulse':'lash'):null,sourceSize:e.size||1});
    recordDestinyCombatStyle(state,'dodge');destinyRecord(state,'defend',1);destinyRecord(state,'precision',1);log('Dodge! You evade '+e.name+'’s attack.');
    unlockAchievement(state,'skill:dodge:first',['Untouchable',8,'Combat','DEX','Successfully dodge an attack.']);continue;
   }
-  d=Math.max(1,Math.round(d*(1-destinyPassiveEffect(state,'damageReduction'))));if(cast&&d>0)noteVitalDamage(state,e.spell,performance.now(),Math.min(state.hp,d));destinyRecord(state,'damageTaken',Math.min(Math.max(0,state.hp),d)/10);state.hp-=d;if(sunbloom&&cast&&state.hp>0){let drained=Math.min(3,Math.max(0,state.mp));state.mp-=drained;if(drained>0)log(e.name+' drains '+Math.round(drained*10)/10+' mana.');}destinyRecord(state,'defend',.4);if(state.hp>0&&state.hp<maxHP()*.3)destinyRecord(state,'survival',1);
+  d=Math.max(1,Math.round(d*(1-destinyPassiveEffect(state,'damageReduction'))));if((cast||isEmberGuardian(e))&&d>0)noteVitalDamage(state,isEmberGuardian(e)?'Fire':e.spell,performance.now(),Math.min(state.hp,d));destinyRecord(state,'damageTaken',Math.min(Math.max(0,state.hp),d)/10);state.hp-=d;if(sunbloom&&cast&&state.hp>0){let drained=Math.min(3,Math.max(0,state.mp));state.mp-=drained;if(drained>0)log(e.name+' drains '+Math.round(drained*10)/10+' mana.');}destinyRecord(state,'defend',.4);if(state.hp>0&&state.hp<maxHP()*.3)destinyRecord(state,'survival',1);
   if(index===0)r.cd.enemy=e.attackInterval??1.5;else e.rearCooldown=e.attackInterval??1.5;
-  combatEffect('enemy',d,crit,{sourceX:enemyFormationX(r,index),ranged,spell:cast?e.spell:null,mineHorror:horror,emberFireball:isEmberGuardian(e),stripebackFire:isStripebackDrake(e)&&cast,sunbloomAttack:sunbloom?(cast?'pulse':'lash'):null,sourceSize:e.size||1});
+  combatEffect('enemy',d,crit,{sourceX:enemyFormationX(r,index),ranged,spell:isEmberGuardian(e)?'Fire':cast?e.spell:null,mineHorror:horror,emberFireball:isEmberGuardian(e),stripebackFire:isStripebackDrake(e)&&cast,sunbloomAttack:sunbloom?(cast?'pulse':'lash'):null,sourceSize:e.size||1});
   log(e.name+' '+(horror?(cast?'launches an explosive '+e.spell+' ball':crit?'lands a critical body slam':'leaps and slams into you'):sunbloom?(cast?'releases a violet Arcane pulse':crit?'lands a critical petal lash':'lashes with its petals'):isEmberGuardian(e)?(crit?'launches a critical fireball':'launches a fireball'):cast?(isStripebackDrake(e)?'breathes fire':'casts '+e.spell+' magic'):crit?'lands a critical hit':ranged?'fires at you':'hits you')+' for '+d+'.');
   if(state.hp<=0){gameOver('Slain by '+e.name+(cast?' ('+e.spell+' magic)':crit?' (critical hit)':''));return true}
  }
