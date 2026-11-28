@@ -272,6 +272,7 @@ const destinyClasses={
  ranger:{name:'Ranger',icon:'🏹',style:'precision',min:2,mods:{DEX:2,AGI:1},skills:['aimedShot','venomArrow','keenEye','quickDraw','martialEfficiency','dodge','multiShot','piercingShot']},
  monk:{name:'Monk',icon:'☯',style:'discipline',min:2,mods:{WIS:1,AGI:1,DEX:1},skills:['unarmedAttack','palmStrike','sweepingKick','pressurePoint','dragonKick','chiPalm','healingBreath','innerPeace','centered','ironFists']},
  cleric:{name:'Cleric',icon:'✚',style:'healing',min:2,mods:{WIS:2,CON:1},skills:['holyLight','smite','kindHands']},
+ defender:{name:'Defender',icon:'🛡',style:'guard',min:2,mods:{CON:1,AC:2},skills:['guardedStrike','defenderResolve']},
  knight:{name:'Knight',icon:'♜',style:'guard',min:2,mods:{CON:2,AC:1},skills:['shieldWall','lance','armorTraining']},
  warlock:{name:'Warlock',icon:'☽',style:'darkPath',min:2,mods:{INT:2,Dark:4},skills:['shadowBolt','lifeDrain','darkPact']},
  druid:{name:'Druid',icon:'🌿',style:'nature',min:2,mods:{WIS:1,CON:1,Poison:4},skills:['thornWhip','natureMend','woodlandSoul']},
@@ -279,22 +280,31 @@ const destinyClasses={
  merchant:{name:'Merchant',icon:'◈',style:'trade',min:2,mods:{CHA:1,LCK:2},skills:['coinToss','goodFortune']},
  jester:{name:'Jester',icon:'♧',style:'mischief',min:2,mods:{LCK:2,AGI:1},skills:['jesterTrick','foolsLuck']},
  ratcatcher:{name:'Ratcatcher',icon:'🐀',style:'rat',min:2,mods:{DEX:1,Poison:5,CON:1},skills:['ratBite','sewerBorn']},
- highCleric:{name:'High Cleric',icon:'☀',style:'healing',min:8,requires:['cleric'],mods:{WIS:3,CON:2},skills:['sacredRestoration']},
- warden:{name:'Warden',icon:'🌳',style:'nature',min:8,requires:['druid'],mods:{CON:3,WIS:2},skills:['livingRoots']},
+ highCleric:{name:'High Cleric',icon:'☀',style:'healing',min:8,tier:2,requires:['cleric','bard'],path:['healingSkill','heal','holy'],mods:{WIS:3,CON:2},skills:['sacredRestoration']},
+ warden:{name:'Warden',icon:'🌳',style:'nature',min:8,tier:2,requires:['druid','shaman'],path:['nature','healingSkill','defenseSkill'],mods:{CON:3,WIS:2},skills:['livingRoots']},
  warrior:{name:'Warrior',icon:'⚔',style:'physical',min:2,mods:{STR:2,CON:1},skills:['cleave','ironWill','shieldBash']},
  wizard:{name:'Wizard',icon:'✦',style:'magic',min:2,mods:{INT:2,WIS:1},skills:['fireball','frostBolt','arcaneFocus','magicMissile','combatMeditation']},
  rogue:{name:'Rogue',icon:'🗡',style:'escape',min:2,mods:{DEX:2,LCK:1},skills:['quickStrike','escapeArtist','backstab','slippery']},
  alchemist:{name:'Alchemist',icon:'⚗',style:'items',min:2,mods:{WIS:2,INT:1},skills:['vitalTonic','herbalLore','acidFlask']},
  villageLord:{name:'Village Lord',icon:'♜',style:'town',min:2,mods:{CHA:2,CON:1},skills:['rally','steward','commandStrike']},
  survivor:{name:'Survivor',icon:'♥',style:'survival',min:3,mods:{CON:2,AGI:1},skills:['secondWind','endurance','desperateBlow']},
- pyromancer:{name:'Pyromancer',icon:'🔥',style:'fire',min:6,requiresAny:['wizard','fireMage','sorcerer'],mods:{INT:2,'Fire damage':3},skills:['inferno','flameAffinity']},
- frostMage:{name:'Frost Mage',icon:'❄',style:'cold',min:6,requiresAny:['wizard','iceMage','sorcerer'],mods:{WIS:3,Cold:5},skills:['iceLance','frostAffinity']},
- spellblade:{name:'Spellblade',icon:'⚔',style:'hybrid',min:6,requires:['wizard','warrior'],mods:{STR:1,INT:2},skills:['spellStrike','battleFocus']},
- berserker:{name:'Berserker',icon:'🪓',style:'physical',min:6,requires:['warrior'],mods:{STR:3,CON:1},skills:['rageStrike','fury','bloodFury']},
- archmage:{name:'Archmage',icon:'☄',style:'magic',min:10,requiresAny:['wizard','sorcerer'],mods:{INT:3,WIS:2},skills:['starfall','deepMana','advancedCombatMeditation']},
- king:{name:'King',icon:'♛',style:'town',min:10,requires:['villageLord'],mods:{CHA:3,CON:2},skills:['royalGuard','royalResolve']}
+ pyromancer:{name:'Pyromancer',icon:'🔥',style:'fire',min:6,tier:2,requires:['wizard','fireMage'],path:['fire','magic'],mods:{INT:2,'Fire damage':3},skills:['inferno','flameAffinity']},
+ frostMage:{name:'Frost Mage',icon:'❄',style:'cold',min:6,tier:2,requires:['wizard','iceMage'],path:['cold','magic'],mods:{WIS:3,Cold:5},skills:['iceLance','frostAffinity']},
+ spellblade:{name:'Spellblade',icon:'⚔',style:'hybrid',min:6,tier:2,requires:['wizard','warrior'],path:['melee','magic'],mods:{STR:1,INT:2},skills:['spellStrike','battleFocus']},
+ berserker:{name:'Berserker',icon:'🪓',style:'physical',min:6,tier:2,requires:['warrior','survivor'],path:['melee','survival'],mods:{STR:3,CON:1},skills:['rageStrike','fury','bloodFury']},
+ archmage:{name:'Archmage',icon:'☄',style:'magic',min:10,tier:3,requires:['wizard','sorcerer'],requiresAny:['pyromancer','frostMage'],path:['magic','fire','cold','lightning'],mods:{INT:3,WIS:2},skills:['starfall','deepMana','advancedCombatMeditation']},
+ king:{name:'King',icon:'♛',style:'town',min:10,tier:3,requires:['villageLord','merchant','bard'],path:['town','trade','rescue'],mods:{CHA:3,CON:2},skills:['royalGuard','royalResolve']},
+ paladin:{name:'Paladin',icon:'✧',style:'guard',min:6,tier:2,requires:['warrior','defender'],path:['melee','healingSkill'],mods:{STR:1,CON:1,WIS:1,AC:1},skills:['radiantStrike','layOnHands','oathbound']},
+ grandmaster:{name:'Grandmaster',icon:'☯',style:'discipline',min:10,tier:3,requires:['monk','warrior','ranger'],path:['unarmed','melee','precision'],mods:{DEX:2,AGI:2,WIS:1},skills:['celestialFist','perfectBalance']},
+ divineChampion:{name:'Divine Champion',icon:'☀',style:'healing',min:14,tier:4,requires:['paladin','highCleric','warrior','defender','cleric'],path:['melee','healingSkill','holy','defenseSkill'],mods:{STR:2,WIS:2,CON:2,Holy:4},skills:['divineJudgment','sanctuary','divineVigor']}
 };
 const destinyActive={
+ guardedStrike:['Guarded Strike','🛡','Physical','physical',0,4.5,5,{CON:.75,STR:.25}],
+ radiantStrike:['Radiant Strike','✧','Magic','Holy',7,5,9,{STR:.55,WIS:.6}],
+ layOnHands:['Lay on Hands','✚','Support','heal',8,13,12,{WIS:.75,CON:.35}],
+ celestialFist:['Celestial Fist','☯','Physical','physical',6,5,10,{DEX:.8,AGI:.45},{stun:{base:.20,dex:.004,cap:.35,duration:1.4}}],
+ divineJudgment:['Divine Judgment','☀','Magic','Holy',16,7,18,{STR:.75,WIS:.9}],
+ sanctuary:['Sanctuary','✚','Support','heal',12,15,16,{WIS:.9,CON:.5}],
 
  shieldBash:['Shield Bash','🛡','Physical','physical',0,4.5,7,{CON:.65,STR:.45}],
  magicMissile:['Magic Missile','✧','Magic','arcane',5,3,5,{INT:.65,WIS:.15}],
@@ -375,6 +385,10 @@ function buffSkillFacts(id){
  return [...rows,['Cooldown','Duration',String(b.duration)+'s']];
 }
 const destinyPassive={
+ defenderResolve:['Defender’s Resolve','🛡',{CON:1,AC:2}],
+ oathbound:['Oathbound','✧',{CON:1,WIS:1,Holy:4}],
+ perfectBalance:['Perfect Balance','☯',{DEX:2,AGI:2}],
+ divineVigor:['Divine Vigor','☀',{CON:1,WIS:1},{hpRegen:.5}],
  heartyAppetite:['Hearty Appetite','♥',{CON:2,WIS:1}],
 
  combatMeditation:['Combat Meditation','✦',{}, {manaRegen:1}],
@@ -416,7 +430,7 @@ function destinyPassiveEffectsText(e={}){
 }
 function destinySupport(element){return ['heal','mana','buff','reaction','manaItem'].includes(element)}
 for(const [id,[name,icon,category,element,mana,cd,base,scaling,special={}]] of Object.entries(destinyActive)){
- const specialSummaries={unarmedAttack:'Quick unarmed strike with a chance to stun.',palmStrike:'A precise open-palm strike.',sweepingKick:'Sweeps up to 2 visible enemies.',pressurePoint:'Strikes a pressure point with a higher chance to stun.',dragonKick:'A powerful kick that ignores part of enemy armor.',chiPalm:'Focuses inner energy into Arcane damage.',healingBreath:'Controlled breathing restores health.',prismaticBolt:'Targets the weakest elemental resistance.',manaConservation:'Uses a mana item at 50% mana or less. Restores extra mana.',manaBurn:'Burns enemy mana for extra Arcane damage.',dodge:'Chance to evade an attack. Cooldown starts on success.',multiShot:'Fires at up to 3 enemies.',piercingShot:'A powerful physical shot.',cleave:'Hits up to 2 enemies.',fireball:'Fire damage to up to 2 enemies.',iceLance:'Cold damage to up to 2 enemies.',thunderClap:'Lightning damage to nearby enemies.',inferno:'Fire damage to nearby enemies.',starfall:'Arcane damage to nearby enemies.',lifeDrain:'Dark damage. Steals life.',desperateBlow:'More damage at low health.',songOfValor:'Temporarily raises Strength and Intelligence.',shieldWall:'Temporarily raises armor.',spiritWard:'Temporarily raises resistances.'};
+ const specialSummaries={guardedStrike:'Strike from behind your shield.',radiantStrike:'A melee weapon strike infused with Holy damage.',layOnHands:'Restores health through divine energy.',celestialFist:'A powerful unarmed strike with a chance to stun.',divineJudgment:'Holy damage to up to two visible enemies.',sanctuary:'Restores health through divine protection.',unarmedAttack:'Quick unarmed strike with a chance to stun.',palmStrike:'A precise open-palm strike.',sweepingKick:'Sweeps up to 2 visible enemies.',pressurePoint:'Strikes a pressure point with a higher chance to stun.',dragonKick:'A powerful kick that ignores part of enemy armor.',chiPalm:'Focuses inner energy into Arcane damage.',healingBreath:'Controlled breathing restores health.',prismaticBolt:'Targets the weakest elemental resistance.',manaConservation:'Uses a mana item at 50% mana or less. Restores extra mana.',manaBurn:'Burns enemy mana for extra Arcane damage.',dodge:'Chance to evade an attack. Cooldown starts on success.',multiShot:'Fires at up to 3 enemies.',piercingShot:'A powerful physical shot.',cleave:'Hits up to 2 enemies.',fireball:'Fire damage to up to 2 enemies.',iceLance:'Cold damage to up to 2 enemies.',thunderClap:'Lightning damage to nearby enemies.',inferno:'Fire damage to nearby enemies.',starfall:'Arcane damage to nearby enemies.',lifeDrain:'Dark damage. Steals life.',desperateBlow:'More damage at low health.',songOfValor:'Temporarily raises Strength and Intelligence.',shieldWall:'Temporarily raises armor.',spiritWard:'Temporarily raises resistances.'};
  let summary=specialSummaries[id]||(element==='heal'?'Restores health.':element==='mana'?'Restores mana.':element==='buff'?'Temporary buff.':(element==='arcane'?'Arcane':element.charAt(0).toUpperCase()+element.slice(1))+' damage.');
  skillDefs[id]={name,icon,category,cd:id,mana,element,base,special,description:(mana>0?mana+' mana · ':'')+cd+'s cooldown',summary};
 }
@@ -475,14 +489,23 @@ function destinyAffinity(p){let d=destinyInit(p),score=k=>(d.recent[k]||0)*1.5+M
 function destinyStyleWeight(p,key){let scores=destinyAffinity(p),v=scores[key]||0,peak=Math.max(1,...Object.values(scores));return v>0&&v/peak>=.045?1+16*Math.pow(v/peak,1.5):0}
 function destinySources(p){let d=destinyInit(p),c=destinyClasses[d.activeClass];return [...(c?[{name:c.name,mods:c.mods,source:'Current class'}]:[]),...Object.entries(d.gifts).map(([id,g])=>({name:g.name,mods:g.mods,source:'Divine gift'})),...(p.passiveSlots||[]).filter(id=>destinyPassive[id]).map(id=>({name:skillDefs[id].name,mods:skillDefs[id].mods,source:'Equipped passive'}))]}
 function destinyBonus(p,key){return destinySources(p).reduce((n,x)=>n+(x.mods[key]||0),0)}
-function destinyClassAllowed(p,id,nextLevel){
- let d=destinyInit(p),c=destinyClasses[id];
- let affinity=destinyAffinity(p),v=affinity[c.style]||0;
- if(id===d.activeClass||nextLevel<c.min||!(c.requires||[]).every(k=>experiencedClass(p,k,nextLevel))||c.requiresAny&&!c.requiresAny.some(k=>experiencedClass(p,k,nextLevel)))return false;
- if(previousDestinyClasses(p).includes(id))return true;
- if(id==='chef')return Math.max(Number(p.mealsCooked)||0,p.lastCookedMeal?1:0)>=1;
- return (v+previousClassStyleBonus(p,c.style))>=(c.min>=6?5:2)&&(destinyStyleWeight(p,c.style)+previousClassStyleBonus(p,c.style))>0;
+function destinyClassPrereqsMet(p,id,nextLevel){
+ let c=destinyClasses[id];return !!c&&nextLevel>=c.min&&(c.requires||[]).every(k=>experiencedClass(p,k,nextLevel))&&(!c.requiresAny||c.requiresAny.some(k=>experiencedClass(p,k,nextLevel)));
 }
+// Hidden advanced path weights: lifetime practice plus recent actions, with a synergy bonus for mixed playstyles.
+function destinyAdvancedWeight(p,c){
+ let d=destinyInit(p),strength=k=>{let recent=Math.max(0,Number(d.recent[k])||0),total=Math.max(0,Number(d.total[k])||0);return Math.min(1,(recent+Math.sqrt(total)*.65)/8)};
+ let scores=(c.path||[]).map(strength),average=scores.length?scores.reduce((a,b)=>a+b,0)/scores.length:0,synergy=scores.length?Math.min(...scores):0;
+ let affinity=.7+average*5+synergy*8,rarity=c.tier===4?.48:c.tier===3?.7:1;
+ return affinity*rarity;
+}
+function destinyClassAllowed(p,id,nextLevel){
+ let d=destinyInit(p),c=destinyClasses[id];if(!c||id===d.activeClass||!destinyClassPrereqsMet(p,id,nextLevel))return false;
+ if(c.tier>1||previousDestinyClasses(p).includes(id))return true;
+ if(id==='chef')return Math.max(Number(p.mealsCooked)||0,p.lastCookedMeal?1:0)>=1;
+ let v=destinyAffinity(p)[c.style]||0;return (v+previousClassStyleBonus(p,c.style))>=2&&(destinyStyleWeight(p,c.style)+previousClassStyleBonus(p,c.style))>0;
+}
+function destinyOfferStillValid(p,o,nextLevel=p.level+1){return destinySkillOfferAllowed(p,o)&&(o.kind!=='class'||(o.classId!==destinyInit(p).activeClass&&destinyClassPrereqsMet(p,o.classId,nextLevel)))}
 function destinySkillClass(id){return Object.entries(destinyClasses).find(([,c])=>c.skills.includes(id))?.[0]||null}
 function destinySkillLabel(id){if(id==='basicCooking')return 'Basic Skill';let c=destinyClasses[destinySkillClass(id)];return c?c.name+' Skill':''}
 function destinySkillTag(id){let label=destinySkillLabel(id);return label?'<small class="destiny-skill-origin">'+esc(label)+'</small>':''}
@@ -511,7 +534,7 @@ function destinyOfferPool(p,nextLevel){
  if(!p.learnedSkills.includes('basicCooking'))add('skill-basicCooking','passive','Basic Cooking','🍲',shortSkillChoice('basicCooking'),2.5+Math.min(8,Math.log2(1+Math.max(0,Number(p.foodEaten)||0))*1.8),'green',{skillId:'basicCooking'});
  for(const [id,c] of Object.entries(destinyClasses)){
   let aff=w(c.style),current=id===d.activeClass;
-  if(destinyClassAllowed(p,id,nextLevel))add('class-'+id,'class',c.name,c.icon,destinyModText(c.mods),Math.max(former.has(id)?3:0,aff)*(d.activeClass ? .32 : 1.25)*(former.has(id)?1.35:1),'gold',{classId:id});
+  if(destinyClassAllowed(p,id,nextLevel)){let classWeight=c.tier>1?destinyAdvancedWeight(p,c):Math.max(former.has(id)?3:0,aff);add('class-'+id,'class',c.name,c.icon,destinyModText(c.mods),classWeight*(d.activeClass?.32:1.25)*(former.has(id)?1.35:1),'gold',{classId:id});}
   if(current)for(const skill of c.skills)if(!p.learnedSkills.includes(skill)){
    let def=skillDefs[skill],passive=def.type==='passive';
    add('skill-'+skill,passive?'passive':'skill',def.name,def.icon,shortSkillChoice(skill),16+aff*1.4,'violet',{skillId:skill,classId:id});
@@ -522,24 +545,24 @@ function destinyOfferPool(p,nextLevel){
 function destinyChoose(pool,random=Math.random){let n=random()*pool.reduce((sum,x)=>sum+x.weight,0);for(const x of pool){n-=x.weight;if(n<=0)return x}return pool[pool.length-1]}
 function destinyPrepare(p,random=Math.random){
  let d=destinyInit(p);if(p.xp<xpGoal(p))return null;
- if(d.pending?.rules===3&&new Set(d.pending.offers.map(o=>o.id)).size===3&&d.pending.offers.every(o=>destinySkillOfferAllowed(p,o))){for(let o of d.pending.offers)if(o.skillId&&skillDefs[o.skillId])o.desc=shortSkillChoice(o.skillId);return d.pending;}
+ if(d.pending?.rules===4&&new Set(d.pending.offers.map(o=>o.id)).size===3&&d.pending.offers.every(o=>destinyOfferStillValid(p,o))){for(let o of d.pending.offers)if(o.skillId&&skillDefs[o.skillId])o.desc=shortSkillChoice(o.skillId);return d.pending;}
  let next=p.level+1,pool=destinyOfferPool(p,next),offers=[],take=(list)=>{if(!list.length)return;let o=destinyChoose(list,random);offers.push(o);pool=pool.filter(x=>x.id!==o.id)};
  // Migrate already revealed offers without rerolling valid rewards.
  if(d.pending){for(const old of d.pending.offers){
    let fresh=pool.find(o=>o.id===old.id);
-   if(old.kind==='class'&&destinyClasses[old.classId]&&old.classId!==d.activeClass)fresh={...old,desc:destinyModText(destinyClasses[old.classId].mods),tone:'gold'};
-   if(fresh&&!offers.some(o=>o.id===fresh.id)&&destinySkillOfferAllowed(p,fresh)){delete fresh.rank;offers.push(fresh);pool=pool.filter(x=>x.id!==fresh.id)}
+   if(old.kind==='class'&&destinyOfferStillValid(p,old,next))fresh={...old,desc:destinyModText(destinyClasses[old.classId].mods),tone:'gold'};
+   if(fresh&&!offers.some(o=>o.id===fresh.id)&&destinyOfferStillValid(p,fresh,next)){delete fresh.rank;offers.push(fresh);pool=pool.filter(x=>x.id!==fresh.id)}
  }}
  // All three choices are random; an active class greatly increases its own skill weights.
- if(!d.pending&&!d.activeClass){let path=pool.filter(o=>o.kind==='class');if(path.length)take(path)}
+ if(!d.pending){let path=pool.filter(o=>o.kind==='class');if(path.length&&(!d.activeClass||random()<.38))take(path)}
  while(offers.length<3&&pool.length)take(pool);
  if(!d.pending)for(let i=offers.length-1;i>0;i--){let j=Math.floor(random()*(i+1));[offers[i],offers[j]]=[offers[j],offers[i]]}
- d.pending={level:next,offers,rules:3};return d.pending;
+ d.pending={level:next,offers,rules:4};return d.pending;
 }
 function destinyDeliver(p){let d=destinyInit(p);if(p.run||p.pendingResult)return;while(d.reserve.length&&canStoreItem(p,d.reserve[0]))p.bag.push(d.reserve.shift())}
 function destinyApply(p,o){
  let d=destinyInit(p);
- if(o.kind==='class'){if(!Object.hasOwn(destinyClasses,o.classId)||d.activeClass===o.classId)return;d.activeClass=o.classId;if(!d.classHistory.includes(o.classId)){d.classHistory.push(o.classId);if(!p.achievements?.['destiny:class:'+o.classId+':1'])unlockAchievement(p,'destiny:class:'+o.classId,[destinyClasses[o.classId].name+' discovered',20,'Journey','Level','Discover this class.'])}}
+ if(o.kind==='class'){if(!destinyClassPrereqsMet(p,o.classId,p.level)||d.activeClass===o.classId)return;d.activeClass=o.classId;if(!d.classHistory.includes(o.classId)){d.classHistory.push(o.classId);if(!p.achievements?.['destiny:class:'+o.classId+':1'])unlockAchievement(p,'destiny:class:'+o.classId,[destinyClasses[o.classId].name+' discovered',20,'Journey','Level','Discover this class.'])}}
  else if(o.kind==='skill'||o.kind==='passive'){if(!destinySkillOfferAllowed(p,o))return;if(!p.learnedSkills.includes(o.skillId))p.learnedSkills.push(o.skillId);unlockAchievement(p,'destiny:skill:'+o.skillId,['Learned '+o.name,15,'Journey','Magic','Discover a new skill.'])}
  else if(o.kind==='gift'){d.gifts[o.giftId]={name:o.name,mods:o.mods};unlockAchievement(p,'destiny:gift:'+o.giftId,[o.name,45,'Journey','Magic','Receive a divine gift.'])}
  else if(o.kind==='equipment'){let i=treasure('rare');for(let n=0;n<40&&!i.slot;n++)i=treasure('rare');if(!i.slot)i=item('Veiled Blade','Main hand','rare',80,{ATK:5,STR:1});if(!i.magical){i.magical={key:'LCK',amount:1};i.mods={...i.mods,LCK:(i.mods?.LCK||0)+1};}d.reserve.push(classifyGear(i));destinyDeliver(p)}
@@ -566,7 +589,7 @@ function destinySkillPower(id,element=null){
  return Math.max(1,Math.round(n));
 }
 
-const areaSkillRules={sweepingKick:{limit:2,splash:.70},multiShot:{limit:3,splash:.70},cleave:{limit:2,splash:.75},fireball:{limit:2,splash:.65},iceLance:{limit:2,splash:.70},thunderClap:{limit:Infinity,splash:.70},inferno:{limit:Infinity,splash:.80},starfall:{limit:Infinity,splash:.80}};
+const areaSkillRules={divineJudgment:{limit:2,splash:.65},sweepingKick:{limit:2,splash:.70},multiShot:{limit:3,splash:.70},cleave:{limit:2,splash:.75},fireball:{limit:2,splash:.65},iceLance:{limit:2,splash:.70},thunderClap:{limit:Infinity,splash:.70},inferno:{limit:Infinity,splash:.80},starfall:{limit:Infinity,splash:.80}};
 
 function combatEnemies(r){return r?.enemy?[r.enemy,...(r.rearEnemies||[])]:[]}
 function isPinkcap(e){return (e?.base||e?.name)==='Pinkcap Trickster'||e?.name==='Rosecap Trickster'}
@@ -600,6 +623,9 @@ function areaSkillTargets(r,e,id){let rule=areaSkillRules[id],visible=visibleCom
 
 
 const skillWeaponRequirements={
+ guardedStrike:{types:['shield'],slot:'Off hand',label:'Requires shield',detail:'Equip a shield in your off hand.'},
+ radiantStrike:{types:['sword','dagger','axe','polearm','hammer','improvised','scythe'],label:'Requires melee weapon',detail:'Equip a melee weapon in your main hand.'},
+ celestialFist:{types:['unarmed'],label:'Requires both hands empty',short:'Unarmed',detail:'Unequip all items from both hand slots.'},
  shieldBash:{types:['shield'],slot:'Off hand',label:'Requires shield',detail:'Equip a shield in your off hand.'},
  shieldWall:{types:['shield'],slot:'Off hand',label:'Requires shield',detail:'Equip a shield in your off hand.'},
  royalGuard:{types:['shield'],slot:'Off hand',label:'Requires shield',detail:'Equip a shield in your off hand.'},
@@ -664,13 +690,14 @@ function skillTileRequirements(p,slot){
 }
 
 
+function recordDestinyCombatStyle(p,id){let d=skillDefs[id];if(!d)return;if(d.element==='heal'){destinyRecord(p,'healingSkill',2);return}if(d.element==='buff'){if(d.category==='Defense')destinyRecord(p,'defenseSkill',2);return}if(id==='normal'){let type=equipmentWeaponType(p.gear?.['Main hand']);destinyRecord(p,type==='bow'?'ranged':'melee',1);return}if(requiresRangedWeapon(id)){destinyRecord(p,'ranged',1);return}if(id==='radiantStrike'||id==='spellStrike'||(d.category==='Physical'&&!destinySupport(d.element)))destinyRecord(p,'melee',1);}
 function destinyCombat(r,e,id){
   let d=skillDefs[id];if(!destinyActive[id]||d.element==='reaction'||e.hp<=0||skillEquipmentWarning(state,id)||!skillActive(id)||(r.cd[d.cd]||0)>0||!destinyCanCast(id))return false;
   if(id==='manaConservation')return useLesserItem(r,Math.random,true);let element=id==='prismaticBolt'?prismaticElement(e):d.element,n=destinySkillPower(id,element);state.mp-=skillManaCost(id);r.cd[d.cd]=effectiveSkillCooldown(id);
   if(d.element==='heal'||d.element==='mana'){let heal=d.element==='heal',key=heal?'hp':'mp';n=Math.min((heal?maxHP():maxMP())-state[key],n);state[key]+=n;combatEffect(heal?'heal':'mana',Math.round(n),false,{skillId:id,name:d.name});destinyRecord(state,heal?'heal':'rest',2);log(d.name+' restores '+Math.round(n)+(heal?' HP.':' MP.'))}
   else if(d.element==='buff'){r.effects=(r.effects||[]).filter(e=>e.id!==id);let buff=buffSkillProfile(id);r.effects.push({id,name:d.name,mods:buff?.mods||d.special.mods,remaining:buff?.duration??d.special.duration});combatEffect('effect',0,false,{skillId:id,name:d.name});destinyRecord(state,'defend',2);log(d.name+' activated.')}
   else {let targets=areaSkillTargets(r,e,id),physical=d.category==='Physical',actual=0,total=0;for(let [j,target] of targets.entries()){let drained=0;if(id==='manaBurn'){drained=Math.min(Math.max(0,target.mana||0),manaBurnLimit());target.mana=Math.max(0,(target.mana||0)-drained);if(drained)log(d.name+' drains '+drained+' enemy mana.')}let amount=damageMonster(target,(n+drained)*(j?areaSkillRules[id]?.splash||1:1),element,d.special.armorPierce||0);actual+=Math.min(target.hp,amount);total+=amount;changeEnemyHP(target,-amount,'direct',element);tryMonkStun(r,target,id);combatEffect(physical?'slash':'arcane',amount,false,{skillId:id,name:j?'':d.name,targetX:enemyFormationX(r,combatEnemies(r).indexOf(target)),area:targets.length>1,color:({Fire:'#ffae62',Cold:'#9edfff',Poison:'#b4df78',Lightning:'#f4de8a',Holy:'#fff0aa',Dark:'#d5a2ee'})[element]})}destinyRecord(state,physical?'physical':'magic',physical?1:2.5);if(monkHandsEmpty(state)&&(physical||id==='chiPalm'))destinyRecord(state,'unarmed',1);destinyRecordDamage(state,element);if(d.special.drain){let heal=Math.min(maxHP()-state.hp,actual*d.special.drain*(1+destinyPassiveEffect(state,'skillHealing')));state.hp+=heal;if(heal>=1)combatEffect('heal',Math.round(heal))}log(d.name+' deals '+total+(id==='prismaticBolt'?' '+element:'')+' damage'+(targets.length>1?' across '+targets.length+' enemies':'')+'.')}
- return true;
+ recordDestinyCombatStyle(state,id);return true;
 }
 function destinyClassMarkup(p){let c=destinyClasses[destinyInit(p).activeClass];return c?'<div class="destiny-classes"><h3>Current class</h3><button class="destiny-class destiny-class-button" data-act="classHistory" aria-label="View previous classes"><span>'+c.icon+'</span><div><b>'+esc(c.name)+'</b><small>'+esc(destinyModText(c.mods))+'</small></div></button><dialog id="classHistoryDialog" class="game-dialog class-history-dialog" aria-labelledby="classHistoryTitle"></dialog></div>':''}
 function openClassHistory(){if(screen!=='camp'||!state)return;let d=$('classHistoryDialog');if(!d)return;let ids=previousDestinyClasses(state);d.innerHTML='<div class="stack"><div class="row spread"><h2 id="classHistoryTitle">Previous classes</h2>'+btn('×','classHistoryClose','ghost close-dialog')+'</div>'+(ids.length?'<div class="class-history-list">'+ids.map(id=>{let c=destinyClasses[id];return '<div class="destiny-class"><span aria-hidden="true">'+esc(c.icon)+'</span><div><b>'+esc(c.name)+'</b><small>'+esc(destinyModText(c.mods))+'</small></div></div>'}).join('')+'</div>':'<p class="muted">No previous classes yet.</p>')+'</div>';if(!d.open)d.showModal()}
@@ -683,7 +710,7 @@ function openDestiny(){
 }
 function claimDestiny(index){
  if(screen!=='camp'||!state||state.run||state.pendingResult||!levelReady())return false;
- let d=destinyInit(state),o=d.pending?.offers[index];if(!Number.isInteger(index)||!o)return false;if(!destinySkillOfferAllowed(state,o)){openDestiny();return false}
+ let d=destinyInit(state),o=d.pending?.offers[index];if(!Number.isInteger(index)||!o)return false;if(!destinyOfferStillValid(state,o)){openDestiny();return false}
  let dialog=$('destinyDialog');if(!dialog?.open||dialog.dataset.claiming)return false;dialog.dataset.claiming='1';
  dialog.querySelectorAll('button').forEach(b=>b.disabled=true);dialog.querySelector('[data-act="destinyChoose:'+index+'"]')?.classList.add('chosen');
  creditClassLevel(state);state.xp=0;state.level++;state.points+=3;destinyApply(state,o);d.pending=null;d.recent={};state.hp=Math.min(maxHP(),state.hp+20);state.mp=Math.min(maxMP(),state.mp+12);tab='character';save();
@@ -2203,7 +2230,7 @@ function useLesserItem(r,random=Math.random,conserve=false){if(!r?.cd||(conserve
 function activatePlayerSkill(r,e,id){
  if(skillEquipmentWarning(state,id))return false;
  if(id==='lesser')return useLesserItem(r);
- if(id==='normal'){let crit=Math.random()<skillCriticalChance('normal');let d=Math.max(1,attack()+rnd(-2,2))*(crit?2:1),elementHits=skillDamageBonuses();let poison=0;d=damageMonster(e,d,'physical')+elementHits.reduce((sum,[type,amount])=>{destinyRecordDamage(state,type,.5);let hit=damageMonster(e,amount*destinyDamageMultiplier(),type);if(String(type).toLowerCase()==='poison')poison+=hit;return sum+hit},0);changeEnemyHP(e,-d,'direct',elementHits.filter(([,amount])=>amount>0).map(([type])=>type),poison);r.cd.attack=1.2;destinyRecord(state,'physical',1);if(monkHandsEmpty(state))destinyRecord(state,'unarmed',1);r.flash=.25;combatEffect('slash',d,crit,{skillId:'normal',targetX:enemyFormationX(r,0),stormHammer:isStormHammer(state.gear?.['Off hand'])&&elementHits.some(([type,amount])=>type==='Lightning'&&amount>0)});unlockAchievement(state,'firstAttack');if(crit){destinyRecord(state,'crit',2);unlockAchievement(state,'firstCrit');}log(`${crit?'Critical! ':''}You strike for ${d}.`);return true}
+ if(id==='normal'){let crit=Math.random()<skillCriticalChance('normal');let d=Math.max(1,attack()+rnd(-2,2))*(crit?2:1),elementHits=skillDamageBonuses();let poison=0;d=damageMonster(e,d,'physical')+elementHits.reduce((sum,[type,amount])=>{destinyRecordDamage(state,type,.5);let hit=damageMonster(e,amount*destinyDamageMultiplier(),type);if(String(type).toLowerCase()==='poison')poison+=hit;return sum+hit},0);changeEnemyHP(e,-d,'direct',elementHits.filter(([,amount])=>amount>0).map(([type])=>type),poison);r.cd.attack=1.2;recordDestinyCombatStyle(state,'normal');destinyRecord(state,'physical',1);if(monkHandsEmpty(state))destinyRecord(state,'unarmed',1);r.flash=.25;combatEffect('slash',d,crit,{skillId:'normal',targetX:enemyFormationX(r,0),stormHammer:isStormHammer(state.gear?.['Off hand'])&&elementHits.some(([type,amount])=>type==='Lightning'&&amount>0)});unlockAchievement(state,'firstAttack');if(crit){destinyRecord(state,'crit',2);unlockAchievement(state,'firstCrit');}log(`${crit?'Critical! ':''}You strike for ${d}.`);return true}
  if(id==='arcane'){if(state.mp<6)return false;let d=damageMonster(e,arcaneAttack(),'arcane');state.mp-=6;changeEnemyHP(e,-d,'direct','arcane');r.cd.spark=4;destinyRecord(state,'magic',2.5);combatEffect('arcane',d,false,{skillId:'arcane',targetX:enemyFormationX(r,0)});unlockAchievement(state,'firstMagic');log(`Arcane spark deals ${d}.`);return true}
  return destinyCombat(r,e,id);
 }
@@ -2265,7 +2292,7 @@ function attackEnemyGroup(r,dt){
   if(tryDodge(r)){
    if(index===0)r.cd.enemy=e.attackInterval??1.5;else e.rearCooldown=e.attackInterval??1.5;
    combatEffect('dodge',0,false,{skillId:'dodge',color:'#a9e5c5',sourceX:enemyFormationX(r,index),ranged,spell:cast?e.spell:null,mineHorror:horror,stripebackFire:isStripebackDrake(e)&&cast,sunbloomAttack:sunbloom?(cast?'pulse':'lash'):null,sourceSize:e.size||1});
-   destinyRecord(state,'defend',1);destinyRecord(state,'precision',1);log('Dodge! You evade '+e.name+'’s attack.');
+   destinyRecord(state,'defend',1);destinyRecord(state,'defenseSkill',1);destinyRecord(state,'precision',1);log('Dodge! You evade '+e.name+'’s attack.');
    unlockAchievement(state,'skill:dodge:first',['Untouchable',8,'Combat','DEX','Successfully dodge an attack.']);continue;
   }
   if(cast&&d>0)noteVitalDamage(state,e.spell,performance.now(),Math.min(state.hp,d));state.hp-=d;if(sunbloom&&cast&&state.hp>0){let drained=Math.min(3,Math.max(0,state.mp));state.mp-=drained;if(drained>0)log(e.name+' drains '+Math.round(drained*10)/10+' mana.');}destinyRecord(state,'defend',.4);if(state.hp>0&&state.hp<maxHP()*.3)destinyRecord(state,'survival',1);
@@ -3249,6 +3276,7 @@ function combatEffect(type,amount,critical=false,detail={}){let at=performance.n
 
 /* Individually tuned visual signatures: type, tint, strength. */
 const skillVfx={
+ guardedStrike:['shield','#b5c8dc',.95],radiantStrike:['smite','#ffe6a1',1.1],layOnHands:['pillar','#f6e3a4',1],celestialFist:['palm','#d6e9e2',1.2],divineJudgment:['smite','#fff1b2',1.5],sanctuary:['pillar','#fff1b2',1.4],
  normal:['slash','#e9d6aa',1],arcane:['orb','#b1b9ff',1],lesser:['potion','#9bd9c5',.75],
  shieldBash:['shield','#b5c8dc',1],magicMissile:['missiles','#b9aaff',.8],backstab:['dagger','#aab4c9',1],acidFlask:['flask','#b2e75b',1],
  commandStrike:['banner','#f0ca75',1],desperateBlow:['crush','#f58c79',1.2],prismaticBolt:['orb','#e0baff',1.25],manaConservation:['fountain','#82d9ff',1],manaBurn:['drain','#bba0ff',1.25],lightningBolt:['bolt','#e4edff',1.25],
@@ -3263,6 +3291,7 @@ const skillVfx={
  iceLance:['iceLance','#a4edff',1.6],spellStrike:['spellSlash','#c4a4ff',1.3],rageStrike:['rage','#ee8d7d',1.5],starfall:['starfall','#d7b8ff',2],royalGuard:['royal','#f4d38b',1.3]
 };
 const passiveVfx={
+ defenderResolve:['#b4c8db','shield'],oathbound:['#f6dda5','cross'],perfectBalance:['#bce5dc','lotus'],divineVigor:['#f7e5a8','pulse'],
  combatMeditation:['#8dc9ff','orbit'],advancedCombatMeditation:['#beacff','double'],bloodFury:['#e27675','rage'],sacredRestoration:['#f2dda4','cross'],livingRoots:['#8cce83','roots'],
  teleport:['#b9adf3','wind'],arcaneReclamation:['#9cceff','orbit'],spellWeaver:['#bba4e8','runes'],fireHeart:['#f39454','embers'],winterSkin:['#a7dcea','snow'],silverTongue:['#e8c37c','notes'],quickDraw:['#c6daa0','wind'],martialEfficiency:['#e4c48b','crossed'],keenEye:['#d4d6a5','eye'],centered:['#9acdc7','lotus'],ironFists:['#e5c9a0','crossed'],kindHands:['#e9ddba','cross'],armorTraining:['#9bacbf','shield'],darkPact:['#bb92d5','shadow'],woodlandSoul:['#a2cb87','leaves'],stormAttuned:['#e8da94','spark'],goodFortune:['#edc76e','coins'],foolsLuck:['#d0a4dd','stars'],sewerBorn:['#a4b66f','bubbles'],slippery:['#99bcc2','wind'],
  ironWill:['#b2c3cb','shield'],arcaneFocus:['#9e9bea','runes'],escapeArtist:['#b4d1d0','wind'],herbalLore:['#9fc889','leaves'],steward:['#d0b581','banner'],endurance:['#d4a995','pulse'],flameAffinity:['#ffae6c','embers'],frostAffinity:['#a7dfff','snow'],battleFocus:['#b5a0d5','crossed'],fury:['#e6a28a','rage'],deepMana:['#8eb4f0','double'],royalResolve:['#ebce8e','crown']
