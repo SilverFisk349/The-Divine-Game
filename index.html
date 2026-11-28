@@ -2511,7 +2511,7 @@ const orbCrackSpecs=[
  {targets:5,width:36,speed:1.58,loot:[3,2,1,0,0,0]},
  {targets:6,width:28,speed:1.87,loot:[4,2,2,1,1,0,0,0]}
 ];
-const orbTau=Math.PI*2,orbShotTime=180,orbAim=Math.PI/2;
+const orbTau=Math.PI*2,orbShotTime=255,orbAim=Math.PI/2;
 let orbCrackFrame=0,orbCrackVisual=null;
 function orbAngle(a){return ((a%orbTau)+orbTau)%orbTau}
 function orbAngularDistance(a,b){return Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)))}
@@ -2619,7 +2619,7 @@ function orbCrackTick(now){
 }
 function orbCrackBlade(c,x,y,angle,z=1){orbSword(c,x,y,angle,z)}
 function drawOrbCrack(c,v,now){
- let session=v.session,cx=180,cy=153,r=81,col=rarity({rarity:session.rarity}),burst=v.finishAt?clamp((now-v.finishAt)/1050,0,1):0;
+ let session=v.session,cx=180,cy=130,r=81,col=rarity({rarity:session.rarity}),burst=v.finishAt?clamp((now-v.finishAt)/1050,0,1):0;
  rect(c,0,0,360,400,grad(c,0,0,0,400,'#162a35','#101a25'));glow(c,cx,cy,151,col+'25');
  c.save();c.strokeStyle='#c7ba8738';c.lineWidth=1;for(let rr of [98,111,126]){c.beginPath();c.arc(cx,cy,rr,0,orbTau);c.stroke()}for(let k=0;k<24;k++){let a=k*orbTau/24;line(c,[[cx+Math.cos(a)*113,cy+Math.sin(a)*113],[cx+Math.cos(a)*120,cy+Math.sin(a)*120]],'#c7ba8766',1)}c.restore();
  // An unfinished shot remains visually uncommitted until the blade arrives.
@@ -2637,7 +2637,7 @@ function drawOrbCrack(c,v,now){
  }
  if(v.finishAt){let win=session.outcome==='won';for(let j=0;j<(win?45:30);j++){let a=j*2.399,dist=15+burst*(85+seed(j+55)*95),x=cx+Math.cos(a)*dist,y=cy+Math.sin(a)*dist+burst*burst*35;c.save();c.globalAlpha=(1-burst)*.9;if(win){ellipse(c,x,y,2+seed(j)*3,1.5,orbVisualColors[j%orbVisualColors.length]);if(j%5===0){line(c,[[x-4,y],[x+4,y]],'#fff4ce',1.2);line(c,[[x,y-4],[x,y+4]],'#fff4ce',1.2)}}else{poly(c,[[x-5,y-3],[x+5,y-5],[x+3,y+6]],'#99a0b8','#d8d7c0')}c.restore()}}
  if(v.impactAt&&now-v.impactAt<350&&!v.finishAt){let q=(now-v.impactAt)/350;c.save();c.globalAlpha=1-q;glow(c,cx,cy+r,20+q*20,v.lastHit?'#ffe6a9bb':'#b9c8da77');c.restore()}
- if(!v.finishAt&&session.swords+(v.flight?1:0)>0){let y=v.flight?351-(351-(cy+r+9))*clamp((now-v.flight.start)/orbShotTime,0,1):351;line(c,[[cx,cy+r+26],[cx,321]],'#e6c78945',1);orbCrackBlade(c,cx,y,0,1.45);if(!v.flight){poly(c,[[cx-5,310],[cx,302],[cx+5,310]],'#e8d1a0');}}
+ if(!v.finishAt&&session.swords+(v.flight?1:0)>0){let startY=375,y=v.flight?startY-(startY-(cy+r+9))*clamp((now-v.flight.start)/orbShotTime,0,1):startY;line(c,[[cx,cy+r+26],[cx,startY-30]],'#e6c78945',1);orbCrackBlade(c,cx,y,0,1.45);if(!v.flight){poly(c,[[cx-5,startY-41],[cx,startY-49],[cx+5,startY-41]],'#e8d1a0');}}
 }
 function renderOrbCrackResult(session){
  let d=orbCrackDialog(),won=session.outcome==='won';
