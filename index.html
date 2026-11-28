@@ -546,44 +546,97 @@ function destinyOfferFacts(o,p=state){if(o.kind!=='skill'||!skillDefs[o.skillId]
 function destinyOfferFactMarkup(o,layout,p=state){if(!layout.mana&&!layout.cd)return '';let {mana,cd}=destinyOfferFacts(o,p);return '<span class="destiny-facts">'+(layout.mana?'<span class="destiny-fact destiny-mana">'+(mana>0?statIcon('MP')+' <span>Mana</span> <strong>'+mana+'</strong>':'')+'</span>':'')+(layout.cd?'<span class="destiny-fact destiny-cooldown">'+(cd>0?statIcon('Cooldown')+' <span>Cooldown</span> <strong>'+cd+'s</strong>':'')+'</span>':'')+'</span>'}
 
 function destinySkillOfferAllowed(p,o){if(o.skillId==='basicCooking')return o.kind==='passive'&&!p.learnedSkills.includes('basicCooking');if(!o.skillId&&o.kind!=='skill'&&o.kind!=='passive')return true;let id=destinyInit(p).activeClass;return !!id&&o.classId===id&&!!skillDefs[o.skillId]&&destinyClasses[id].skills.includes(o.skillId)&&!p.learnedSkills.includes(o.skillId)}
+// Every reward uses the same hidden profile. Absolute signals and normalized affinities keep uncommon playstyles possible.
+function destinyRewardProfile(p){
+ let scores=destinyAffinity(p),peak=Math.max(1,...Object.values(scores)),d=destinyInit(p);
+ return {style:k=>Math.min(1,Math.max(0,(scores[k]||0)/peak)),signal:k=>destinySignal(p,k)/8,stat:profile=>destinyStatFit(p,profile)/12,former:new Set(previousDestinyClasses(p)),active:d.activeClass};
+}
+function destinyRewardFit(p,profile,styles=[],signals=[],stats={}){
+ let avg=values=>values.length?values.reduce((a,b)=>a+b,0)/values.length:0;
+ return Math.min(3.4,1+1.05*avg(styles.map(profile.style))+1.15*avg(signals.map(profile.signal))+.8*profile.stat(stats));
+}
+function destinySkillProfile(id,c){
+ let d=skillDefs[id],element=String(d.element||'').toLowerCase(),e=d.effects||{},styles=[],signals=[],stats={...(destinyActive[id]?.[7]||{})};
+ if(d.type==='passive')for(let [k,v] of Object.entries(d.mods||{}))if(Object.hasOwn(statNames,k)&&v>0)stats[k]=v;
+ if(d.type==='passive'){
+  if(e.hpRegen||e.skillHealing)styles.push('healing','survival'),signals.push('healingSkill','heal');
+  if(e.manaRegen||e.reclaimMana)styles.push('magic'),signals.push('damage:magic','manaSpent');
+  if(e.crit||e.rangedCooldown)styles.push('precision'),signals.push('kill:critical','ranged');
+  if(e.unarmedDamage)styles.push('discipline'),signals.push('unarmed','kill:unarmed');
+  if(e.physicalMana||e.missingDamage)styles.push('physical','survival'),signals.push('melee','damage:physical');
+  if(e.flee||e.teleport)styles.push('escape'),signals.push('escape');
+  if(d.mods?.AC||d.mods?.CON)styles.push('guard'),signals.push('defend');
+  for(let type of resist)if(d.mods?.[type]||d.mods?.[type+' damage']){let t=type.toLowerCase();signals.push('damage:'+t,'kill:'+t);}
+ }
+ if(element==='heal'){styles.push('healing','survival');signals.push('healingSkill','heal');}
+ if(element==='mana'||element==='manaitem'){styles.push('magic');signals.push('manaSpent','item:mana','damage:magic');}
+ if(element==='buff'||element==='reaction'){styles.push(d.category==='Defense'?'guard':'music');signals.push('defenseSkill','defend');}
+ if(element==='physical'){styles.push('physical');signals.push('damage:physical','kill:physical');}
+ if(element==='arcane'||element==='prismatic'||resist.some(t=>t.toLowerCase()===element)){styles.push('magic');signals.push('damage:magic','kill:magic');if(element!=='prismatic')signals.push('damage:'+element,'kill:'+element);let path={fire:'firePath',cold:'icePath',lightning:'stormPath',holy:'healing',dark:'darkPath',poison:'nature'}[element];if(path)styles.push(path);}
+ for(let rule of skillEquipmentRules(id)){
+  if(rule.types?.includes('unarmed'))styles.push('discipline'),signals.push('gear:unarmed','kill:unarmed');
+  else if(rule.types?.includes('bow'))styles.push('precision'),signals.push('gear:bow','kill:ranged');
+  else if(rule.types?.includes('shield'))styles.push('guard'),signals.push('gear:shield','defenseSkill');
+  else for(let type of rule.types||[])signals.push('gear:'+type);
+ }
+ if(d.special?.stun)signals.push('stun','unarmed');if(d.special?.drain)signals.push('heal','damage:dark');
+ if(areaSkillRules[id])signals.push('combat:group');
+ if(['basicCooking','masterfulCooking'].includes(id)){styles.push('cooking');signals.push('cooking','item:food','gather');}
+ if(!Object.keys(stats).length)stats=destinyClassStatProfiles[destinySkillClass(id)]||destinyStatProfiles[c?.style]||{};
+ if(!styles.length&&c)styles.push(c.style);
+ return {styles:[...new Set(styles)],signals:[...new Set(signals)],stats};
+}
+function destinySkillOfferWeight(p,id,c,profile){
+ let d=skillDefs[id],fit=destinySkillProfile(id,c),weight=destinyRewardFit(p,profile,fit.styles,fit.signals,fit.stats),checks=skillEquipmentChecks(p,id);
+ if(checks.length)weight*=checks.every(x=>x.valid)?1.35:.68;
+ // Learned and successfully used abilities of a similar kind make compatible new abilities more likely.
+ let related=(p.learnedSkills||[]).filter(k=>k!==id&&skillDefs[k]&&(d.element&&skillDefs[k].element===d.element||d.type==='passive'&&skillDefs[k].type==='passive'&&skillDefs[k].category===d.category));
+ let familiarity=related.length?Math.max(...related.map(k=>profile.signal('skill:'+k))):0;
+ return weight*(1+.35*familiarity);
+}
 function destinyOfferPool(p,nextLevel){
- let d=destinyInit(p),out=[],add=(id,kind,name,icon,desc,weight,tone,extra={})=>{if(weight>0)out.push({id,kind,name,icon,desc,weight,tone,...extra})};
- let w=k=>destinyStyleWeight(p,k)+previousClassStyleBonus(p,k)+(k==='cooking'&&p.lastCookedMeal?Math.min(12,1+Math.log2(1+Math.max(1,Number(p.mealsCooked)||0))*2):0),former=new Set(previousDestinyClasses(p));
- add('healing','supplies','Healing Supplies','♥','+3 Lesser Healing Potions',4+w('survival')*.6+w('items')*.4,'ruby',{count:3});
- add('mana','supplies','Mana Supplies','✦','+3 Lesser Mana Potions',w('magic')*.65,'blue',{count:3});
- add('wood','resource','Forest’s Bounty','🪵','+100 Wood',3+w('town')*.8,'green',{count:100});
- add('gold','resource','Hidden Fortune','◈','+'+(100+nextLevel*25)+' Gold',4+w('escape')*.3,'gold',{count:100+nextLevel*25});
- add('villagers','people','New Beginnings','♟','+2 Villagers',2+w('town'),'green',{count:2});
- if(nextLevel>=4)add('equipment','equipment','Veiled Armament','◇','A random magical-quality equipment reward',2.5,'violet');
- const gifts=[['unbroken','Unbroken Spirit','♥',{CON:3},'survival'],['divineWisdom','Divine Wisdom','✦',{WIS:3,INT:2},'magic'],['divineMight','Divine Might','⚔',{STR:4},'physical'],['fortune','Fortune’s Favor','◈',{LCK:4},'escape'],['benevolence','Benevolence','♛',{CHA:4},'town']];
- if(nextLevel>=5)for(const [id,name,icon,mods,style] of gifts)if(!d.gifts[id]&&w(style)>3)add('gift-'+id,'gift',name,icon,destinyModText(mods)+' permanently',.12+w(style)*.035,'gold',{giftId:id,mods});
- if(!p.learnedSkills.includes('basicCooking'))add('skill-basicCooking','passive','Basic Cooking','🍲',shortSkillChoice('basicCooking'),2.5+Math.min(8,Math.log2(1+Math.max(0,Number(p.foodEaten)||0))*1.8),'green',{skillId:'basicCooking'});
+ let d=destinyInit(p),out=[],profile=destinyRewardProfile(p),add=(id,kind,name,icon,desc,weight,tone,extra={})=>{if(Number.isFinite(weight)&&weight>0)out.push({id,kind,name,icon,desc,weight,tone,...extra})};
+ let w=k=>destinyStyleWeight(p,k)+previousClassStyleBonus(p,k),former=profile.former,fit=(styles,signals,stats)=>destinyRewardFit(p,profile,styles,signals,stats);
+ let hpNeed=Math.min(1,profile.signal('damageTaken')+.35*profile.signal('heal')+.25*profile.signal('item:healing')),manaNeed=Math.min(1,profile.signal('manaSpent')+.35*profile.signal('item:mana'));
+ add('healing','supplies','Healing Supplies','♥','+3 Lesser Healing Potions',3.8*fit(['survival','healing','items'],['damageTaken','item:healing','heal'],{CON:1,WIS:.3})*(1+.6*hpNeed),'ruby',{count:3});
+ add('mana','supplies','Mana Supplies','✦','+3 Lesser Mana Potions',2.6*fit(['magic','sorcery','healing'],['manaSpent','item:mana','damage:magic'],{INT:1,WIS:1})*(1+.65*manaNeed),'blue',{count:3});
+ add('wood','resource','Forest’s Bounty','🪵','+100 Wood',3*fit(['town','nature'],['town','gather','woodSpent'],{STR:.45,CHA:1}),'green',{count:100});
+ add('gold','resource','Hidden Fortune','◈','+'+(100+nextLevel*25)+' Gold',3.6*fit(['trade','mischief','escape'],['trade','goldSpent','loot:rare'],{LCK:1,CHA:.6}),'gold',{count:100+nextLevel*25});
+ add('villagers','people','New Beginnings','♟','+2 Villagers',2.5*fit(['town','music'],['rescue','town','quest:Rescue'],{CHA:1}),'green',{count:2});
+ if(nextLevel>=4)add('equipment','equipment','Veiled Armament','◇','A random magical-quality equipment reward',2.8*fit(['physical','magic','guard','precision','discipline'],['quest:completed','kill:boss','loot:rare','gearChanges'],{STR:.5,DEX:.5,INT:.5,LCK:.5}),'violet');
+ const gifts=[['unbroken','Unbroken Spirit','♥',{CON:3},['survival','guard'],['damageTaken','defend']],['divineWisdom','Divine Wisdom','✦',{WIS:3,INT:2},['magic','healing'],['manaSpent','healingSkill']],['divineMight','Divine Might','⚔',{STR:4},['physical','hybrid'],['damage:physical','kill:melee']],['fortune','Fortune’s Favor','◈',{LCK:4},['trade','mischief','escape'],['loot:rare','discoveryCheck:LCK']],['benevolence','Benevolence','♛',{CHA:4},['town','music'],['rescue','trade']]];
+ if(nextLevel>=5)for(const [id,name,icon,mods,styles,signals] of gifts)if(!d.gifts[id])add('gift-'+id,'gift',name,icon,destinyModText(mods)+' permanently',.22*fit(styles,signals,mods),'gold',{giftId:id,mods});
+ if(!p.learnedSkills.includes('basicCooking'))add('skill-basicCooking','passive','Basic Cooking','🍲',shortSkillChoice('basicCooking'),2.3*destinySkillOfferWeight(p,'basicCooking',null,profile)*(1+Math.min(1,Math.log1p(Math.max(0,Number(p.foodEaten)||0))*.18)),'green',{skillId:'basicCooking'});
  for(const [id,c] of Object.entries(destinyClasses)){
   let aff=w(c.style),current=id===d.activeClass;
   if(destinyClassAllowed(p,id,nextLevel)){let classWeight=(c.tier>1?destinyAdvancedWeight(p,c):Math.max(former.has(id)?3:0,aff))*destinyClassFit(p,id,c);add('class-'+id,'class',c.name,c.icon,destinyModText(c.mods),classWeight*(d.activeClass?.32:1.25)*(former.has(id)?1.35:1),'gold',{classId:id});}
-  if(current)for(const skill of c.skills)if(!p.learnedSkills.includes(skill)){
-   let def=skillDefs[skill],passive=def.type==='passive';
-   add('skill-'+skill,passive?'passive':'skill',def.name,def.icon,shortSkillChoice(skill),(16+aff*1.4)*(1+Math.min(.35,destinyStatFit(p,destinyActive[skill]?.[7]||destinyClassStatProfiles[id]||destinyStatProfiles[c.style])*.035)),'violet',{skillId:skill,classId:id});
+  if(current){
+   let unknown=c.skills.filter(skill=>!p.learnedSkills.includes(skill)),normalizer=Math.sqrt(Math.max(1,unknown.length/3));
+   for(let skill of unknown){let def=skillDefs[skill],passive=def.type==='passive',weight=(8+aff*.45)*destinySkillOfferWeight(p,skill,c,profile)/normalizer;add('skill-'+skill,passive?'passive':'skill',def.name,def.icon,shortSkillChoice(skill),weight,'violet',{skillId:skill,classId:id});}
   }
  }
  return out;
 }
-function destinyChoose(pool,random=Math.random){let n=random()*pool.reduce((sum,x)=>sum+x.weight,0);for(const x of pool){n-=x.weight;if(n<=0)return x}return pool[pool.length-1]}
+function destinyOfferFamily(o){return ['skill','passive'].includes(o.kind)?'ability':['supplies','resource','people'].includes(o.kind)?'support':o.kind}
+function destinyChoose(pool,random=Math.random,chosen=[]){
+ let weighted=pool.map(o=>({o,w:o.weight*Math.pow(.58,chosen.filter(c=>destinyOfferFamily(c)===destinyOfferFamily(o)).length)})),n=random()*weighted.reduce((sum,x)=>sum+x.w,0);
+ for(let x of weighted){n-=x.w;if(n<=0)return x.o}return weighted[weighted.length-1]?.o;
+}
 function destinyPrepare(p,random=Math.random){
  let d=destinyInit(p);if(p.xp<xpGoal(p))return null;
- if(d.pending?.rules===4&&new Set(d.pending.offers.map(o=>o.id)).size===3&&d.pending.offers.every(o=>destinyOfferStillValid(p,o))){for(let o of d.pending.offers)if(o.skillId&&skillDefs[o.skillId])o.desc=shortSkillChoice(o.skillId);return d.pending;}
- let next=p.level+1,pool=destinyOfferPool(p,next),offers=[],take=(list)=>{if(!list.length)return;let o=destinyChoose(list,random);offers.push(o);pool=pool.filter(x=>x.id!==o.id)};
- // Migrate already revealed offers without rerolling valid rewards.
+ if(d.pending?.rules>=4&&new Set(d.pending.offers.map(o=>o.id)).size===3&&d.pending.offers.every(o=>destinyOfferStillValid(p,o))){for(let o of d.pending.offers)if(o.skillId&&skillDefs[o.skillId])o.desc=shortSkillChoice(o.skillId);return d.pending;}
+ let next=p.level+1,pool=destinyOfferPool(p,next),offers=[],take=(list)=>{if(!list.length)return;let o=destinyChoose(list,random,offers);offers.push(o);pool=pool.filter(x=>x.id!==o.id)};
+ // Keep existing valid frozen offers, including those from older saves.
  if(d.pending){for(const old of d.pending.offers){
    let fresh=pool.find(o=>o.id===old.id);
    if(old.kind==='class'&&destinyOfferStillValid(p,old,next))fresh={...old,desc:destinyModText(destinyClasses[old.classId].mods),tone:'gold'};
    if(fresh&&!offers.some(o=>o.id===fresh.id)&&destinyOfferStillValid(p,fresh,next)){delete fresh.rank;offers.push(fresh);pool=pool.filter(x=>x.id!==fresh.id)}
  }}
- // All three choices are random; an active class greatly increases its own skill weights.
- if(!d.pending){let path=pool.filter(o=>o.kind==='class');if(path.length&&(!d.activeClass||random()<.38))take(path)}
+ // First awakening is preserved; thereafter all three rewards use the weighted pool.
+ if(!d.pending&&!d.activeClass){let path=pool.filter(o=>o.kind==='class');if(path.length)take(path)}
  while(offers.length<3&&pool.length)take(pool);
  if(!d.pending)for(let i=offers.length-1;i>0;i--){let j=Math.floor(random()*(i+1));[offers[i],offers[j]]=[offers[j],offers[i]]}
- d.pending={level:next,offers,rules:4};return d.pending;
+ d.pending={level:next,offers,rules:5};return d.pending;
 }
 function destinyDeliver(p){let d=destinyInit(p);if(p.run||p.pendingResult)return;while(d.reserve.length&&canStoreItem(p,d.reserve[0]))p.bag.push(d.reserve.shift())}
 function destinyApply(p,o){
@@ -723,7 +776,7 @@ function destinyRecordGear(p){
  if(off==='shield')destinyRecord(p,'gear:shield',.35);if(Object.values(p.gear||{}).some(i=>gearMaterial(i)==='metal'))destinyRecord(p,'gear:metal',.2);
 }
 function recordDestinyCombatStyle(p,id){
- let d=skillDefs[id];if(!d)return;destinyRecord(p,'skill:'+id,1);let origin=destinySkillClass(id);if(origin)destinyRecord(p,'classSkill:'+origin,1);
+ let d=skillDefs[id];if(!d)return;destinyRecord(p,'skill:'+id,1);let cost=skillManaCost(id,p);if(cost>0)destinyRecord(p,'manaSpent',cost/5);let origin=destinySkillClass(id);if(origin)destinyRecord(p,'classSkill:'+origin,1);
  let current=destinyInit(p).activeClass;if(current)destinyRecord(p,'classPractice:'+current,.25);
  for(let passive of p.passiveSlots||[]){if(!passiveSkillDef(passive))continue;if(passive==='ironFists'&&!monkHandsEmpty(p)||['quickDraw','keenEye'].includes(passive)&&equipmentWeaponType(p.gear?.['Main hand'])!=='bow')continue;let owner=destinySkillClass(passive);if(owner)destinyRecord(p,'classSkill:'+owner,.12);}
  destinyRecordGear(p);
@@ -750,7 +803,7 @@ function destinyCombat(r,e,id){
   if(id==='manaConservation')return useLesserItem(r,Math.random,true);let element=d.element==='prismatic'?prismaticElement(e):d.element,n=destinySkillPower(id,element);state.mp-=skillManaCost(id);r.cd[d.cd]=effectiveSkillCooldown(id);
   if(d.element==='heal'||d.element==='mana'){let heal=d.element==='heal',key=heal?'hp':'mp';n=Math.min((heal?maxHP():maxMP())-state[key],n);state[key]+=n;combatEffect(heal?'heal':'mana',Math.round(n),false,{skillId:id,name:d.name});destinyRecord(state,heal?'heal':'rest',2);log(d.name+' restores '+Math.round(n)+(heal?' HP.':' MP.'))}
   else if(d.element==='buff'){r.effects=(r.effects||[]).filter(e=>e.id!==id);let buff=buffSkillProfile(id);r.effects.push({id,name:d.name,mods:buff?.mods||d.special.mods,remaining:buff?.duration??d.special.duration});combatEffect('effect',0,false,{skillId:id,name:d.name});destinyRecord(state,'defend',2);log(d.name+' activated.')}
-  else {let targets=areaSkillTargets(r,e,id),physical=d.category==='Physical',actual=0,total=0;for(let [j,target] of targets.entries()){let drained=0;if(id==='manaBurn'){drained=Math.min(Math.max(0,target.mana||0),manaBurnLimit());target.mana=Math.max(0,(target.mana||0)-drained);if(drained)log(d.name+' drains '+drained+' enemy mana.')}let targetElement=d.element==='prismatic'?prismaticElement(target):element,targetPower=targetElement===element?n:destinySkillPower(id,targetElement);let amount=damageMonster(target,(targetPower+drained)*(j?areaSkillRules[id]?.splash||1:1),targetElement,d.special.armorPierce||0);actual+=Math.min(target.hp,amount);total+=amount;recordDestinyHit(state,target,id,{[targetElement]:amount});changeEnemyHP(target,-amount,'direct',targetElement);if(d.element==='prismatic')destinyRecordDamage(state,targetElement,.5);tryMonkStun(r,target,id);combatEffect(physical?'slash':'arcane',amount,false,{skillId:id,name:j?'':d.name,targetX:enemyFormationX(r,combatEnemies(r).indexOf(target)),area:targets.length>1,color:({Fire:'#ffae62',Cold:'#9edfff',Poison:'#b4df78',Lightning:'#f4de8a',Holy:'#fff0aa',Dark:'#d5a2ee'})[targetElement]})}destinyRecord(state,physical?'physical':'magic',physical?1:2.5);if(monkHandsEmpty(state)&&(physical||id==='chiPalm'))destinyRecord(state,'unarmed',1);destinyRecordDamage(state,element);if(d.special.drain){let heal=Math.min(maxHP()-state.hp,actual*d.special.drain*(1+destinyPassiveEffect(state,'skillHealing')));state.hp+=heal;if(heal>=1)combatEffect('heal',Math.round(heal))}log(d.name+' deals '+total+(id==='prismaticBolt'?' '+element:'')+' damage'+(targets.length>1?' across '+targets.length+' enemies':'')+'.')}
+  else {let targets=areaSkillTargets(r,e,id),physical=d.category==='Physical',actual=0,total=0;if(targets.length>1)destinyRecord(state,'combat:group',targets.length-1);for(let [j,target] of targets.entries()){let drained=0;if(id==='manaBurn'){drained=Math.min(Math.max(0,target.mana||0),manaBurnLimit());target.mana=Math.max(0,(target.mana||0)-drained);if(drained)log(d.name+' drains '+drained+' enemy mana.')}let targetElement=d.element==='prismatic'?prismaticElement(target):element,targetPower=targetElement===element?n:destinySkillPower(id,targetElement);let amount=damageMonster(target,(targetPower+drained)*(j?areaSkillRules[id]?.splash||1:1),targetElement,d.special.armorPierce||0);actual+=Math.min(target.hp,amount);total+=amount;recordDestinyHit(state,target,id,{[targetElement]:amount});changeEnemyHP(target,-amount,'direct',targetElement);if(d.element==='prismatic')destinyRecordDamage(state,targetElement,.5);tryMonkStun(r,target,id);combatEffect(physical?'slash':'arcane',amount,false,{skillId:id,name:j?'':d.name,targetX:enemyFormationX(r,combatEnemies(r).indexOf(target)),area:targets.length>1,color:({Fire:'#ffae62',Cold:'#9edfff',Poison:'#b4df78',Lightning:'#f4de8a',Holy:'#fff0aa',Dark:'#d5a2ee'})[targetElement]})}destinyRecord(state,physical?'physical':'magic',physical?1:2.5);if(monkHandsEmpty(state)&&(physical||id==='chiPalm'))destinyRecord(state,'unarmed',1);destinyRecordDamage(state,element);if(d.special.drain){let heal=Math.min(maxHP()-state.hp,actual*d.special.drain*(1+destinyPassiveEffect(state,'skillHealing')));state.hp+=heal;if(heal>=1)combatEffect('heal',Math.round(heal))}log(d.name+' deals '+total+(id==='prismaticBolt'?' '+element:'')+' damage'+(targets.length>1?' across '+targets.length+' enemies':'')+'.')}
  recordDestinyCombatStyle(state,id);return true;
 }
 function destinyClassMarkup(p){let c=destinyClasses[destinyInit(p).activeClass];return c?'<div class="destiny-classes"><h3>Current class</h3><button class="destiny-class destiny-class-button" data-act="classHistory" aria-label="View previous classes"><span>'+c.icon+'</span><div><b>'+esc(c.name)+'</b><small>'+esc(destinyModText(c.mods))+'</small></div></button><dialog id="classHistoryDialog" class="game-dialog class-history-dialog" aria-labelledby="classHistoryTitle"></dialog></div>':''}
@@ -2349,7 +2402,7 @@ function attackEnemyGroup(r,dt){
    recordDestinyCombatStyle(state,'dodge');destinyRecord(state,'defend',1);destinyRecord(state,'precision',1);log('Dodge! You evade '+e.name+'’s attack.');
    unlockAchievement(state,'skill:dodge:first',['Untouchable',8,'Combat','DEX','Successfully dodge an attack.']);continue;
   }
-  if(cast&&d>0)noteVitalDamage(state,e.spell,performance.now(),Math.min(state.hp,d));state.hp-=d;if(sunbloom&&cast&&state.hp>0){let drained=Math.min(3,Math.max(0,state.mp));state.mp-=drained;if(drained>0)log(e.name+' drains '+Math.round(drained*10)/10+' mana.');}destinyRecord(state,'defend',.4);if(state.hp>0&&state.hp<maxHP()*.3)destinyRecord(state,'survival',1);
+  if(cast&&d>0)noteVitalDamage(state,e.spell,performance.now(),Math.min(state.hp,d));destinyRecord(state,'damageTaken',Math.min(Math.max(0,state.hp),d)/10);state.hp-=d;if(sunbloom&&cast&&state.hp>0){let drained=Math.min(3,Math.max(0,state.mp));state.mp-=drained;if(drained>0)log(e.name+' drains '+Math.round(drained*10)/10+' mana.');}destinyRecord(state,'defend',.4);if(state.hp>0&&state.hp<maxHP()*.3)destinyRecord(state,'survival',1);
   if(index===0)r.cd.enemy=e.attackInterval??1.5;else e.rearCooldown=e.attackInterval??1.5;
   combatEffect('enemy',d,crit,{sourceX:enemyFormationX(r,index),ranged,spell:cast?e.spell:null,mineHorror:horror,stripebackFire:isStripebackDrake(e)&&cast,sunbloomAttack:sunbloom?(cast?'pulse':'lash'):null,sourceSize:e.size||1});
   log(e.name+' '+(horror?(cast?'launches an explosive '+e.spell+' ball':crit?'lands a critical body slam':'leaps and slams into you'):sunbloom?(cast?'releases a violet Arcane pulse':crit?'lands a critical petal lash':'lashes with its petals'):cast?(isStripebackDrake(e)?'breathes fire':'casts '+e.spell+' magic'):crit?'lands a critical hit':ranged?'fires at you':'hits you')+' for '+d+'.');
