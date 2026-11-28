@@ -493,7 +493,7 @@ function destinyPassiveEffect(p,key){return Math.max(0,...(p.passiveSlots||[]).m
 function destinyDamageMultiplier(p=state){return 1+destinyPassiveEffect(p,'missingDamage')*clamp(1-p.hp/maxHP(),0,1)}
 function destinyRegenerate(p,dt,travel=false){
  if(!p||p.hp<=0)return false;
- let hp=destinyPassiveEffect(p,'hpRegen'),mp=Math.max(travel?.8:0,Math.min(1.8,.22+Math.max(0,stat('WIS'))*.032+Math.max(0,stat('INT'))*.016)+destinyPassiveEffect(p,'manaRegen')),h=p.hp,m=p.mp;
+ let hp=destinyPassiveEffect(p,'hpRegen'),mp=Math.max(travel?.8:0,Math.min(2.2,.22+Math.max(0,stat('WIS'))*.032+Math.max(0,stat('INT'))*.016+(equipmentWeaponType(p.gear?.['Main hand'])==='focus'?.3:0))+destinyPassiveEffect(p,'manaRegen')),h=p.hp,m=p.mp;
  if(hp>0)p.hp=Math.min(maxHP(),h+hp*dt);if(mp>0)p.mp=Math.min(maxMP(),m+mp*dt);
  return p.hp!==h||p.mp!==m;
 }
@@ -602,8 +602,12 @@ function destinySkillProfile(id,c){
  let d=skillDefs[id],element=String(d.element||'').toLowerCase(),e=d.effects||{},styles=[],signals=[],stats={...(destinyActive[id]?.[7]||{})};
  if(d.type==='passive')for(let [k,v] of Object.entries(d.mods||{}))if(Object.hasOwn(statNames,k)&&v>0)stats[k]=v;
  if(d.type==='passive'){
-  if(e.hpRegen||e.skillHealing)styles.push('healing','survival'),signals.push('healingSkill','heal');
-  if(e.manaRegen||e.reclaimMana)styles.push('magic'),signals.push('damage:magic','manaSpent');
+  if(e.hpRegen||e.skillHealing||e.killHeal||e.itemHealing)styles.push('healing','survival'),signals.push('healingSkill','heal','damageTaken','item:healing');
+  if(e.manaRegen||e.reclaimMana||e.spellCost||e.killMana||e.magicPower)styles.push('magic'),signals.push('damage:magic','manaSpent');
+  if(e.damageReduction)styles.push('guard','survival'),signals.push('damageTaken','defend');
+  if(e.goldFind||e.lootBonus)styles.push('trade','mischief'),signals.push('loot:rare','trade','goldSpent');
+  if(e.woodFind)styles.push('nature','town'),signals.push('gather','woodSpent');
+  if(e.xpBonus)signals.push('quest:completed','kill:boss');
   if(e.crit||e.rangedCooldown)styles.push('precision'),signals.push('kill:critical','ranged');
   if(e.unarmedDamage)styles.push('discipline'),signals.push('unarmed','kill:unarmed');
   if(e.physicalMana||e.missingDamage)styles.push('physical','survival'),signals.push('melee','damage:physical');
@@ -622,7 +626,7 @@ function destinySkillProfile(id,c){
   else if(rule.types?.includes('shield'))styles.push('guard'),signals.push('gear:shield','defenseSkill');
   else for(let type of rule.types||[])signals.push('gear:'+type);
  }
- if(d.special?.stun)signals.push('stun','unarmed');if(d.special?.drain)signals.push('heal','damage:dark');
+ if(d.special?.slow)signals.push('defend','combat:group');if(d.special?.execute)signals.push('kill:physical','kill:magic');if(d.special?.stun)signals.push('stun','unarmed');if(d.special?.drain)signals.push('heal','damage:dark');
  if(areaSkillRules[id])signals.push('combat:group');
  if(['basicCooking','masterfulCooking'].includes(id)){styles.push('cooking');signals.push('cooking','item:food','gather');}
  if(!Object.keys(stats).length)stats=destinyClassStatProfiles[destinySkillClass(id)]||destinyStatProfiles[c?.style]||{};
@@ -1059,7 +1063,7 @@ function migrateGradualFood(p){
  }
  return p
 }
-function startItemHealing(r,c,name){let parts=healingOverTimeParts(c);if(!parts.length)return false;r.itemHealing||=[];for(let x of parts)r.itemHealing.push({name,hp:x.hp,seconds:x.seconds,elapsed:0,paid:0});log(name+' · '+parts.map(x=>'+'+x.hp+' HP over '+x.seconds+'s').join(' · ')+'.');return true}
+function startItemHealing(r,c,name){let parts=healingOverTimeParts(c);if(!parts.length)return false;r.itemHealing||=[];for(let x of parts)r.itemHealing.push({name,hp:x.hp*(1+destinyPassiveEffect(state,'itemHealing')),seconds:x.seconds,elapsed:0,paid:0});log(name+' · '+parts.map(x=>'+'+x.hp+' HP over '+x.seconds+'s').join(' · ')+'.');return true}
 function advanceItemHealing(p,r,dt){
  if(!r.itemHealing?.length||p.hp<=0)return false;
  let gained=0;
@@ -1146,7 +1150,7 @@ function cuisineRecipe(p,ingredients){
 function cuisineArt(i){let colors=i.consumable.ingredientColors||['#b27e53','#a7b879','#9676ad'];return '<svg class="lesser-art cooking-art" viewBox="0 0 40 32" aria-hidden="true"><path d="M3 27h34" stroke="#ad8760" stroke-width="2" stroke-linecap="round"/><ellipse cx="20" cy="22" rx="18" ry="7" fill="#a98259" stroke="'+rarity(i)+'" stroke-width="1.4"/>'+colors.map((color,n)=>'<ellipse cx="'+(9+n*11)+'" cy="'+(n===1?16:20)+'" rx="6" ry="4" fill="'+esc(color)+'" stroke="#ead7ad"/><path d="M'+(9+n*11)+' '+(n===1?10:14)+'q-4-4 0-7" stroke="#e8d3a2" fill="none" opacity=".7"/>').join('')+'<path d="m20 2 1.3 3.5L25 7l-3.7 1.3L20 12l-1.3-3.7L15 7l3.7-1.5Z" fill="#eed7a1"/></svg>'}
 function combinedRunMods(r,key){let total=0,food=0;for(let e of r?.effects||[]){let amount=e.mods?.[key]||0;if(e.id==='cookedMeal'||String(e.id).startsWith('cuisineCourse:'))food=Math.max(food,amount);else total+=amount}return total+food}
 function serveCuisineCourse(r,course,index,manaFactor=1){
- let beforeHP=state.hp,beforeMP=state.mp;state.hp=Math.min(maxHP(),state.hp+course.hp);state.mp=Math.min(maxMP(),state.mp+course.mp*manaFactor);let hp=Math.round(state.hp-beforeHP),mp=Math.round(state.mp-beforeMP);
+ let beforeHP=state.hp,beforeMP=state.mp;state.hp=Math.min(maxHP(),state.hp+course.hp*(1+destinyPassiveEffect(state,'itemHealing')));state.mp=Math.min(maxMP(),state.mp+course.mp*manaFactor);let hp=Math.round(state.hp-beforeHP),mp=Math.round(state.mp-beforeMP);
  if(hp){combatEffect('heal',hp);destinyRecord(state,'heal',2)}if(mp)combatEffect('mana',mp);startItemHealing(r,course,course.name);
  if(course.mealDuration>0&&Object.keys(course.mealMods||{}).length){let id='cuisineCourse:'+index;r.effects=(r.effects||[]).filter(e=>e.id!==id);r.effects.push({id,name:course.name,mods:{...course.mealMods},remaining:course.mealDuration});combatEffect('effect',0,false,{name:course.name})}
  combatEffect('item',0,false,{name:['Starter','Main course','Dessert'][index]+': '+course.name});log(['Starter','Main course','Dessert'][index]+' · '+course.name+(hp||mp?' (+'+hp+' HP, +'+mp+' MP)':'')+'.');
@@ -1314,7 +1318,7 @@ function skillDetailRowsMarkup(rows){return rows.map(([icon,label,value])=>'<div
 function attributeGeneralRows(key){switch(key){case 'CON':return numericModifier('♥','Maximum health contribution',4*stat('CON'));case 'WIS':return [...numericModifier('✦','Maximum mana contribution',3*stat('WIS')),...numericModifier('Magic','Magic defense bonus',wisdomDefense(),'%')];case 'DEX':return [...numericModifier('⬡','Armor class bonus',Math.floor((stat('DEX')-10)/2)),['↗','Flee chance','Compared against the enemy’s Dexterity during combat. Higher Dexterity improves your chances of escaping.'],['🎯','Critical hit chance','Improves the chance of landing critical hits with skills that use Dexterity.']];case 'LCK':return [['🎯','Critical hit chance','Improves the chance of landing critical hits with skills that use Luck.'],['↗','Flee chance','Improves your chances of escaping.'],['◆','Loot quality','Increases the chance of finding higher-rarity loot.']];default:return []}}
 function attributeDialogMarkup(key){let general=attributeGeneralRows(key),generalRow=([icon,label,value])=>(key==='DEX'||key==='LCK')&&!Number.isFinite(parseFloat(value))?`<div class="attribute-effect"><span class="attribute-effect-icon" aria-hidden="true">${statIcon(icon)}</span><div><b>${esc(label)}</b><small>${esc(value)}</small></div></div>`:row([icon,label,value]),skills=[...new Set([...learnedSkillIds(),...learnedPassiveSkillIds()])].map(id=>({id,d:skillDefs[id],effects:visibleSkillStatEffects(id,key)})).filter(s=>s.effects.length),row=([icon,label,value])=>`<div class="skill-mod-row"><span aria-hidden="true">${statIcon(icon)}</span><span>${esc(label)}</span><b>${esc(value)}</b></div>`;return `<div class="stack"><div class="skill-detail-header"><span class="skill-symbol">${statIcon(attributeIcons[key])}</span><div><div class="eyebrow">Attribute · ${key}</div><h2 id="attributeDetailsTitle">${esc(statNames[key])}</h2></div>${btn('×','statClose','ghost close-dialog')}</div><div class="skill-facts"><div><small>Total attribute</small><b>${stat(key)}</b></div><div><small>Base</small><b>${state.stats[key]}</b></div>${visibleModifier(mods(key))?`<div><small>Equipment, classes &amp; effects</small><b>${signedStatValue(mods(key))}</b></div>`:''}</div><div class="skill-modifiers"><h3>General effects</h3>${general.length?general.map(generalRow).join(''):'<small>No significant general modifiers currently.</small>'}</div><div class="skill-modifiers"><h3>Learned skills affected</h3>${skills.length?skills.map(({id,d,effects})=>`<div class="attribute-skill"><div class="row"><span class="skill-symbol" aria-hidden="true">${esc(d.icon||'✧')}</span><b>${esc(d.name)}</b>${skillActive(id)?'<small class="greentext">Active</small>':''}</div>${effects.map(e=>row([key,skillEffectName(id,e.type),skillEffectValue(e)||'Affects'])).join('')}</div>`).join(''):'<small>No learned skills affected.</small>'}</div>${key==='DEX'||key==='LCK'?'<small>Actual escape chance also depends on the situation and the enemy.</small>':''}${btn('Close','statClose','primary')}</div>`}
 function openAttributeDetails(key){let d=$('attributeDetails');if(!d||!Object.hasOwn(statNames,key))return;d.innerHTML=attributeDialogMarkup(key);if(!d.open)d.showModal()}
-function maxHP(){return 60+4*stat('CON')+8*(state.level-1)}function maxMP(){return 20+3*stat('WIS')+4*(state.level-1)}function armor(){return 10+mods('AC')+Math.floor((stat('DEX')-10)/2)}function attack(){return Math.max(1,Math.round((5+skillAttributeDamage('normal')+mods('ATK')+mods('Physical damage'))*destinyDamageMultiplier()*monkPhysicalMultiplier(state)))}function arcaneAttack(){return Math.max(1,Math.round((6+skillAttributeDamage('arcane')+magicDamageBonus('arcane'))*destinyDamageMultiplier()*(1+destinyPassiveEffect(state,'magicPower'))))}function wisdomDefense(){return clamp((stat('WIS')-10)*.5,-10,15)}function xpGoal(p=state){return 60+32*p.level}
+function maxHP(){return 60+4*stat('CON')+8*(state.level-1)}function maxMP(){return 20+3*stat('WIS')+Math.max(0,stat('INT')-10)*1.25+4*(state.level-1)}function armor(){return 10+mods('AC')+Math.floor((stat('DEX')-10)/2)}function attack(){return Math.max(1,Math.round((5+skillAttributeDamage('normal')+mods('ATK')+mods('Physical damage'))*destinyDamageMultiplier()*monkPhysicalMultiplier(state)))}function arcaneAttack(){return Math.max(1,Math.round((6+skillAttributeDamage('arcane')+magicDamageBonus('arcane'))*destinyDamageMultiplier()*(1+destinyPassiveEffect(state,'magicPower'))))}function wisdomDefense(){return clamp((stat('WIS')-10)*.5,-10,15)}function xpGoal(p=state){return 60+32*p.level}
 
 const LAST_HERO_NAME_KEY='the-divine-game-last-hero-name-v1';
 let lastHeroNameMemory='';
@@ -1423,7 +1427,7 @@ function extraSkillFacts(id){
  let d=skillDefs[id],rows=buffSkillFacts(id),rule=areaSkillRules[id],stun=monkStunProfile(id);if(stun)rows.push(['DEX','Stun chance',skillPercent(stun.chance*100)],['Cooldown','Stun duration',stun.duration+'s'],['Cooldown','Enemy stun immunity after recovery','2.4s'],['Effect','Boss stun chance & duration','50% of normal']);if(d?.special?.armorPierce)rows.push(['AC','Armor ignored',skillPercent(d.special.armorPierce*100)]);if((id==='normal'||d?.element==='physical')&&monkPhysicalMultiplier(state)>1)rows.push(['ATK','Iron Fists bonus',skillPercent((monkPhysicalMultiplier(state)-1)*100)]);
  if(id==='normal')rows.push(['Critical','Critical chance',skillPercent(skillCriticalChance(id)*100)],['ATK','Critical damage','200%']);
  if(d?.special?.drain)rows.push(['HP','Life stolen',skillPercent(d.special.drain*(1+destinyPassiveEffect(state,'skillHealing'))*100)]);
- if(d?.special?.slow)rows.push(['Cooldown','Enemy attack delay',d.special.slow+'s']);if(d?.special?.execute)rows.push(['ATK','Max. wounded-target bonus',skillPercent(d.special.execute*100)]);if(d?.special?.manaReturn)rows.push(['MP','Mana recovered on hit',String(d.special.manaReturn)]);if(d?.special?.missing)rows.push(['ATK','Max. low-health bonus',skillPercent(d.special.missing*100)],['ATK','Current low-health bonus',skillPercent(d.special.missing*clamp(1-state.hp/maxHP(),0,1)*100)]);
+ if(d?.category==='Magic'&&destinyPassiveEffect(state,'magicPower'))rows.push(['ATK','Extra spell damage',skillPercent(destinyPassiveEffect(state,'magicPower')*100)]);if(d?.special?.slow)rows.push(['Cooldown','Enemy attack delay',d.special.slow+'s']);if(d?.special?.execute)rows.push(['ATK','Max. wounded-target bonus',skillPercent(d.special.execute*100)]);if(d?.special?.manaReturn)rows.push(['MP','Mana recovered on hit',String(d.special.manaReturn)]);if(d?.special?.missing)rows.push(['ATK','Max. low-health bonus',skillPercent(d.special.missing*100)],['ATK','Current low-health bonus',skillPercent(d.special.missing*clamp(1-state.hp/maxHP(),0,1)*100)]);
  if(rule)rows.push(['ATK','Targets',Number.isFinite(rule.limit)?String(rule.limit):'All visible'],['ATK','Additional target damage',skillPercent(rule.splash*100)]);
  if(id==='manaBurn')rows.push(['MP','Max. extra damage from mana',String(manaBurnLimit())]);
  if(d?.element==='prismatic')for(let type of resist)rows.push([type,type+' damage',String(destinySkillPower(id,type))]);
