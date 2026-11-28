@@ -493,7 +493,7 @@ function destinyPassiveEffect(p,key){return Math.max(0,...(p.passiveSlots||[]).m
 function destinyDamageMultiplier(p=state){return 1+destinyPassiveEffect(p,'missingDamage')*clamp(1-p.hp/maxHP(),0,1)}
 function destinyRegenerate(p,dt,travel=false){
  if(!p||p.hp<=0)return false;
- let hp=destinyPassiveEffect(p,'hpRegen'),mp=Math.max(travel?.8:0,Math.min(2.2,.22+Math.max(0,stat('WIS'))*.032+Math.max(0,stat('INT'))*.016+(equipmentWeaponType(p.gear?.['Main hand'])==='focus'?.3:0))+destinyPassiveEffect(p,'manaRegen')),h=p.hp,m=p.mp;
+ let hp=destinyPassiveEffect(p,'hpRegen'),mp=(p.run?.enemy&&!travel?0:Math.max(travel?.8:0,Math.min(2.2,.22+Math.max(0,stat('WIS'))*.032+Math.max(0,stat('INT'))*.016+(equipmentWeaponType(p.gear?.['Main hand'])==='focus'?.3:0))))+destinyPassiveEffect(p,'manaRegen'),h=p.hp,m=p.mp;
  if(hp>0)p.hp=Math.min(maxHP(),h+hp*dt);if(mp>0)p.mp=Math.min(maxMP(),m+mp*dt);
  return p.hp!==h||p.mp!==m;
 }
