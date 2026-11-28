@@ -642,9 +642,93 @@ function destinySkillOfferWeight(p,id,c,profile){
  let familiarity=related.length?Math.max(...related.map(k=>profile.signal('skill:'+k))):0;
  return weight*(1+.35*familiarity);
 }
+
+const destinyTrainingNames={
+ STR:['⚒','Weight Lifting','Stone Hauling','Anvil Practice','Log Wrestling'],
+ DEX:['✥','Knife Juggling','Needlework','Lock Practice','Coin Tricks'],
+ CON:['♥','Endurance Training','Cold River Bath','Long March','Iron Stomach'],
+ INT:['✦','Arcane Studies','Puzzle Solving','Midnight Reading','Rune Research'],
+ WIS:['☾','Deep Meditation','Silent Retreat','Ancient Teachings','Listening to the Wind'],
+ CHA:['♛','Public Speaking','Campfire Stories','Diplomacy Practice','Inspiring Speech'],
+ AGI:['➶','Footwork Drills','Tree Climbing','Obstacle Course','Dancing in the Rain'],
+ LCK:['◈','Lucky Coin','Dice Ritual','Four-Leaf Clover','A Curious Omen']
+};
+const destinyTrainingActivities={
+ STR:[['physical','hybrid'],['melee','kill:melee','gather','woodSpent']],
+ DEX:[['precision','discipline'],['ranged','crit','gear:bow','stun']],
+ CON:[['guard','survival'],['damageTaken','defend','heal','quest:completed']],
+ INT:[['magic','sorcery','firePath'],['manaSpent','damage:magic','cooking']],
+ WIS:[['healing','nature','icePath'],['healingSkill','rest','item:mana','cooking']],
+ CHA:[['town','music','trade'],['rescue','town','trade','quest:Rescue']],
+ AGI:[['escape','discipline','precision'],['escape','ranged','gear:unarmed']],
+ LCK:[['mischief','trade'],['loot:rare','crit','drop','trade']]
+};
+const destinyTrainingCombos=[
+ ['Warrior’s Regimen','⚔',['STR','CON']],['Acrobat’s Routine','✥',['DEX','AGI']],
+ ['Scholar’s Retreat','✦',['INT','WIS']],['Silver Tongue','♛',['CHA','LCK']],
+ ['Hunter’s Instinct','➶',['DEX','WIS']],['Dance of Blades','⚔',['STR','AGI']],
+ ['Battlefield Wisdom','✧',['CON','WIS']],['Tactical Studies','✦',['INT','DEX']],
+ ['A Leader’s Burden','♜',['CHA','CON']],['Fortunate Footwork','◈',['AGI','LCK']],
+ ['The Unlikely Scholar','☾',['INT','LCK']],['Heroic Presence','☀',['STR','CHA']],
+ ['Body, Mind & Spirit','☯',['STR','CON','WIS']],['Way of the Wind','➶',['DEX','AGI','LCK']],
+ ['Council of Sages','✦',['INT','WIS','CHA']],['The Wandering Hero','✧',['STR','DEX','CHA']],
+ ['Perfect Stillness','☾',['CON','INT','AGI']]
+];
+function destinyTrainingSkillWeights(id){
+ let p=skillScaling[id]||{},out={};
+ for(let weights of [p.damage,p.critical,buffSkillScaling[id]?.power,buffSkillScaling[id]?.time])for(let [k,v] of Object.entries(weights||{}))if(Object.hasOwn(statNames,k)&&v>0)out[k]=(out[k]||0)+(weights===p.critical?v*25:v);
+ if(id==='dodge')for(let [k,v] of Object.entries(dodgeScaling))out[k]=(out[k]||0)+v*100;
+ if(id==='manaConservation')Object.assign(out,{INT:.6,WIS:.4});
+ if(id==='manaBurn')out.INT=(out.INT||0)+.2;
+ if(id==='lesser')return {};
+ if(['basicCooking','masterfulCooking'].includes(id))return cookingWeights;
+ return out;
+}
+function destinyTrainingPractice(p){
+ let d=destinyInit(p),out=Object.fromEntries(Object.keys(statNames).map(k=>[k,0]));
+ for(let [key,total] of Object.entries(d.total)){
+  if(!key.startsWith('skill:'))continue;
+  let id=key.slice(6),weights=destinyTrainingSkillWeights(id),sum=Object.values(weights).reduce((a,b)=>a+b,0);
+  if(!sum)continue;
+  let recent=Math.max(0,Number(d.recent[key])||0),lifetime=Math.max(0,Number(total)||0),amount=(Math.log1p(recent)*1.65+Math.log1p(lifetime)*.45)*(id==='normal'?.65:1);
+  for(let [k,v] of Object.entries(weights))out[k]+=amount*v/sum;
+ }
+ let cooking=Math.log1p(Math.max(0,Number(d.recent.cooking)||0))*1.4+Math.log1p(Math.max(0,Number(d.total.cooking)||0))*.4;
+ for(let [k,v] of Object.entries(cookingWeights))out[k]+=cooking*v;
+ return out;
+}
+function destinyTrainingAmount(level){return level>=40?5:level>=25?4:level>=15?3:level>=7?2:1}
+function destinyTrainingRewards(p,nextLevel,profile,add){
+ let practice=destinyTrainingPractice(p),affinity={},keys=Object.keys(statNames),peak=Math.max(1,...Object.values(practice)),amount=destinyTrainingAmount(nextLevel);
+ for(let k of keys){
+  let [styles,signals]=destinyTrainingActivities[k],direct=Math.min(1,practice[k]/8),relative=practice[k]/peak;
+  let contextual=destinyRewardFit(p,profile,styles,[...signals,'discoveryCheck:'+k,'stat:'+k],{[k]:1})-1;
+  affinity[k]=.32+direct*1.4+relative*1.25+contextual*.48+profile.signal('discoveryCheck:'+k)*.6;
+ }
+ // A bounded reward-family budget lets training compete with other rewards without flooding the three choices.
+ let sum=Object.values(affinity).reduce((a,b)=>a+b,0),budget=10+Math.min(14,peak*1.15);
+ let nameSeed=String(p.lifeId||p.name||'').split('').reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,0);
+ for(let [i,k] of keys.entries()){
+  let [icon,...names]=destinyTrainingNames[k],name=names[(nameSeed+nextLevel+i*7)%names.length],mods={[k]:amount};
+  add('training-'+k,'training',name,icon,destinyModText(mods)+' permanently',budget*affinity[k]/sum,'green',{mods});
+ }
+ for(let size of [2,3]){
+  if(nextLevel<(size===2?5:12))continue;
+  let candidates=destinyTrainingCombos.filter(c=>c[2].length===size).map(c=>({c,w:.2+c[2].reduce((n,k)=>n+affinity[k],0)/size+Math.min(...c[2].map(k=>affinity[k]))*.55}));
+  let total=candidates.reduce((n,x)=>n+x.w,0),rareBudget=budget*(size===2?.16:.045);
+  for(let {c:[name,icon,stats],w} of candidates){
+   let points=Math.max(size,amount+size-1),mods=Object.fromEntries(stats.map(k=>[k,1]));
+   let ranked=[...stats].sort((a,b)=>affinity[b]-affinity[a]);
+   for(let i=size;i<points;i++)mods[ranked[(i-size)%size]]++;
+   add('training-'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-'),'training',name,icon,destinyModText(mods)+' permanently',rareBudget*w/total,size===2?'violet':'gold',{mods});
+  }
+ }
+}
+
 function destinyOfferPool(p,nextLevel){
  let d=destinyInit(p),out=[],profile=destinyRewardProfile(p),add=(id,kind,name,icon,desc,weight,tone,extra={})=>{if(Number.isFinite(weight)&&weight>0)out.push({id,kind,name,icon,desc,weight,tone,...extra})};
  let w=k=>destinyStyleWeight(p,k)+previousClassStyleBonus(p,k),former=profile.former,fit=(styles,signals,stats)=>destinyRewardFit(p,profile,styles,signals,stats);
+ destinyTrainingRewards(p,nextLevel,profile,add);
  let hpNeed=Math.min(1,profile.signal('damageTaken')+.35*profile.signal('heal')+.25*profile.signal('item:healing')),manaNeed=Math.min(1,profile.signal('manaSpent')+.35*profile.signal('item:mana'));
  add('healing','supplies','Healing Supplies','♥','+3 Lesser Healing Potions',3.8*fit(['survival','healing','items'],['damageTaken','item:healing','heal'],{CON:1,WIS:.3})*(1+.6*hpNeed),'ruby',{count:3});
  add('mana','supplies','Mana Supplies','✦','+3 Lesser Mana Potions',2.6*fit(['magic','sorcery','healing'],['manaSpent','item:mana','damage:magic'],{INT:1,WIS:1})*(1+.65*manaNeed),'blue',{count:3});
@@ -691,6 +775,7 @@ function destinyApply(p,o){
  let d=destinyInit(p);
  if(o.kind==='class'){if(!destinyClassPrereqsMet(p,o.classId,p.level)||d.activeClass===o.classId)return;d.activeClass=o.classId;if(!d.classHistory.includes(o.classId)){d.classHistory.push(o.classId);if(!p.achievements?.['destiny:class:'+o.classId+':1'])unlockAchievement(p,'destiny:class:'+o.classId,[destinyClasses[o.classId].name+' discovered',20,'Journey','Level','Discover this class.'])}}
  else if(o.kind==='skill'||o.kind==='passive'){if(!destinySkillOfferAllowed(p,o))return;if(!p.learnedSkills.includes(o.skillId))p.learnedSkills.push(o.skillId);unlockAchievement(p,'destiny:skill:'+o.skillId,['Learned '+o.name,15,'Journey','Magic','Discover a new skill.'])}
+ else if(o.kind==='training'){for(let [k,v] of Object.entries(o.mods||{}))if(Object.hasOwn(statNames,k)&&Number.isInteger(v)&&v>0&&v<=5)p.stats[k]=(Number(p.stats[k])||10)+v;}
  else if(o.kind==='gift'){d.gifts[o.giftId]={name:o.name,mods:o.mods};unlockAchievement(p,'destiny:gift:'+o.giftId,[o.name,45,'Journey','Magic','Receive a divine gift.'])}
  else if(o.kind==='equipment'){let i=treasure('rare');for(let n=0;n<40&&!i.slot;n++)i=treasure('rare');if(!i.slot)i=item('Veiled Blade','Main hand','rare',80,{ATK:5,STR:1});if(!i.magical){i.magical={key:'LCK',amount:1};i.mods={...i.mods,LCK:(i.mods?.LCK||0)+1};}d.reserve.push(classifyGear(i));destinyDeliver(p)}
  else if(o.kind==='resource')p[o.id]+=o.count;
@@ -866,7 +951,7 @@ function destinyArt(o){if(o.kind==='supplies')return '<span class="destiny-potio
 function openDestiny(){
  if(screen!=='camp'||!state||state.run||state.pendingResult||!levelReady())return false;
  let d=destinyPrepare(state);save();let dialog=$('destinyDialog'),facts=d.offers.map(o=>destinyOfferFacts(o)),layout={mana:facts.some(f=>f.mana>0),cd:facts.some(f=>f.cd>0)};
- dialog.innerHTML='<div class="destiny-head"><div class="destiny-stars" aria-hidden="true">✧ ✦ ✧</div><div class="eyebrow">The threads of fate</div><h2 id="destinyTitle">Level '+d.level+'</h2><strong>+3 Attribute Points</strong><p>Your actions have shaped your destiny. Based on the path you have taken, choose one of these three rewards.</p>'+(destinyInit(state).activeClass?'<small class="destiny-class-hint">Changing class replaces your current class bonuses. Learned skills are kept.</small>':'')+'</div><div class="destiny-offers'+(layout.mana||layout.cd?' destiny-with-facts':'')+'">'+d.offers.map((o,i)=>'<button class="destiny-card '+o.tone+'" style="--reveal:'+i*100+'ms" data-act="destinyChoose:'+i+'"><span class="destiny-kind">'+esc(o.kind==='class'?(destinyInit(state).activeClass?'Change Class':'Class Awakening'):o.kind==='skill'?(destinyClasses[o.classId]?.name?destinyClasses[o.classId].name+' · Active Skill':'Active Skill'):o.kind==='passive'?(destinyClasses[o.classId]?.name?destinyClasses[o.classId].name+' · Passive Skill':'Passive Skill'):o.kind==='gift'?'Divine Gift':o.kind==='equipment'?'Equipment':o.kind==='people'?'Settlement':o.kind==='resource'?'Resources':'Consumables')+'</span><span class="destiny-art">'+destinyArt(o)+'</span><b>'+esc(o.name)+'</b><small class="destiny-description">'+(o.skillId==='basicCooking'?'':esc(o.skillId?shortSkillChoice(o.skillId):o.desc))+'</small>'+destinyOfferFactMarkup(o,layout)+'<span class="destiny-select">Choose reward ✦</span></button>').join('')+'</div><button class="ghost destiny-later" data-act="destinyLater">Choose later</button>';
+ dialog.innerHTML='<div class="destiny-head"><div class="destiny-stars" aria-hidden="true">✧ ✦ ✧</div><div class="eyebrow">The threads of fate</div><h2 id="destinyTitle">Level '+d.level+'</h2><strong>+3 Attribute Points</strong><p>Your actions have shaped your destiny. Based on the path you have taken, choose one of these three rewards.</p>'+(destinyInit(state).activeClass?'<small class="destiny-class-hint">Changing class replaces your current class bonuses. Learned skills are kept.</small>':'')+'</div><div class="destiny-offers'+(layout.mana||layout.cd?' destiny-with-facts':'')+'">'+d.offers.map((o,i)=>'<button class="destiny-card '+o.tone+'" style="--reveal:'+i*100+'ms" data-act="destinyChoose:'+i+'"><span class="destiny-kind">'+esc(o.kind==='class'?(destinyInit(state).activeClass?'Change Class':'Class Awakening'):o.kind==='skill'?(destinyClasses[o.classId]?.name?destinyClasses[o.classId].name+' · Active Skill':'Active Skill'):o.kind==='passive'?(destinyClasses[o.classId]?.name?destinyClasses[o.classId].name+' · Passive Skill':'Passive Skill'):o.kind==='training'?'Attribute Training':o.kind==='gift'?'Divine Gift':o.kind==='equipment'?'Equipment':o.kind==='people'?'Settlement':o.kind==='resource'?'Resources':'Consumables')+'</span><span class="destiny-art">'+destinyArt(o)+'</span><b>'+esc(o.name)+'</b><small class="destiny-description">'+(o.skillId==='basicCooking'?'':esc(o.skillId?shortSkillChoice(o.skillId):o.desc))+'</small>'+destinyOfferFactMarkup(o,layout)+'<span class="destiny-select">Choose reward ✦</span></button>').join('')+'</div><button class="ghost destiny-later" data-act="destinyLater">Choose later</button>';
  if(!dialog.open)dialog.showModal();return true;
 }
 function claimDestiny(index){
@@ -875,7 +960,7 @@ function claimDestiny(index){
  let dialog=$('destinyDialog');if(!dialog?.open||dialog.dataset.claiming)return false;dialog.dataset.claiming='1';
  dialog.querySelectorAll('button').forEach(b=>b.disabled=true);dialog.querySelector('[data-act="destinyChoose:'+index+'"]')?.classList.add('chosen');
  creditClassLevel(state);state.xp=0;state.level++;state.points+=3;destinyApply(state,o);d.pending=null;d.recent={};state.hp=Math.min(maxHP(),state.hp+20);state.mp=Math.min(maxMP(),state.mp+12);tab='character';save();
- const finish=()=>{if(dialog.open)dialog.close();camp();$('sideContent')?.scrollIntoView({block:'start',behavior:'smooth'});notify(o.name+' · +3 attribute points')};
+ const finish=()=>{if(dialog.open)dialog.close();camp();$('sideContent')?.scrollIntoView({block:'start',behavior:'smooth'});notify(o.name+' · '+(o.kind==='training'?destinyModText(o.mods)+' · ':'')+'+3 attribute points')};
  if(reduced.matches)finish();else setTimeout(finish,420);return true;
 }
 
