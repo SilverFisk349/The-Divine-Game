@@ -2529,9 +2529,11 @@ function orbCrackSession(rank,level,random=Math.random){
   swords:orbSwordCount(level),maxSwords:orbSwordCount(level),stuck:[],outcome:'playing',rewards:[],overflow:0}
 }
 function orbHandlerMarkup(p,h,plan){
- let d=orbCrackLedger(p),left=orbCrackRemaining(p,h),count=p.bag.filter(isLootOrb).length,session=!!d.session,disabled=!session&&(!count||!left);
+ let d=orbCrackLedger(p),left=orbCrackRemaining(p,h),orbs=p.bag.filter(isLootOrb),count=orbs.length,session=!!d.session,disabled=!session&&(!count||!left);
+ let counts=gearRarityTiers.map(tier=>({tier,count:orbs.filter(i=>i.rarity===tier).length})).filter(g=>g.count>0);
+ let numbers=counts.map(g=>'<b style="color:'+rarity({rarity:g.tier})+'">'+g.count+'</b>').join('');
  let message=session?'':!count?'':!left?'<small class="orb-attempt-limit">Daily attempts reached</small>':'';
- return '<div class="section stack orb-workshop"><div class="row spread"><h3>Loot Orbs</h3><b class="gold">'+count+'</b></div>'+btn('Crack Orb','crackOrb','primary orb-crack-button',disabled)+message+btn(upgradeLabel(plan),'upgradeBuilding','small',!plan.unlocked||p.gold<plan.cost)+upgradeDiscount(plan)+'</div>'
+ return '<div class="section stack orb-workshop"><div class="row" style="flex-wrap:nowrap"><h3>Loot Orbs</h3>'+numbers+'</div>'+btn('Crack Orb','crackOrb','primary orb-crack-button',disabled)+message+btn(upgradeLabel(plan),'upgradeBuilding','small',!plan.unlocked||p.gold<plan.cost)+upgradeDiscount(plan)+'</div>'
 }
 function orbCrackAllowed(){return screen==='camp'&&state&&!state.run&&!state.pendingResult&&!!specialHouse(state,'orbHandler')}
 function orbCrackHeader(title,close=true){return '<div class="row spread"><div><div class="eyebrow">Orb Handler</div><h2 id="orbCrackTitle">'+esc(title)+'</h2></div>'+(close?'<button type="button" class="small ghost orb-close" data-orb-action="close" aria-label="Close">×</button>':'')+'</div>'}
