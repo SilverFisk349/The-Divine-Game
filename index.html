@@ -248,6 +248,41 @@ dialog.atlas-map-dialog.game-dialog{width:min(1000px,calc(100% - 16px));max-widt
 .defense-inspect .attribute-short{min-width:0;overflow-wrap:normal;font-size:11px}.defense-inspect b{font-size:14px;flex:none}.defense-inspect{gap:3px;padding-inline:5px}.defense-inspect .attribute-short .game-stat-icon{width:15px;height:15px}
  .enemy-health-bar.monk-stunned{border-color:#e8d18c!important;box-shadow:0 0 8px #e8d18c88!important}.enemy-health-bar.monk-stunned::after{content:'✦ STUNNED ✦';position:absolute;inset:0;text-align:center;font-size:8px;font-weight:800;line-height:10px;color:#fff3bf;text-shadow:0 1px 2px #000;background:#31291e77;pointer-events:none}
  .road-atlas-map{background:#88774f}.road-start-node{box-shadow:0 2px 6px #000b,0 0 0 3px #16292b99,0 0 16px #e1bf7866!important}.road-map-art .atlas-canopy{animation-duration:8s}.road-atlas-map .road-ambient-layer{pointer-events:none}@media(prefers-reduced-motion:reduce){.road-ambient-layer{display:none}}
+
+/* Choice panels must grow to fit their controls; fixed combat height only applies to ordinary encounters. */
+.expedition-layout .fold-expedition-panel .encounter-status:has(>.current-encounter.campfire),
+.expedition-layout .fold-expedition-panel .encounter-status:has(>.current-encounter.road-choice){
+ height:auto;min-height:0;max-height:none;overflow:visible;
+}
+.expedition-layout .fold-expedition-panel .current-encounter:is(.campfire,.road-choice){
+ height:auto;min-height:0;grid-template-rows:auto auto;align-content:start;gap:9px;padding:10px;overflow:visible;
+}
+.expedition-layout .fold-expedition-panel .current-encounter:is(.campfire,.road-choice) .encounter-heading{
+ min-height:34px;overflow:visible;align-items:center;
+}
+.expedition-layout .fold-expedition-panel .current-encounter:is(.campfire,.road-choice) .encounter-heading small{
+ display:block;line-height:1.35;margin-top:3px;
+}
+.expedition-layout .fold-expedition-panel .current-encounter:is(.campfire,.road-choice) .encounter-details{
+ display:block;min-height:0;overflow:visible;
+}
+.expedition-layout .fold-expedition-panel .current-encounter.campfire .campfire-actions{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:6px;width:100%;
+}
+.expedition-layout .fold-expedition-panel .current-encounter.campfire .campfire-actions button{
+ min-width:0;min-height:42px;padding:6px 5px;line-height:1.25;font-size:12px;white-space:normal;overflow-wrap:anywhere;
+}
+.expedition-layout .fold-expedition-panel .current-encounter.campfire .campfire-actions button[data-act="eventContinue"]{
+ grid-column:1/-1;min-height:40px;
+}
+.expedition-layout .fold-expedition-panel .current-encounter.campfire .cooking-panel{min-width:0;margin-top:9px}
+.expedition-layout .fold-expedition-panel .current-encounter.road-choice .encounter-details>.stack{
+ grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;
+}
+.expedition-layout .fold-expedition-panel .current-encounter.road-choice .encounter-details button{
+ min-width:0;min-height:42px;white-space:normal;padding:6px;
+}
+
 </style></head><body><main class="shell"><header class="top"><div class="brand">✧ The Divine Game</div><div class="top-actions"><span class="version">v0.4.5</span><button id="openSettings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="7"/></svg>Settings</button><button id="openLogin"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>Login</button></div></header><div id="app"></div><div class="footer" id="footer">Local save · No account · No server</div></main><div id="toast" role="status"></div>
 <dialog id="settingsDialog" class="game-dialog" aria-labelledby="settingsTitle"><div class="stack"><div class="row spread"><h2 id="settingsTitle">Settings</h2><button class="ghost close-dialog" data-close="settingsDialog" aria-label="Close settings">×</button></div><div class="eyebrow">Application</div><div class="install-tile"><img src="./icon-192.png" alt=""><div><h3>Install The Divine Game</h3><p>Launch from your home screen, like an app.</p></div></div><button class="primary" id="installGame">Add to home screen</button><div id="installHelp" class="install-help" hidden></div><p id="installStatus" role="status" class="settings-version"></p><div class="section stack"><div class="eyebrow">Legacy</div><button id="openGraveyard">Graveyard · Hall of remembrance</button><div class="eyebrow">Save data</div><p>Your character is saved locally on this device. No account or cloud sync is required. Clearing browser data may erase your progress and graveyard.</p></div><div class="settings-version">The Divine Game · Version 0.4.5</div></div></dialog><dialog id="graveyardDialog" class="game-dialog graveyard-dialog" aria-labelledby="graveyardTitle"><div class="stack"><div class="row spread graveyard-head"><div><div class="eyebrow">Those who came before</div><h2 id="graveyardTitle">Graveyard</h2><small>Hall of remembrance</small></div><button id="closeGraveyard" class="ghost close-dialog" aria-label="Close graveyard">×</button></div><canvas id="graveyardCanvas" class="graveyard-scene" width="960" height="640" aria-label="A churchyard with the graves of fallen heroes. Tap a gravestone to read its story."></canvas><div id="graveyardContents" class="stack"></div><small class="graveyard-note">Final scores from completed lives · Stored on this device</small></div></dialog><dialog id="graveMemorialDialog" class="game-dialog grave-memorial" aria-labelledby="graveMemorialTitle"><div id="graveMemorialContents" class="stack"></div></dialog>
 <dialog id="upgradeDialog" class="game-dialog upgrade-dialog" aria-labelledby="upgradeTitle" aria-describedby="upgradeDescription"><form method="dialog" class="stack"><div class="upgrade-heading"><span class="upgrade-emblem" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M3 16 13 7l10 9M6 14v14h14V14M11 28v-8h5v8M20 8l5-5 4 4-5 5M24 12l-8 8"/></svg></span><div><div class="eyebrow">Settlement · Expansion</div><h2 id="upgradeTitle">Make room to grow</h2></div></div><p id="upgradeDescription"></p><div class="stack"><h3 class="dangertext">Buildings to demolish</h3><div id="upgradeDemolitions" class="demolition-list"></div></div><small>Residents will remain in your settlement.</small><div class="buttons2"><button class="ghost" value="cancel" autofocus>Cancel</button><button class="primary" value="approve" id="demolitionApprove">Continue</button></div></form></dialog>
