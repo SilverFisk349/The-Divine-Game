@@ -299,7 +299,7 @@ dialog.orb-crack-dialog{width:min(440px,calc(100% - 16px));max-height:calc(100dv
 
 .orb-workshop .orb-crack-button:disabled{background:#414a4b!important;color:#a3aaaa!important;border-color:#596262!important;opacity:.8;box-shadow:none;cursor:default}.orb-attempt-limit{color:#b7bfbd;text-align:center}
 .game-dialog.destiny-dialog.class-compare-mode{width:min(470px,calc(100% - 22px));padding:13px;text-align:left}.class-compare-content .compare-card{text-align:left}.class-compare-content .compare-art{color:var(--gold)}.class-compare-content .compare-skill-effect{align-items:center}.class-compare-content .compare-skill-name{min-width:0}.class-compare-content .compare-skill-name small{white-space:normal}.class-compare-content .compare-foot small{color:var(--muted)}
-</style></head><body><main class="shell"><header class="top"><div class="brand">✧ The Divine Game</div><div class="top-actions"><span class="version">v0.4.9</span><button id="openSettings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="7"/></svg>Settings</button><button id="openLogin"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>Login</button></div></header><div id="app"></div><div class="footer" id="footer">Local save · No account · No server</div></main><div id="toast" role="status"></div>
+</style></head><body><main class="shell"><header class="top"><div class="brand">✧ The Divine Game</div><div class="top-actions"><span class="version">v0.4.10</span><button id="openSettings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="7"/></svg>Settings</button><button id="openLogin"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>Login</button></div></header><div id="app"></div><div class="footer" id="footer">Local save · No account · No server</div></main><div id="toast" role="status"></div>
 <dialog id="orbCrackDialog" class="game-dialog orb-crack-dialog" aria-labelledby="orbCrackTitle"></dialog><dialog id="settingsDialog" class="game-dialog" aria-labelledby="settingsTitle"><div class="stack"><div class="row spread"><h2 id="settingsTitle">Settings</h2><button class="ghost close-dialog" data-close="settingsDialog" aria-label="Close settings">×</button></div><div class="eyebrow">Application</div><div class="install-tile"><img src="./icon-192.png" alt=""><div><h3>Install The Divine Game</h3><p>Launch from your home screen, like an app.</p></div></div><button class="primary" id="installGame">Add to home screen</button><div id="installHelp" class="install-help" hidden></div><p id="installStatus" role="status" class="settings-version"></p><div class="section stack"><div class="eyebrow">Legacy</div><button id="openGraveyard">Graveyard · Hall of remembrance</button><div class="eyebrow">Save data</div><p>Your character is saved locally on this device. No account or cloud sync is required. Clearing browser data may erase your progress and graveyard.</p></div><div class="settings-version">The Divine Game · Version 0.4.5</div></div></dialog><dialog id="graveyardDialog" class="game-dialog graveyard-dialog" aria-labelledby="graveyardTitle"><div class="stack"><div class="row spread graveyard-head"><div><div class="eyebrow">Those who came before</div><h2 id="graveyardTitle">Graveyard</h2><small>Hall of remembrance</small></div><button id="closeGraveyard" class="ghost close-dialog" aria-label="Close graveyard">×</button></div><canvas id="graveyardCanvas" class="graveyard-scene" width="960" height="640" aria-label="A churchyard with the graves of fallen heroes. Tap a gravestone to read its story."></canvas><div id="graveyardContents" class="stack"></div><small class="graveyard-note">Final scores from completed lives · Stored on this device</small></div></dialog><dialog id="graveMemorialDialog" class="game-dialog grave-memorial" aria-labelledby="graveMemorialTitle"><div id="graveMemorialContents" class="stack"></div></dialog>
 <dialog id="upgradeDialog" class="game-dialog upgrade-dialog" aria-labelledby="upgradeTitle" aria-describedby="upgradeDescription"><form method="dialog" class="stack"><div class="upgrade-heading"><span class="upgrade-emblem" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M3 16 13 7l10 9M6 14v14h14V14M11 28v-8h5v8M20 8l5-5 4 4-5 5M24 12l-8 8"/></svg></span><div><div class="eyebrow">Settlement · Expansion</div><h2 id="upgradeTitle">Make room to grow</h2></div></div><p id="upgradeDescription"></p><div class="stack"><h3 class="dangertext">Buildings to demolish</h3><div id="upgradeDemolitions" class="demolition-list"></div></div><small>Residents will remain in your settlement.</small><div class="buttons2"><button class="ghost" value="cancel" autofocus>Cancel</button><button class="primary" value="approve" id="demolitionApprove">Continue</button></div></form></dialog>
 <dialog id="lesserItemDialog" class="game-dialog" aria-labelledby="lesserItemTitle"></dialog><dialog id="expeditionLootDialog" class="game-dialog expedition-loot-dialog" aria-labelledby="expeditionLootTitle"><div class="stack"><div class="row spread"><h2 id="expeditionLootTitle">Lootbag</h2><button class="ghost close-dialog" data-close="expeditionLootDialog" aria-label="Close Lootbag">×</button></div><div id="expeditionLootContents" class="campfire-inventory stack"></div><button class="primary" data-close="expeditionLootDialog">Close</button></div></dialog>
@@ -1790,7 +1790,10 @@ const atlasDeepQuests=[
  [6,false,['web','The Silence Between the Trees','Investigation','Birdsong has vanished from the ancient grove. Something is stalking the paths.','Investigate the silence and defeat its source.','discovery:footprints','monster:Goblin Scout','rare:Forest Wolf','cache']],
  [8,false,['root','Roots of the Old World','Gathering','Ancient roots have split the earth, exposing strange plants and buried treasures.','Recover the ancient plants and survive their guardians.','rareherbs','monster:Stone Guardian','rare:Goblin Scout','timber']],
  [9,true,['ashes','Ashes of the Green King','Hunt','Since the Alpha fell, a fiery presence has claimed its territory. The forest is burning from within.','Find and defeat the fiery invaders.','monster:Ember Guardian','rare:Ember Guardian','monster:Forest Wolf','shrine','cache']],
- [12,true,['moonpack','The Moonlit Pack','Hunt','A new pack of enormous wolves has gathered beneath the oldest trees.','Break the pack before it reaches the village.','rare:Forest Wolf','monster:Forest Wolf','rare:Forest Wolf','cache','rareherbs']]
+ [12,true,['moonpack','The Moonlit Pack','Hunt','A new pack of enormous wolves has gathered beneath the oldest trees.','Break the pack before it reaches the village.','rare:Forest Wolf','monster:Forest Wolf','rare:Forest Wolf','cache','rareherbs']],
+ [0,true,['cinderheart','Heart of the Cinders','Hunt','A fiery presence stirs beneath the charred roots.','Defeat the ember guardians.','monster:Ember Guardian','rare:Ember Guardian','monster:Ember Guardian','cache']],
+ [0,true,['blackgrove','The Blackened Grove','Rescue','A scout is trapped among the smoking remains of an ancient grove.','Defeat the guardians and free the scout.','monster:Ember Guardian','rare:Ember Guardian','monster:Goblin Archer','cage:Ember Guardian']],
+ [0,true,['wildheart','The Wild Heart','Investigation','Ancient roots seem to move beneath your feet.','Reach the shrine and defeat its protectors.','discovery:runes','rare:Forest Wolf','monster:Stone Guardian','rare:Forest Wolf','shrine']]
  ],
  [
  [4,false,['bells','Bells Beneath the Stone','Investigation','Miners hear bells ringing from a tunnel that has been sealed for decades.','Trace the sound into the deepest tunnels.','discovery:runes','monster:Goblin Scout','rare:Stone Guardian','ore']],
@@ -1829,6 +1832,9 @@ function atlasInner(p,i){return atlasProgress(p,i).boss||atlasCount(p,i,'outer')
 function atlasBossReady(p,i){return !atlasProgress(p,i).boss&&atlasInner(p,i)&&atlasCount(p,i,'inner')>=2}
 function atlasRandom(p,i){let h=2166136261;for(let c of String(p.lifeId)+'/'+p.days+'/'+i){h=Math.imul(h^c.charCodeAt(0),16777619)}return ()=>{h=(Math.imul(h,1664525)+1013904223)>>>0;return h/4294967296}}
 function atlasShuffle(a,random){a=[...a];for(let j=a.length-1;j>0;j--){let k=Math.floor(random()*(j+1));[a[j],a[k]]=[a[k],a[j]]}return a}
+const forestAshQuests=new Set(['embers','ashes','cinderheart','blackgrove']);
+function forestAshRegion(x,y){return ((x-82)/25)**2+((y-49)/39)**2<1}
+function forestAfterBossQuest(id){return atlasDeepQuests[0].some(([goal,after,q])=>after&&q[0]===id)}
 function atlasBoard(p,i){
  if(!Number.isInteger(i)||!atlasAreas[i]||!atlasUnlocked(p,i))return [];
  let a=atlasAreas[i],random=atlasRandom(p,i),pr=atlasProgress(p,i),out=[],count=atlasUniqueCompleted(p,i),progress=Math.max(count,pr.boss?4:0);
@@ -1836,32 +1842,41 @@ function atlasBoard(p,i){
  const inner=atlasShuffle([[29,36],[71,36],[29,65],[71,65]],random);
  const select=(pool,n)=>atlasShuffle(pool,random).sort((a,b)=>Number(!!pr.completed[a[0]])-Number(!!pr.completed[b[0]])).slice(0,n);
  const add=(q,position,tier)=>out.push({q,tier,x:position[0]+(random()-.5)*2,y:position[1]+(random()-.5)*2});
- const bossReady=atlasBossReady(p,i),innerOpen=atlasInner(p,i);
+ const aftermath=i===0&&pr.boss,bossReady=atlasBossReady(p,i)||(aftermath&&random()<.24),innerOpen=atlasInner(p,i);
  select(a.quests.slice(0,a.outer),3).forEach((q,j)=>add(q,outer[j],'outer'));
  if(innerOpen)select(a.quests.slice(a.outer,a.outer+a.inner),progress>=7?4:progress>=4?3:2).forEach((q,j)=>add(q,inner[j],'inner'));
  if(bossReady)out.push({q:a.quests.find(q=>q[0]===a.boss),tier:'boss',x:50,y:53});
  if(innerOpen){
-  let eligible=atlasDeepQuests[i].filter(([goal,afterBoss])=>progress>=goal&&(!afterBoss||pr.boss)).map(x=>x[2]);
+  let eligible=atlasDeepQuests[i].filter(([goal,afterBoss])=>(aftermath&&afterBoss||progress>=goal)&&(!afterBoss||pr.boss)).map(x=>x[2]);
   let core=bossReady?[[50,31],[50,70]]:[[50,53],[50,31],[50,70]];
   let slots=Math.min(core.length,progress>=10?3:progress>=6?2:1);
-  select(eligible,slots).forEach((q,j)=>add(q,core[j],'deep'));
+  if(aftermath){
+   let post=eligible.filter(q=>forestAfterBossQuest(q[0])), ash=select(post.filter(q=>forestAshQuests.has(q[0])),1)[0];
+   if(ash)add(ash,[83,53],'deep');
+   let other=select(post.filter(q=>!forestAshQuests.has(q[0])),1)[0];
+   if(other)add(other,[50,31],'deep');
+   let remaining=select(eligible.filter(q=>q!==ash&&q!==other&&!forestAshQuests.has(q[0])),1)[0];
+   if(remaining&&progress>=6)add(remaining,[50,70],'deep');
+  }else select(eligible,slots).forEach((q,j)=>add(q,core[j],'deep'));
  }
  if(random()<(progress>=7?.28:.14)){let q=atlasShuffle(a.quests.slice(a.outer+a.inner+1).filter(q=>atlasTier(i,q[0])==='special'),random)[0];if(q)add(q,outer[3],'special')}
  // Rare heavy-combat variants: never more than one on a daily area board.
  let heavyCandidates=out.filter(n=>atlasHeavyQuest(n,random));
  if(heavyCandidates.length)heavyCandidates[Math.floor(random()*heavyCandidates.length)].heavy=true;
- for(let n of out)n.heavy=!!n.heavy;
+ for(let n of out){n.heavy=!!n.heavy;n.forestAftermath=aftermath;n.forestAsh=aftermath&&n.tier!=='boss'&&(forestAshQuests.has(n.q[0])||forestAshRegion(n.x,n.y));n.forestElite=aftermath&&forestAfterBossQuest(n.q[0]);}
  return out;
 }
 let atlasView=null;
 function atlasMapArt(i,mini=false,preview=false){
- let a=atlasAreas[i],id='atlas-'+i+(preview?'-preview':mini?'-mini':'-full'),forest=i===0,mine=i===1;
- let art='<svg class="atlas-art" viewBox="0 0 480 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="'+id+'-ground"><stop stop-color="'+(forest?'#71875a':mine?'#72624c':'#857c65')+'"/><stop offset="1" stop-color="'+(forest?'#233d36':mine?'#191e27':'#39463f')+'"/></radialGradient><radialGradient id="'+id+'-light"><stop stop-color="#f9ca83" stop-opacity=".65"/><stop offset="1" stop-color="#f9ca83" stop-opacity="0"/></radialGradient></defs><rect width="480" height="320" fill="url(#'+id+'-ground)"/>';
+ let a=atlasAreas[i],id='atlas-'+i+(preview?'-preview':mini?'-mini':'-full'),forest=i===0,mine=i===1,aftermath=forest&&state&&atlasProgress(state,0).boss;
+ let art='<svg class="atlas-art" viewBox="0 0 480 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="'+id+'-ground"><stop stop-color="'+(forest?(aftermath?'#85966c':'#71875a'):mine?'#72624c':'#857c65')+'"/><stop offset="1" stop-color="'+(forest?'#233d36':mine?'#191e27':'#39463f')+'"/></radialGradient><radialGradient id="'+id+'-light"><stop stop-color="#f9ca83" stop-opacity=".65"/><stop offset="1" stop-color="#f9ca83" stop-opacity="0"/></radialGradient></defs><rect width="480" height="320" fill="url(#'+id+'-ground)"/>';
  for(let j=0;j<(mini?65:140);j++){let x=seed(j+700+i*300)*480,y=seed(j+901)*320;art+='<ellipse cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" rx="'+(2+seed(j)*7).toFixed(1)+'" ry="'+(1+seed(j+18)*3).toFixed(1)+'" fill="'+(forest?'#a6ad73':mine?'#96856b':'#bab299')+'" opacity=".16"/>'}
  if(forest){
+  if(aftermath)art+='<path d="M278 22Q350 4 442 27T490 141Q474 242 407 272Q319 263 304 203Q275 143 278 22Z" fill="#4c4941" stroke="#a18a61" stroke-opacity=".45" stroke-width="3"/><ellipse cx="395" cy="151" rx="88" ry="104" fill="#866247" opacity=".25"/>'; 
   art+='<path d="M-20 249Q72 166 112 208T240 172T358 111T500 40" fill="none" stroke="#8b7851" stroke-width="19" opacity=".9"/><path d="M242 172Q282 236 419 340M242 172Q184 91 169 -20" fill="none" stroke="#a18b60" stroke-width="12" opacity=".8"/><path d="M-15 45Q116 111 64 181T113 340" fill="none" stroke="#193d43" stroke-width="19"/><path d="M-15 45Q116 111 64 181T113 340" fill="none" stroke="#6c9e9b" stroke-width="12"/><ellipse cx="240" cy="170" rx="49" ry="36" fill="#9a9c6b" opacity=".56"/>';
-  for(let j=0;j<(mini?72:105);j++){let x=seed(j+110)*480,y=seed(j+340)*320,r=10+seed(j+90)*13;if(Math.hypot((x-240)*.8,y-170)<48||Math.abs(y-(260-x*.42))<10||Math.abs(x-(65+Math.sin(y/60)*23))<13)continue;let palette=['#345d43','#426d4b','#587a4d','#294e3b','#6d8552'];art+='<g class="atlas-canopy" style="--delay:'+(-seed(j+20)*6).toFixed(2)+'s"><ellipse cx="'+(x+4).toFixed(1)+'" cy="'+(y+6).toFixed(1)+'" rx="'+r.toFixed(1)+'" ry="'+(r*.74).toFixed(1)+'" fill="#152b28" opacity=".65"/><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+r.toFixed(1)+'" fill="'+palette[j%5]+'" stroke="#253f33" stroke-width="1.4"/><circle cx="'+(x-r*.23).toFixed(1)+'" cy="'+(y-r*.27).toFixed(1)+'" r="'+(r*.63).toFixed(1)+'" fill="#a3b376" opacity=".2"/><path d="M'+(x-r*.48).toFixed(1)+' '+y.toFixed(1)+'l'+(r*.6).toFixed(1)+' '+(-r*.6).toFixed(1)+'" stroke="#c0c48a" stroke-opacity=".24" stroke-width="1.7"/></g>'}
+  for(let j=0;j<(mini?72:105);j++){let x=seed(j+110)*480,y=seed(j+340)*320,r=10+seed(j+90)*13;if(Math.hypot((x-240)*.8,y-170)<48||Math.abs(y-(260-x*.42))<10||Math.abs(x-(65+Math.sin(y/60)*23))<13)continue;if(aftermath&&forestAshRegion(x/4.8,y/3.2)){let h=12+seed(j+90)*12;art+='<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+')"><ellipse cy="4" rx="10" ry="5" fill="#282d28" opacity=".65"/><path d="M-3 5L-1 -'+h.toFixed(1)+'L2 -'+(h*.8).toFixed(1)+'L3 5Z" fill="#282722" stroke="#6f6250" stroke-width=".8"/><path d="M0 -5l-7 -7m8 3 7 -10" stroke="#332e28" stroke-width="2.4" fill="none"/>'+(j%5===0?'<circle r="8" fill="#e2894a" opacity=".13"/><circle cx="2" cy="4" r="1.4" fill="#ffc27a"/>':'')+'</g>';continue}let palette=aftermath?['#386951','#4a7953','#658557','#315b46','#83935e']:['#345d43','#426d4b','#587a4d','#294e3b','#6d8552'];art+='<g class="atlas-canopy" style="--delay:'+(-seed(j+20)*6).toFixed(2)+'s"><ellipse cx="'+(x+4).toFixed(1)+'" cy="'+(y+6).toFixed(1)+'" rx="'+r.toFixed(1)+'" ry="'+(r*.74).toFixed(1)+'" fill="#152b28" opacity=".65"/><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+r.toFixed(1)+'" fill="'+palette[j%5]+'" stroke="#253f33" stroke-width="1.4"/><circle cx="'+(x-r*.23).toFixed(1)+'" cy="'+(y-r*.27).toFixed(1)+'" r="'+(r*.63).toFixed(1)+'" fill="#a3b376" opacity=".2"/><path d="M'+(x-r*.48).toFixed(1)+' '+y.toFixed(1)+'l'+(r*.6).toFixed(1)+' '+(-r*.6).toFixed(1)+'" stroke="#c0c48a" stroke-opacity=".24" stroke-width="1.7"/></g>'}
   art+='<g class="atlas-deer"><ellipse cx="0" cy="0" rx="5" ry="9" fill="#a27e50"/><circle cx="0" cy="-10" r="3.5" fill="#a27e50"/><path d="M-2 -12l-5 -5m9 5 5 -5" stroke="#d0b98a" fill="none" stroke-width="1.6"/></g><g class="atlas-leaves"><path d="M8 4q8 -7 8 1q-6 6 -8 -1M28 16q8 -5 7 2q-7 6 -7 -2" fill="#b4b87c" opacity=".7"/></g><g class="atlas-bird"><path d="M0 0q7 -7 12 0q5 -7 12 0" fill="none" stroke="#f4e8c6" stroke-width="2" stroke-linecap="round"/><path d="M-25 14q5 -5 9 0q4 -5 9 0" fill="none" stroke="#d3d3b8" stroke-width="1.5"/></g><g class="atlas-mist"><ellipse cx="80" cy="105" rx="68" ry="13" fill="#d0dec1" opacity=".12"/><ellipse cx="345" cy="241" rx="80" ry="18" fill="#d0dec1" opacity=".1"/></g>';
+  if(aftermath)art+='<g opacity=".7"><path d="M195 115q11 -15 19 0l-3 7h-13Z" fill="#b9a28d"/><path d="M202 120v8m7 -8v8" stroke="#e2cfac" stroke-width="2"/><path d="M247 186l-9 5 12 3 6 -7Z" fill="#9aa69b"/></g>';if(!mini&&!preview)art+='<g data-road-ambient pointer-events="none"></g>';
  }else if(mine){
   art+='<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M240 340V166L100 82L-20 110M240 166L400 84L500 110M240 166L278 15M240 166L425 246M240 166L65 247" stroke="#14191f" stroke-width="57"/><path d="M240 340V166L100 82L-20 110M240 166L400 84L500 110M240 166L278 15M240 166L425 246M240 166L65 247" stroke="#8d7958" stroke-width="32"/><path d="M240 340V166L100 82L-20 110M240 166L400 84L500 110" stroke="#302e2a" stroke-width="11" stroke-dasharray="4 9"/><path d="M240 340V166L100 82L-20 110M240 166L400 84L500 110" stroke="#c0a77e" stroke-width="2"/></g><ellipse cx="240" cy="166" rx="61" ry="42" fill="#282b30" stroke="#a09077" stroke-width="5"/>';
   for(let j=0;j<55;j++){let x=seed(j+75)*480,y=seed(j+230)*320;if(Math.abs(x-240)<45||Math.abs(y-(x*.42+65))<25||Math.abs(y-(-x*.42+260))<25)continue;art+='<path d="M'+x.toFixed(0)+' '+y.toFixed(0)+'l-8 -10 12 -7 10 11 -6 9Z" fill="'+(j%5?'#4b4e4d':'#4c8b9a')+'" stroke="#242b32" stroke-width="1.5"/>'}
@@ -1877,19 +1892,19 @@ function atlasMapArt(i,mini=false,preview=false){
 }
 function atlasPlacesMarkup(){
  if(!state)return '';
- return '<div class="atlas-places">'+atlasAreas.map((a,i)=>atlasUnlocked(state,i)?'<button class="atlas-place" data-act="atlasOpen:'+i+'"><span class="atlas-thumbnail">'+atlasMapArt(i,true)+'</span><span><b>'+esc(a.title)+'</b><small>'+esc(a.description)+'</small>'+(atlasProgress(state,i).boss?'<small class="atlas-cleared">✓ Guardian defeated</small>':'')+'</span><span aria-hidden="true">›</span></button>':'').join('')+roadPlace()+'</div>';
+ return '<div class="atlas-places">'+atlasAreas.map((a,i)=>atlasUnlocked(state,i)?'<button class="atlas-place" data-act="atlasOpen:'+i+'"><span class="atlas-thumbnail">'+atlasMapArt(i,true)+'</span><span><b>'+esc(a.title)+'</b><small>'+esc(i===0&&atlasProgress(state,i).boss?'The canopy has changed. Something stirs in the ashlands.':a.description)+'</small>'+(atlasProgress(state,i).boss?'<small class="atlas-cleared">✓ Guardian defeated</small>':'')+'</span><span aria-hidden="true">›</span></button>':'').join('')+roadPlace()+'</div>';
 }
 function atlasMarkup(){
  if(!state||!atlasUnlocked(state,atlasView))return '';
  let i=atlasView,a=atlasAreas[i],pr=atlasProgress(state,i),nodes=atlasBoard(state,i);
- return '<div class="atlas-heading"><button class="small ghost atlas-back" data-act="atlasBack">‹ Places</button><h2 id="atlasMapTitle">'+esc(a.name)+'</h2><div class="atlas-day-close"><small>Day '+state.days+'</small><button class="small ghost atlas-close-map" data-act="atlasBack" aria-label="Close map">×</button></div></div><div class="atlas-map">'+atlasMapArt(i)+nodes.map(n=>'<button class="atlas-node '+(n.tier==='special'?'atlas-special':'')+(n.tier==='boss'?' atlas-boss':'')+(n.tier==='deep'?' atlas-deep':'')+(n.heavy?' atlas-heavy':'')+(pr.completed[n.q[0]]?' atlas-repeat':'')+'" style="left:'+n.x+'%;top:'+n.y+'%" data-act="atlasQuest:'+n.q[0]+'" aria-label="'+esc(n.q[2]+': '+n.q[1]+(n.heavy?' · Heavy combat':''))+'" title="'+esc(n.heavy?'Heavy combat · '+n.q[2]:n.q[2])+'">'+atlasQuestIcon(n)+(pr.completed[n.q[0]]?'<span class="atlas-repeat-mark" aria-hidden="true">✓</span>':'')+'</button>').join('')+'</div><div class="atlas-legend">'+[...new Set(nodes.map(n=>n.q[2]))].map(t=>'<span><b>'+atlasIcons[t]+'</b> '+t+'</span>').join('')+(nodes.some(n=>n.heavy)?'<span><b>'+atlasQuestIcon({heavy:true})+'</b> Heavy combat</span>':'')+'</div><small class="atlas-status">'+(pr.boss?'✓ Guardian defeated · Deeper quests continue to emerge':atlasBossReady(state,i)?'A guardian has been sighted at the heart of the area.':atlasInner(state,i)?'New paths have opened deeper inside.':'Explore the outskirts to discover new paths.')+' · '+atlasUniqueCompleted(state,i)+' unique quests completed</small>';
+ return '<div class="atlas-heading"><button class="small ghost atlas-back" data-act="atlasBack">‹ Places</button><h2 id="atlasMapTitle">'+esc(a.name)+'</h2><div class="atlas-day-close"><small>Day '+state.days+'</small><button class="small ghost atlas-close-map" data-act="atlasBack" aria-label="Close map">×</button></div></div><div class="atlas-map">'+atlasMapArt(i)+nodes.map(n=>'<button class="atlas-node '+(n.tier==='special'?'atlas-special':'')+(n.tier==='boss'?' atlas-boss':'')+(n.tier==='deep'?' atlas-deep':'')+(n.heavy?' atlas-heavy':'')+(pr.completed[n.q[0]]?' atlas-repeat':'')+'" style="left:'+n.x+'%;top:'+n.y+'%" data-act="atlasQuest:'+n.q[0]+'" aria-label="'+esc(n.q[2]+': '+n.q[1]+(n.heavy?' · Heavy combat':''))+'" title="'+esc(n.heavy?'Heavy combat · '+n.q[2]:n.q[2])+'">'+atlasQuestIcon(n)+(pr.completed[n.q[0]]?'<span class="atlas-repeat-mark" aria-hidden="true">✓</span>':'')+'</button>').join('')+'</div><div class="atlas-legend">'+[...new Set(nodes.map(n=>n.q[2]))].map(t=>'<span><b>'+atlasIcons[t]+'</b> '+t+'</span>').join('')+(nodes.some(n=>n.heavy)?'<span><b>'+atlasQuestIcon({heavy:true})+'</b> Heavy combat</span>':'')+'</div><small class="atlas-status">'+(pr.boss?(i===0?'✓ Guardian defeated · The forest has changed':'✓ Guardian defeated · Deeper quests continue to emerge'):atlasBossReady(state,i)?'A guardian has been sighted at the heart of the area.':atlasInner(state,i)?'New paths have opened deeper inside.':'Explore the outskirts to discover new paths.')+' · '+atlasUniqueCompleted(state,i)+' unique quests completed</small>';
 }
-function atlasRefresh(){let el=$('atlasContent'),d=$('atlasMapDialog');if(el)el.innerHTML=atlasPlacesMarkup();if(d&&atlasUnlocked(state,atlasView)){d.innerHTML=atlasMarkup();if(!d.open)d.showModal()}save()}
+function atlasRefresh(){let el=$('atlasContent'),d=$('atlasMapDialog');if(el)el.innerHTML=atlasPlacesMarkup();if(d&&atlasUnlocked(state,atlasView)){d.innerHTML=atlasMarkup();if(!d.open)d.showModal();if(atlasView===0)startRoadAmbient(d,true)}save()}
 function atlasCloseMap(){let d=$('atlasMapDialog');atlasView=null;if(d?.open)d.close()}
 function atlasBindMap(){let d=$('atlasMapDialog');if(d)d.addEventListener('close',()=>{if(!d.open)atlasView=null});for(let dialog of [d,$('atlasDialog')]){if(!dialog)continue;let beganOutside=false;const outside=e=>{let b=dialog.getBoundingClientRect();return e.target===dialog&&(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)};dialog.addEventListener('pointerdown',e=>{beganOutside=outside(e)});dialog.addEventListener('pointercancel',()=>{beganOutside=false});dialog.addEventListener('click',e=>{let close=beganOutside&&outside(e);beganOutside=false;if(close&&dialog.open){if(dialog===d)atlasCloseMap();else dialog.close()}})}}
 function atlasQuestDialog(id){
  let i=atlasView,n=atlasBoard(state,i).find(x=>x.q[0]===id),d=$('atlasDialog');if(!n||!d)return;
- let q=n.q;d.innerHTML='<div class="stack atlas-detail"><div class="row spread"><span class="eyebrow">'+esc(q[2])+(n.heavy?' · Heavy combat':'')+(n.tier==='deep'?' · Deep expedition':'')+'</span><button class="small ghost" data-act="atlasClose" aria-label="Close">×</button></div><div class="atlas-preview">'+atlasMapArt(i,true,true)+'<span>'+atlasQuestIcon(n)+'</span></div><h2 id="atlasDialogTitle">'+esc(q[1])+'</h2>'+(atlasProgress(state,i).completed[q[0]]?'<small>Completed before · Available again today</small>':'')+'<p>'+esc(q[3])+'</p><div class="atlas-objective"><small>Objective</small><b>'+esc(q[4])+'</b></div>'+btn('Start Adventure','atlasStart:'+id,'primary')+btn('Back','atlasClose','ghost')+'</div>';d.showModal();
+ let q=n.q;d.innerHTML='<div class="stack atlas-detail"><div class="row spread"><span class="eyebrow">'+esc(q[2])+(n.heavy?' · Heavy combat':'')+(n.tier==='deep'?' · Deep expedition':'')+(n.forestAsh?' · Ashlands':'')+'</span><button class="small ghost" data-act="atlasClose" aria-label="Close">×</button></div><div class="atlas-preview">'+atlasMapArt(i,true,true)+'<span>'+atlasQuestIcon(n)+'</span></div><h2 id="atlasDialogTitle">'+esc(q[1])+'</h2>'+(atlasProgress(state,i).completed[q[0]]?'<small>Completed before · Available again today</small>':'')+'<p>'+esc(q[3])+'</p><div class="atlas-objective"><small>Objective</small><b>'+esc(q[4])+'</b></div>'+btn('Start Adventure','atlasStart:'+id,'primary')+btn('Back','atlasClose','ghost')+'</div>';d.showModal();
 }
 function atlasStart(id){
  let i=atlasView,n=atlasBoard(state,i).find(x=>x.q[0]===id);if(!n||state.run||state.pendingResult)return;
@@ -1981,7 +1996,7 @@ function depthAdventurePlan(plan,zone,node,random=Math.random){
  let fights=boss?3+Number(random()<.5):advanced?3+Number(random()<.5):1+Number(depth>.60&&random()<.55);
  let extras=[],used=plan.filter(x=>x.startsWith('discovery:')).map(x=>x.split(':')[1]);
  let species=zone===0?['Forest Wolf','Goblin Scout','Goblin Archer','Wild Rat']:zone===1?['Goblin Scout','Goblin Archer','Stone Guardian','Wild Rat']:['Bandit','Goblin Archer','Stone Guardian','Ember Guardian'];
- if(zone===0&&plan.some(x=>x.endsWith(':Ember Guardian')))species.push('Ember Guardian');
+ if(zone===0&&node.forestAsh)species.push('Ember Guardian','Ember Guardian','Ember Guardian','Ember Guardian','Ember Guardian');else if(zone===0&&plan.some(x=>x.endsWith(':Ember Guardian')))species.push('Ember Guardian');
  if(zone===1&&plan.some(x=>x.endsWith(':Ember Guardian')))species.push('Ember Guardian');
  for(let j=0;j<fights;j++){
   let name=species[Math.min(species.length-1,Math.floor(random()*species.length))];
@@ -2000,11 +2015,20 @@ function depthAdventurePlan(plan,zone,node,random=Math.random){
 }
 const guardObjectiveNames={food:'food',herbs:'herbs',mushrooms:'mushrooms',rareherbs:'rare plants',ore:'minerals',cache:'treasure',timber:'timber',shrine:'the shrine'};
 function questCombatSpecies(zone,node,random=Math.random){
+ if(zone===0&&node.forestAsh&&random()<.62)return 'Ember Guardian';
  let scripted=node.q.slice(5).filter(x=>/^(monster|rare|cage):/.test(x)).map(x=>x.split(':')[1]),depth=adventureDepth(node);
  let pool=zone===0?(depth<.35?['Wild Rat','Forest Wolf','Forest Wolf','Goblin Scout']:['Forest Wolf','Goblin Scout','Goblin Archer','Wild Rat']):zone===1?(depth<.35?['Wild Rat','Goblin Scout','Goblin Scout']:['Goblin Scout','Goblin Archer','Stone Guardian','Wild Rat']):['Bandit','Bandit','Stone Guardian','Goblin Archer'];
  if(depth>.5&&zone===2)pool.push('Ember Guardian');
  if(scripted.length&&random()<.7)return scripted[Math.floor(random()*scripted.length)];
  return pool[Math.floor(random()*pool.length)]
+}
+function forestAftermathPlan(plan,node,random=Math.random){
+ if(!node.forestAftermath)return plan;
+ let out=[...plan],count=out.filter(x=>/^(monster|rare|cage|guard|guardRare):|^boss$/.test(x)).length;
+ let extra=node.forestElite?Math.max(1,5-count):1+Number(random()<.18);
+ for(let j=0;j<extra;j++){let pos=Math.min(out.length-1,Math.floor((j+1)*out.length/(extra+1))),name=questCombatSpecies(0,node,random);out.splice(Math.max(0,pos),0,(node.forestElite&&random()<.25?'rare:':'monster:')+name)}
+ if(node.forestAsh&&!out.some(x=>x.endsWith(':Ember Guardian')))out.unshift('monster:Ember Guardian');
+ return out;
 }
 function guardedQuestPlan(plan,zone,node,random=Math.random){
  let depth=adventureDepth(node),route=[...plan],heavy=node.heavy;
@@ -2132,25 +2156,32 @@ function roadAmbientArt(kind){
  return art[kind]||'';
 }
 let roadAmbientFrame=0,roadAmbientOwner=null;
-function startRoadAmbient(dialog){
+function startRoadAmbient(dialog,forest=false){
  if(roadAmbientFrame)cancelAnimationFrame(roadAmbientFrame);
  roadAmbientFrame=0;roadAmbientOwner=null;
  let layer=dialog.querySelector('[data-road-ambient]');if(!layer||reduced.matches)return;
  roadAmbientOwner=layer;let events=[],last=performance.now(),next=last+600,previous='';
- let rng=()=>Math.random(),between=(a,b)=>a+(b-a)*rng();
+ let rng=()=>Math.random(),between=(a,b)=>a+(b-a)*rng(),mapPoint=forest?t=>[t*480,249-t*209+Math.sin(t*19)*18]:roadMapPoint;
  function add(now){
-  let pool=roadAmbientSpecs.filter(s=>s[0]!==previous),roll=rng()*pool.reduce((n,s)=>n+s[3],0),spec=pool.find(s=>(roll-=s[3])<=0)||pool[0], [kind,mode,duration]=spec;previous=kind;
-  let node=document.createElementNS('http://www.w3.org/2000/svg','g');node.innerHTML=roadAmbientArt(kind);node.setAttribute('opacity','0');layer.appendChild(node);
-  let t=between(.17,.83),p=roadMapPoint(t),side=rng()<.5?-1:1;
+  let pool=roadAmbientSpecs.filter(s=>s[0]!==previous&&(!forest||['birds','crow','leaves','fireflies','mist','fox','deer','tracks','smoke','birdShadow','glimmer','traveler','rain'].includes(s[0])));
+  if(forest&&!atlasProgress(state,0).boss)pool=pool.filter(s=>['birds','deer','leaves','mist'].includes(s[0]));
+  let scene=townScene?.owner===state?townScene:null, mill=scene?.mill, wood=specialHouse(state,'woodcutter'), orb=specialHouse(state,'orbHandler'),worker=wood&&scene?.actors.get(mill?.worker),handler=orb&&scene?.actors.get(orb.residentId);
+  let woodAway=wood&&mill&&['away','exit','reenter','coldAway','coldExit','coldReenter'].includes(mill.stage),orbAway=handler?.orbTrip&&['orbOff','orbAway','orbReturnEdge'].includes(handler.action);
+  if(forest&&woodAway&&!events.some(e=>e.kind==='woodworker'))pool.push(['woodworker','cross',7,12]);
+  if(!forest&&orbAway&&!events.some(e=>e.kind==='orbworker'))pool.push(['orbworker','road',7,16]);
+  if(!pool.length)return;
+  let roll=rng()*pool.reduce((n,s)=>n+s[3],0),spec=pool.find(s=>(roll-=s[3])<=0)||pool[0], [kind,mode,duration]=spec;previous=kind;
+  let node=document.createElementNS('http://www.w3.org/2000/svg','g');node.innerHTML=kind==='woodworker'?'<g stroke-linecap="round"><circle cy="-5" r="2.2" fill="#d8b18a"/><path d="M-3 -7h6l-1 -2h-4Z" fill="#514039"/><path d="M-3 -2h6l1 6h-8Z" fill="#d12e35" stroke="#302a27" stroke-width=".6"/><path d="M0 -2v6M-3 0h6" stroke="#392b2a" stroke-width=".8"/><path d="M-2 4v4m4 -4v4M4 2l5 -7" stroke="#524239" stroke-width="1.4"/><path d="M7 -5l4 -1 1 3 -4 2Z" fill="#b9c4c1"/></g>':kind==='orbworker'?'<g><circle cy="-5" r="2" fill="#d8bb91"/><path d="M-4 -4L0 -10 4 -4Z" fill="#7f70a2" stroke="#3d3657" stroke-width=".7"/><path d="M-3 -3h6l3 9h-12Z" fill="#5c557d" stroke="#302c46" stroke-width=".6"/><path d="M-2 6v2m4 -2v2" stroke="#4a3e44" stroke-width="1.3"/><circle cx="6" cy="1" r="4" fill="#b591e9" opacity=".25"/><circle cx="6" cy="1" r="2" fill="#e4c8ff"/></g>':roadAmbientArt(kind);node.setAttribute('opacity','0');layer.appendChild(node);
+  let t=between(.17,.83),p=mapPoint(t),side=rng()<.5?-1:1;
   events.push({node,kind,mode,start:now,duration:duration*between(.85,1.2)*1000,t,x:clamp(p[0]+between(-12,12),35,445),y:clamp(p[1]+side*between(22,47),28,284),side,dir:kind==='caravan'?-1:rng()<.5?-1:1,phase:between(0,6.28)});
  }
  function frame(now){
   if(roadAmbientOwner!==layer||!layer.isConnected||!dialog.open||reduced.matches){if(roadAmbientOwner===layer){roadAmbientFrame=0;roadAmbientOwner=null;layer.replaceChildren()}return}
   if(document.hidden){let dt=now-last;for(let e of events)e.start+=dt;next+=dt;last=now;roadAmbientFrame=requestAnimationFrame(frame);return}
   last=now;events=events.filter(e=>{let q=(now-e.start)/e.duration;if(q>=1){e.node.remove();return false}let x=e.x,y=e.y,angle=0,flip=1,alpha=Math.min(1,q*6,(1-q)*5)*.85;
-   if(e.mode==='road'){let t=e.dir>0?.025+.94*q:.965-.94*q,[a,b]=roadMapPoint(t),[c,d]=roadMapPoint(clamp(t+.002,0,1));x=a;y=b+Math.sin(q*36)*.8;angle=Math.atan2(d-b,c-a)*180/Math.PI;flip=e.dir}
+   if(e.mode==='road'){let t=e.dir>0?.025+.94*q:.965-.94*q,[a,b]=mapPoint(t),[c,d]=mapPoint(clamp(t+.002,0,1));x=a;y=b+Math.sin(q*36)*.8;angle=Math.atan2(d-b,c-a)*180/Math.PI;flip=e.dir}
    else if(e.mode==='sky'){x=e.dir>0?-25+530*q:505-530*q;y=e.y-44+Math.sin(q*Math.PI)*25;flip=e.dir;alpha*=.7}
-   else if(e.mode==='cross'){let p=roadMapPoint(e.t);x=p[0]+(q-.5)*30*e.dir;y=p[1]+e.side*(q-.5)*70;flip=e.dir}
+   else if(e.mode==='cross'){let p=mapPoint(e.t);x=p[0]+(q-.5)*30*e.dir;y=p[1]+e.side*(q-.5)*70;flip=e.dir}
    else if(e.mode==='drift'){x=e.x+(q-.5)*(e.kind==='mist'?110:55)*e.dir;y=e.y+Math.sin(q*5+e.phase)*8;alpha*=.68}
    else if(['fireflies','glimmer','lantern','smoke'].includes(e.kind)){alpha*=.6+.4*Math.sin(q*16+e.phase)**2;y-=e.kind==='smoke'?q*8:0}
    else if(e.kind==='crow'){x+=Math.max(0,q-.65)*65*e.dir;y-=Math.max(0,q-.65)*55;flip=e.dir}
@@ -2253,7 +2284,7 @@ function roadSceneAmbientDraw(c,t,stage,biome,night,owner){
  if(!roadSceneAmbient||roadSceneAmbient.owner!==owner||roadSceneAmbient.stage!==stage){roadSceneAmbient={owner,stage,seed:(Math.floor(performance.now()*1000)^stage*713)>>>0,events:[],next:t+1.3,last:''}}
  let a=roadSceneAmbient,rnd=()=>roadSceneRandom(a);
  a.events=a.events.filter(e=>t-e.start<e.duration);
- if(t>=a.next){if(a.events.length<3){let pool=roadSceneEvents.filter(e=>e[0]!==a.last).map(e=>({e,w:e[2]*(e[0]==='snowflakes'?(biome==='snow'?7:.035):['owl','fireflies','shootingStar','lantern'].includes(e[0])?(night?2.3:.15):e[0]==='sunRays'?(night?0:1.5):e[0]==='lightning'?.5:1)}));let n=rnd()*pool.reduce((sum,v)=>sum+v.w,0),pick=(pool.find(v=>(n-=v.w)<=0)||pool[0]).e;a.last=pick[0];let air=['songbird','flock','raven','eagle','owl','swallows','shootingStar'].includes(pick[0]);a.events.push({kind:pick[0],start:t,duration:pick[1]*(.85+rnd()*.3),x:45+rnd()*390,y:air?22+rnd()*65:123+rnd()*36,dir:rnd()<.5?-1:1,phase:rnd()*6.28,id:Math.floor(rnd()*10000)})}a.next=t+3+rnd()*5}
+ if(t>=a.next){if(a.events.length<3){let pool=roadSceneEvents.filter(e=>e[0]!==a.last&&(!owner.forestAftermath||['songbird','flock','raven','owl','butterflies','fireflies','rabbit','fox','deer','wolf','squirrel','leaves','mist','rain','smoke','distantFire','lantern','sunRays'].includes(e[0]))).map(e=>({e,w:e[2]*(e[0]==='snowflakes'?(biome==='snow'?7:.035):['owl','fireflies','shootingStar','lantern'].includes(e[0])?(night?2.3:.15):e[0]==='sunRays'?(night?0:1.5):e[0]==='lightning'?.5:1)}));let n=rnd()*pool.reduce((sum,v)=>sum+v.w,0),pick=(pool.find(v=>(n-=v.w)<=0)||pool[0]).e;a.last=pick[0];let air=['songbird','flock','raven','eagle','owl','swallows','shootingStar'].includes(pick[0]);a.events.push({kind:pick[0],start:t,duration:pick[1]*(.85+rnd()*.3),x:45+rnd()*390,y:air?22+rnd()*65:123+rnd()*36,dir:rnd()<.5?-1:1,phase:rnd()*6.28,id:Math.floor(rnd()*10000)})}a.next=t+3+rnd()*5}
  for(let e of a.events)roadSceneDrawEvent(c,e,clamp((t-e.start)/e.duration,0,1),t)
 }
 function roadLandscape(c,t,distance,stage=1,owner=null){
@@ -2286,7 +2317,7 @@ function roadLandscape(c,t,distance,stage=1,owner=null){
 }
 
 
-function startRun(i,node){if(!node||!atlasUnlocked(state,i)||state.pendingResult||state.run)return;resetExpeditionVisuals();completeHousing(state);state.hp=maxHP();state.mp=maxMP();state.run={zone:i,length:node.q.length-5,questId:node.q[0],questTitle:node.q[1],questTier:node.tier,heavyCombat:!!node.heavy,questDepth:adventureDepth(node),replayQuest:!!atlasProgress(state,i).completed[node.q[0]],routeHistory:{},event:null,step:0,walk:0,enemy:null,loot:[],droppedTreasure:[],usedLoot:[],gold:0,wood:0,survivors:0,bonus:0,escapeEncounters:0,fleeRecovery:0,cd:{action:0,attack:0,spark:0,potion:0,enemy:0,flee:0},actionCursor:0,log:['You leave the safety of camp.'],paused:false,flash:0,effects:[],kills:0,earnedXP:0,raresDefeated:0,bossDefeated:false};state.run.log.push('Quest: '+node.q[1]);state.run.travelSchedule=createTravelSchedule(state.run.length,Math.random,state.run.length*(node.tier==='boss'?25:18));state.run.encounterPlan=node.q.slice(5);if(node.tier==='outer'&&node.q[2]==='Gathering'&&Math.random()<.18){state.run.encounterPlan.unshift(i===1?'monster:Wild Rat':i===2?'monster:Bandit':'monster:Forest Wolf');state.run.length=state.run.encounterPlan.length;state.run.travelSchedule=createTravelSchedule(state.run.length,Math.random,state.run.length*18)}state.run.encounterPlan=addPathObstacle(addWoodQuestFinds(guardedQuestPlan(depthAdventurePlan(state.run.encounterPlan,i,node),i,node),i,node),i,node);roadDiscovery(state,state.run);state.run.length=state.run.encounterPlan.length;state.run.travelSchedule=depthAdventureTravel(state.run.encounterPlan,node);state.phase='adventure';tab='character';save();adventure();window.scrollTo(0,0)}
+function startRun(i,node){if(!node||!atlasUnlocked(state,i)||state.pendingResult||state.run)return;resetExpeditionVisuals();completeHousing(state);state.hp=maxHP();state.mp=maxMP();state.run={zone:i,length:node.q.length-5,questId:node.q[0],questTitle:node.q[1],questTier:node.tier,forestAftermath:!!node.forestAftermath,forestAsh:!!node.forestAsh,forestElite:!!node.forestElite,heavyCombat:!!node.heavy,questDepth:adventureDepth(node),replayQuest:!!atlasProgress(state,i).completed[node.q[0]],routeHistory:{},event:null,step:0,walk:0,enemy:null,loot:[],droppedTreasure:[],usedLoot:[],gold:0,wood:0,survivors:0,bonus:0,escapeEncounters:0,fleeRecovery:0,cd:{action:0,attack:0,spark:0,potion:0,enemy:0,flee:0},actionCursor:0,log:['You leave the safety of camp.'],paused:false,flash:0,effects:[],kills:0,earnedXP:0,raresDefeated:0,bossDefeated:false};state.run.log.push('Quest: '+node.q[1]);state.run.travelSchedule=createTravelSchedule(state.run.length,Math.random,state.run.length*(node.tier==='boss'?25:18));state.run.encounterPlan=node.q.slice(5);if(node.tier==='outer'&&node.q[2]==='Gathering'&&Math.random()<.18){state.run.encounterPlan.unshift(i===1?'monster:Wild Rat':i===2?'monster:Bandit':'monster:Forest Wolf');state.run.length=state.run.encounterPlan.length;state.run.travelSchedule=createTravelSchedule(state.run.length,Math.random,state.run.length*18)}state.run.encounterPlan=addPathObstacle(addWoodQuestFinds(guardedQuestPlan(forestAftermathPlan(depthAdventurePlan(state.run.encounterPlan,i,node),node),i,node),i,node),i,node);roadDiscovery(state,state.run);state.run.length=state.run.encounterPlan.length;state.run.travelSchedule=depthAdventureTravel(state.run.encounterPlan,node);state.phase='adventure';tab='character';save();adventure();window.scrollTo(0,0)}
 const monsterDexterity={'Wild Rat':10,'Goblin Scout':12,'Forest Wolf':16,'Bandit':14,'Stone Guardian':7,'Goblin Archer':16,'Ember Guardian':9,'Pinkcap Trickster':14,'Stripeback Rider':12,'Stripeback Drake':13,'Sunbloom Watcher':11,'Kompis':12,'Nightmaw':13};
 function monsterEscapeDex(e,zone){let base=monsterDexterity[e.base||e.name]??11;return base+Math.max(0,zone)*3+(e.kind==='boss'?7:e.kind==='rare'?4:0)}
 function fleeLimit(r){return 100}
@@ -2750,7 +2781,7 @@ function treasure(minRarity='common',skipOrb=false){
 }
 const monsterBalance={health:1.35,damage:1/1.35,rareChance:.05};
 function questRareChance(r){return r.questTier==='special'?.09:monsterBalance.rareChance}
-function applySpecialQuestMonsterBalance(r,e){if(r.questTier!=='special'||e.kind==='boss')return;let hp=Math.max(1,Math.round(e.max*1.10));e.max=e.maxHP=e.hp=hp;e.damageFactor=(e.damageFactor??1)*1.05;e.xp=Math.round(e.xp*1.08);}
+function applySpecialQuestMonsterBalance(r,e){if(r.forestElite&&e.kind!=='boss'){e.max=e.maxHP=e.hp=Math.max(1,Math.round(e.max*1.08));e.damageFactor=(e.damageFactor??1)*1.04;e.xp=Math.round(e.xp*1.10);return}if(r.questTier!=='special'||e.kind==='boss')return;let hp=Math.max(1,Math.round(e.max*1.10));e.max=e.maxHP=e.hp=hp;e.damageFactor=(e.damageFactor??1)*1.05;e.xp=Math.round(e.xp*1.08);}
 const rareVariants={'Wild Rat':['Golden Rat','#d4b86e'],'Goblin Scout':['Gilded Goblin Scout','#b9a85b'],'Forest Wolf':['Golden Wolf','#d8b36b'],'Bandit':['Crimson Bandit','#b56b69'],'Stone Guardian':['Jade Stone Guardian','#67bca7'],'Ember Guardian':['Inferno Guardian','#ffae63'],'Goblin Archer':['Golden Goblin Archer','#e0bf75'],'Pinkcap Trickster':['Rosecap Trickster','#c98258'],'Stripeback Rider':['Stripeback Rider','#84b85b'],'Stripeback Drake':['Stripeback Drake','#c96a78'],'Sunbloom Watcher':['Radiant Sunbloom','#f0cb61'],'Kompis':['Kompis','#d932a3'],'Nightmaw':['Nightmaw','#263d79']};
 const bossVariants=[{base:'Forest Wolf',name:'Alpha Wolf',color:'#a0b9c5'},{base:'Stone Guardian',name:'Stoneburrow Horror Guardian',color:'#d53246',spell:'Fire'},{base:'Stone Guardian',name:'Ruined King Guardian',color:'#b39acb'}];
 const monsterTraits={
@@ -2842,9 +2873,11 @@ function enemyMagicDamage(e,variation){let elemental=String(e.spell||'').toLower
 function encounterGroupSize(r,kind,random=Math.random){let roll=random();if(kind==='boss')return roll<.004?5:roll<.015?4:roll<.06?3:roll<.26?2:1;
  let depth=Number.isFinite(r.questDepth)?r.questDepth:r.questTier==='deep'?.9:r.questTier==='inner'?.65:.15;
  if(r.heavyCombat){let difficulty=clamp(depth*.55+r.zone*.16,0,1);return roll<.02+difficulty*.055?5:roll<.13+difficulty*.14?4:roll<.48+difficulty*.17?3:roll<.88+difficulty*.08?2:1}
+ if(r.forestAftermath)return roll<.005?5:roll<.018?4:roll<(r.forestElite?.07:.035)?3:roll<(r.forestElite?.29:.21)?2:1;
  let early=r.zone===0&&r.questTier==='outer';return roll<(early?.001:.006)?5:roll<(early?.004:.018)?4:roll<(early?.015:.045)?3:roll<(early?.13:.23)?2:1
 }
 function groupCompanion(r,front,random=Math.random){
+ if(r.forestAsh&&random()<.45)return foes.find(f=>f.name==='Ember Guardian');
  let base=front.base||front.name,choices=r.zone===0?['Forest Wolf','Wild Rat','Goblin Scout','Goblin Archer']:r.zone===1?['Goblin Scout','Goblin Archer','Wild Rat','Stone Guardian']:['Bandit','Goblin Archer','Stone Guardian','Ember Guardian'];
  if(base==='Forest Wolf')choices=['Forest Wolf','Forest Wolf','Wild Rat'];else if(base==='Wild Rat')choices=['Wild Rat','Wild Rat','Wild Rat'];else if(base==='Goblin Scout'||base==='Goblin Archer')choices=['Goblin Scout','Goblin Archer','Goblin Archer'];else if(base==='Ember Guardian')choices=['Ember Guardian','Stone Guardian'];
  return foes.find(f=>f.name===choices[Math.floor(random()*choices.length)])||foes[0];
@@ -3058,7 +3091,7 @@ function gameOver(cause=null){
  const animate=screen==='adventure'&&!!r;
  state=null;save();
  if(!animate){showGameOver(dead);return}
- playerDeathVisual={hero,dead,enemy:r.enemy?{...r.enemy}:null,rearEnemies:visibleCombatEnemies(r).filter(e=>e!==r.enemy).map(e=>({...e})),groupEncounter:r.groupEncounter,event:r.event?{...r.event}:null,theme:r.roadStage?'road':zones[r.zone].theme,roadStage:r.roadStage,fireScars:routeHasFireMonsters(r),distance:travelDistance,enemyX:enemyScreenX,start:performance.now(),reduced:reduced.matches,particles:Array.from({length:46},(_,i)=>({vx:-(24+seed(i+703)*153)*(i%5===0?-.55:1),vy:-35-seed(i+811)*125,size:.8+seed(i+912)*2.7,delay:seed(i+1010)*.13,color:['#842a32','#b43a42','#d05759','#5f222a'][i%4]}))};
+ playerDeathVisual={hero,dead,enemy:r.enemy?{...r.enemy}:null,rearEnemies:visibleCombatEnemies(r).filter(e=>e!==r.enemy).map(e=>({...e})),groupEncounter:r.groupEncounter,event:r.event?{...r.event}:null,theme:r.roadStage?'road':zones[r.zone].theme,roadStage:r.roadStage,fireScars:routeHasFireMonsters(r),forestAftermath:r.forestAftermath,forestAsh:r.forestAsh,distance:travelDistance,enemyX:enemyScreenX,start:performance.now(),reduced:reduced.matches,particles:Array.from({length:46},(_,i)=>({vx:-(24+seed(i+703)*153)*(i%5===0?-.55:1),vy:-35-seed(i+811)*125,size:.8+seed(i+912)*2.7,delay:seed(i+1010)*.13,color:['#842a32','#b43a42','#d05759','#5f222a'][i%4]}))};
  screen='dying';
  app.innerHTML='<div class="expedition-layout"><section class="panel stack"><div class="expedition-title"><span class="eyebrow dangertext">Expedition</span><h2>'+esc(zones[r.zone].name)+'</h2></div><div class="expedition-picture"><canvas id="scene" class="scene expedition-scene" width="960" height="480" aria-label="Your character falls in battle"></canvas></div><div class="row spread"><b class="dangertext">Health</b><b class="dangertext">0 HP</b></div><div class="bar hp"><i style="width:0%"></i></div><p class="center dangertext" role="status">A fatal blow.</p></section></div>';
  window.scrollTo(0,0);
@@ -4328,7 +4361,7 @@ function drawCombatNumber(c,e,a){let isDamage=['slash','arcane','enemy','trap','
 
 function fireMonster(e){return !!e&&[e.spell,e.element,e.attribute,monsterTraits[e.base||e.name]?.spell].some(v=>String(v||'').toLowerCase()==='fire')}
 function routeHasFireMonsters(r){
- if(r.fireScars||combatEnemies(r).some(fireMonster))return true;
+ if(r.forestAsh||r.fireScars||combatEnemies(r).some(fireMonster))return true;
  return (r.encounterPlan||[]).some(entry=>{let [kind,name]=String(entry).split(':');return kind==='boss'?fireMonster(bossVariants[r.zone]):name?fireMonster({name}):false});
 }
 function burnedTree(c,x,y,s,t,n){
@@ -4343,16 +4376,16 @@ function burnedTree(c,x,y,s,t,n){
  c.restore()
 }
 
-function expeditionLandscape(c,t,zone,distance,fireScars=false){
+function expeditionLandscape(c,t,zone,distance,fireScars=false,forestAftermath=false,forestAsh=false){
  const cave=zone==='cave',ruins=zone==='ruins',wrap=(x,w)=>((x%w)+w)%w;
- rect(c,0,0,480,240,grad(c,0,0,0,240,cave?'#101625':ruins?'#202334':'#172e3e',cave?'#374c61':ruins?'#726879':'#627d82'));
+ rect(c,0,0,480,240,grad(c,0,0,0,240,cave?'#101625':ruins?'#202334':forestAsh?'#493836':forestAftermath?'#254e4d':'#172e3e',cave?'#374c61':ruins?'#726879':forestAsh?'#947966':forestAftermath?'#91a89a':'#627d82'));
  if(!cave){for(let i=0;i<42;i++){let x=wrap(seed(i+300)*480-distance*.012,480),y=8+seed(i+400)*96;ellipse(c,x,y,.45+seed(i+600)*.7,.6,'#d0dce8aa')}let mx=375-distance*.008%30;glow(c,mx,43,52,ruins?'#c4a1df33':'#9ce1d933');ellipse(c,mx,43,20,20,ruins?'#e0bfdc':'#c4d8dc');ellipse(c,mx+8,36,18,18,'#334250');for(let k=0;k<3;k++){let points=[[-20,175]];for(let x=-20;x<=510;x+=12){let q=x+distance*(.045+k*.06),y=102+k*19+Math.sin(q*.018+k*4)*15+Math.sin(q*.045+k)*7;points.push([x,y])}points.push([510,175]);poly(c,points,['#4d616d','#3a525e','#253f47'][k])}}
  if(cave){for(let j=-1;j<10;j++){let n=Math.floor(distance*.35/65)+j,x=j*65-wrap(distance*.35,65),h=55+seed(n+9)*60;poly(c,[[x-30,0],[x+32,0],[x+3,h]],grad(c,0,0,0,h,'#263344','#536379'));poly(c,[[x-30,179],[x+30,179],[x,115+seed(n)*40]],'#293e4c');if(n%2===0){glow(c,x,159,36,'#65cef044');poly(c,[[x-10,174],[x-5,146],[x+1,140],[x+8,152],[x+6,174]],'#78becd','#b3f5f1')}}}
- else{for(let j=-2;j<12;j++){let n=Math.floor(distance*.52/58)+j,x=j*58-wrap(distance*.52,58);if(ruins){let h=46+seed(n+50)*70;poly(c,[[x-12,175],[x-12,175-h],[x+5,169-h],[x+13,175]],grad(c,x-12,0,x+13,0,'#8d8b91','#3e4b58'));line(c,[[x-15,179-h],[x+14,179-h]],'#a5a3ad',4);if(n%3===0){glow(c,x,154,20,'#ac8eea44');line(c,[[x,140],[x-5,149],[x+3,156]],'#bb98e8',1.5)}if(fireScars&&seed(n+927)<.34)burnedTree(c,x+25,176,.8+seed(n+15)*.45,t,n)}else{let burnt=fireScars&&seed(n+927)<.34;if(burnt)burnedTree(c,x,177,1+seed(n+15)*.85,t,n);else tree(c,x,177,1+seed(n+15)*.85,t,n%2?'#31574f':'#284944');if(!burnt&&n%3===0){glow(c,x+12,168,12,'#8dbfa54c');ellipse(c,x+12,168,3,2,'#a4e4bd')}}}}
- rect(c,0,177,480,63,grad(c,0,177,0,240,cave?'#45505c':ruins?'#676164':'#646b59','#202d34'));
+ else{for(let j=-2;j<12;j++){let n=Math.floor(distance*.52/58)+j,x=j*58-wrap(distance*.52,58);if(ruins){let h=46+seed(n+50)*70;poly(c,[[x-12,175],[x-12,175-h],[x+5,169-h],[x+13,175]],grad(c,x-12,0,x+13,0,'#8d8b91','#3e4b58'));line(c,[[x-15,179-h],[x+14,179-h]],'#a5a3ad',4);if(n%3===0){glow(c,x,154,20,'#ac8eea44');line(c,[[x,140],[x-5,149],[x+3,156]],'#bb98e8',1.5)}if(fireScars&&seed(n+927)<.34)burnedTree(c,x+25,176,.8+seed(n+15)*.45,t,n)}else{let burnt=fireScars&&seed(n+927)<(forestAsh?.76:.34);if(burnt)burnedTree(c,x,177,1+seed(n+15)*.85,t,n);else tree(c,x,177,1+seed(n+15)*.85,t,forestAftermath?(n%2?'#426c50':'#345946'):(n%2?'#31574f':'#284944'));if(!burnt&&n%3===0){glow(c,x+12,168,12,'#8dbfa54c');ellipse(c,x+12,168,3,2,'#a4e4bd')}}}}
+ rect(c,0,177,480,63,grad(c,0,177,0,240,cave?'#45505c':ruins?'#676164':forestAsh?'#65574d':forestAftermath?'#738064':'#646b59','#202d34'));
  let edge=[];for(let x=0;x<=480;x+=8){let q=x+distance*.85;edge.push([x,178+Math.sin(q*.027)*3+Math.sin(q*.069)*1.8])}line(c,edge,cave?'#92b2bf55':'#d1c6a05c',1.8);
  for(let j=-2;j<19;j++){let n=Math.floor(distance/32)+j,x=j*32-wrap(distance,32),y=190+seed(n+100)*43;ellipse(c,x,y,2+seed(n+9)*7,1.3+seed(n+11),n%2?'#a0a69a55':'#152b35aa');if(n%3===0){if(cave){poly(c,[[x-5,y],[x,y-5],[x+4,y-2],[x+3,y]],'#71818d')}else{line(c,[[x,y],[x-4,y-8],[x,y-4],[x+5,y-10]],ruins?'#9d9381':'#7caa8b',1.1)}}}
- for(let i=0;i<15;i++){let x=wrap(seed(i+25)*480+t*(1+i%3)-distance*.18,480),y=22+seed(i+60)*145;ellipse(c,x,y,.8,.8,cave?'#8dd9ef99':'#d4e4ac99')}
+ for(let i=0;i<15;i++){let x=wrap(seed(i+25)*480+t*(1+i%3)-distance*.18,480),y=22+seed(i+60)*145;ellipse(c,x,y,.8,.8,cave?'#8dd9ef99':forestAsh?'#f3aa6099':'#d4e4ac99')}
 }
 function drawOpenTreasureChest(c,x,y,t){
  c.save();c.translate(x,y);ellipse(c,0,2,23,5,'#101a22aa');glow(c,0,-19,32,'#efc96b45');
@@ -4487,7 +4520,7 @@ function drawSunbloomAttack(c,e,a,px,ex){
  }c.restore()
 }
 function expeditionDraw(c,t,dt,now){
- let r=state.run,retreat=r.teleportBack>0,enemy=retreat?null:r.enemy,fallen=!enemy&&defeatedVisual&&r.aftermath,walking=!r.paused&&!r.roadReady&&(retreat||!enemy&&!r.aftermath&&!r.event);let visualDt=r.paused||reduced.matches?0:dt;if(walking){let speed=expeditionSpeedMultiplier();travelDistance+=visualDt*58*speed;walkClock+=visualDt*8*speed}if(enemy!==seenEnemy){seenEnemy=enemy;enemyApproach=enemy&&!isStripebackDrake(enemy)?0:1}if(enemy)enemyApproach=Math.min(1,enemyApproach+visualDt*5);if(r.roadStage)roadLandscape(c,t,travelDistance,r.roadStage,r);else expeditionLandscape(c,t,zones[r.zone].theme,travelDistance,routeHasFireMonsters(r));
+ let r=state.run,retreat=r.teleportBack>0,enemy=retreat?null:r.enemy,fallen=!enemy&&defeatedVisual&&r.aftermath,walking=!r.paused&&!r.roadReady&&(retreat||!enemy&&!r.aftermath&&!r.event);let visualDt=r.paused||reduced.matches?0:dt;if(walking){let speed=expeditionSpeedMultiplier();travelDistance+=visualDt*58*speed;walkClock+=visualDt*8*speed}if(enemy!==seenEnemy){seenEnemy=enemy;enemyApproach=enemy&&!isStripebackDrake(enemy)?0:1}if(enemy)enemyApproach=Math.min(1,enemyApproach+visualDt*5);if(r.roadStage)roadLandscape(c,t,travelDistance,r.roadStage,r);else expeditionLandscape(c,t,zones[r.zone].theme,travelDistance,routeHasFireMonsters(r),r.forestAftermath,r.forestAsh);if(r.forestAftermath&&!r.roadStage)roadSceneAmbientDraw(c,t,r.forestAsh?102:101,r.forestAsh?'ashforest':'forest',true,r);
  if(r.event?.type==='obstacle'&&!retreat){drawPathObstacle(c,r.event,t);if(r.paused)rect(c,0,0,480,240,'#101b2466');return}
  combatEffects=combatEffects.filter(e=>now-e.at<1350);let age=e=>(now-e.at)/1000,slash=combatEffects.findLast(e=>e.type==='slash'&&age(e)<.48&&!['arrow','coin','confetti','banner'].includes(skillVfx[e.skillId]?.[0])),enemyHit=combatEffects.findLast(e=>e.type==='enemy'&&age(e)<.45),spell=combatEffects.findLast(e=>e.type==='arcane'&&age(e)<.65),evade=combatEffects.findLast(e=>e.type==='dodge'&&age(e)<.45),p=slash?Math.sin(Math.min(1,age(slash)/.48)*Math.PI):0,ep=enemyHit?Math.sin(Math.min(1,age(enemyHit)/.45)*Math.PI):0,cast=spell?Math.sin(Math.min(1,age(spell)/.65)*Math.PI):0,px=r.event?.type==='roadDiscovery'?113+(reduced.matches?0:Math.min(1,r.event.elapsed/1.5)*142):r.event?.type==='cage'&&!enemy&&!r.aftermath?113+Math.min(1,r.event.stage==='open'?1:r.event.elapsed/2.4)*230:113+(reduced.matches?0:p*70-(evade?Math.sin(age(evade)/.45*Math.PI)*24:0)),ex=enemyFormationX(r,0)+(reduced.matches?0:(1-enemyApproach)*(r.groupEncounter?35:110)-(enemyHit&&!enemyHit.ranged&&!enemyHit.mineHorror&&!enemyHit.sunbloomAttack?ep*25:0));heroScreenX=px;if(enemy){ex=enemyDisplayX(r,enemy,0)+(ex-enemyFormationX(r,0));enemyScreenX=ex;}
  let cageWalking=r.event?.type==='cage'&&r.event.stage==='approach'&&!enemy&&!r.aftermath&&!r.paused;updateBloodySteps('hero',travelDistance+px,177,!!(walking||cageWalking)&&!reduced.matches);drawGroundBlood(c,travelDistance);
@@ -4509,7 +4542,7 @@ function drawPlayerDeath(c,t,now){
  const elapsed=Math.max(0,(now-d.start)/1000),a=d.reduced?2.2:Math.min(3.5,elapsed),impact=.22,age=Math.max(0,a-impact),fall=clamp(age/.68,0,1),ease=1-Math.pow(1-fall,3),x=113-12*ease;
  c.save();
  if(!d.reduced&&age>0&&age<.35){let shake=(1-age/.35)*5;c.translate(Math.sin(age*83)*shake,Math.cos(age*69)*shake*.55)}
- if(d.theme==='road')roadLandscape(c,t,d.distance,d.roadStage||1);else expeditionLandscape(c,t,d.theme,d.distance,d.fireScars);drawGroundBlood(c,d.distance);
+ if(d.theme==='road')roadLandscape(c,t,d.distance,d.roadStage||1);else expeditionLandscape(c,t,d.theme,d.distance,d.fireScars,d.forestAftermath,d.forestAsh);drawGroundBlood(c,d.distance);
  if(d.event)drawExpeditionEvent(c,d.event,t);
  if(age>0){
   let pool=clamp((age-.25)/1.1,0,1);
