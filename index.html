@@ -2961,7 +2961,7 @@ function drawAdventureDiscovery(c,e,t){
 
 function encounter(){let r=state.run,z=zones[r.zone];if(!r.questId&&r.step>=routeLength(r)-1&&!r.bossDefeated){spawnEnemy(r,z,'boss');return}let planned=r.encounterPlan?.[r.step]||rollEncounterType(Math.random()),[type,forced]=planned.split(':');if(type==='roadDiscovery'){roadData().unlocked=true;beginEvent(r,'roadDiscovery',{title:'You found a road',description:'',duration:3.6});log('You found a road.');return}if(type==='roadBoss'){let old=r.zone;r.zone=Number(forced);spawnEnemy(r,zones[r.zone],'boss');r.zone=old;return}if(type==='boss'){spawnEnemy(r,z,'boss');return}if(type==='discovery'){adventureDiscovery(r,forced);return}if(type==='obstacle'){startPathObstacle(r,forced);return}if(['food','herbs','mushrooms','rareherbs','ore'].includes(type)){atlasGather(r,type);return}if(type==='guard'||type==='guardRare'){spawnEnemy(r,z,type==='guardRare'?'rare':'normal',forced);log('Enemies guard '+(guardObjectiveNames[r.encounterPlan[r.step+1]]||'the objective')+'.');return}if(type==='rare'){spawnEnemy(r,z,'rare',forced);return}if(type==='cache'){let loot=atlasCacheLoot(r),gold=Math.round(rnd(3,8)*(r.roadStage?1+(r.roadStage-1)*.12:1)),names=loot.map(i=>i.name).join(', ');r.loot.push(...loot);r.gold+=gold;log(names?`You find a hidden cache: ${names}.`:`You find a hidden cache containing ${gold} gold.`);gainXP(12);beginEvent(r,'cache',{itemName:names,gold});return}if(type==='trap'){let damage=rnd(5,13)+r.zone*3+(r.roadStage?Math.floor((r.roadStage-1)*.6):0);state.hp-=damage;combatEffect('trap',damage);log(`A hidden trap deals ${damage} damage.`);gainXP(8);beginEvent(r,'trap',{damage});return}if(type==='timber'&&r.zone===1){atlasGather(r,'ore');return}if(type==='timber'){let amount=rnd(8,15);r.wood+=amount;log('You gather useful timber.');gainXP(8);beginEvent(r,'timber',{amount});return}if(type==='cage'){let empty=emptyRescueCage(state,r);beginEvent(r,'cage',{stage:'guard',empty,prisoner:empty?null:{skin:rnd(0,3),hair:rnd(0,3),outfit:rnd(0,3)}});spawnEnemy(r,z,Math.random()<questRareChance(r)?'rare':'normal',forced);log(empty?'A monster guards an empty cage.':'A captive is locked in a cage behind the monster.');return}if(type==='campfire'){beginEvent(r,'campfire',{used:false,inventory:false});log('You discover a quiet campfire.');return}if(type==='shrine'){let before=state.mp;state.mp=Math.min(maxMP(),state.mp+15);let amount=Math.round(state.mp-before);combatEffect('mana',amount);gainXP(10);beginEvent(r,'shrine',{amount});log('A forgotten shrine restores up to 15 mana.');return}spawnEnemy(r,z,Math.random()<questRareChance(r)?'rare':'normal',forced)}
 function endEvent(r){if(r.event?.discoveryId==='spring')r.springTrail={step:r.step+1};completeRoute(r);r.event=null;r.step++;r.walk=0}
-function tickEvent(r,dt){let e=r.event;if(!e||r.enemy)return false;if(e.type==='campfire'||e.blocked)return true;e.elapsed=(e.elapsed||0)+dt;if(e.type==='cage'){if(e.stage==='approach'&&e.elapsed>=2.4){e.stage='open';e.elapsed=0;if(e.empty){gainXP(15);log('You inspect the empty cage. No prisoner remains.')}else{r.survivors++;destinyRecord(state,'rescue',5);unlockAchievement(state,'rescue');gainXP(15);log('You unlock the cage. A rescued resident joins you.')}}else if(e.stage==='open'&&e.elapsed>=2.8)endEvent(r)}else if(e.elapsed>=(e.duration||3.4))endEvent(r);save();updateRunUI();return true}
+function tickEvent(r,dt){let e=r.event;if(!e||r.enemy)return false;if(e.type==='campfire')return true;if(e.blocked){if(e.obstacleId==='collapse'&&(e.elapsed||0)<.9){e.elapsed=Math.min(.9,(e.elapsed||0)+dt);save()}return true}e.elapsed=(e.elapsed||0)+dt;if(e.type==='cage'){if(e.stage==='approach'&&e.elapsed>=2.4){e.stage='open';e.elapsed=0;if(e.empty){gainXP(15);log('You inspect the empty cage. No prisoner remains.')}else{r.survivors++;destinyRecord(state,'rescue',5);unlockAchievement(state,'rescue');gainXP(15);log('You unlock the cage. A rescued resident joins you.')}}else if(e.stage==='open'&&e.elapsed>=2.8)endEvent(r)}else if(e.elapsed>=(e.duration||3.4))endEvent(r);save();updateRunUI();return true}
 function campfireAction(r,a){let e=r?.event;if(!e||e.type!=='campfire'||r.paused)return false;if(a==='eventInventory'){e.inventory=!e.inventory;return true}if(a==='eventContinue'){if(cookingVisual?.owner===state&&cookingVisual.event===e&&performance.now()<cookingVisual.until)return false;endEvent(r);return true}if(e.used)return false;if(a==='eventRest'&&state.hp<maxHP()){let before=state.hp;state.hp=Math.min(maxHP(),state.hp+50);combatEffect('heal',Math.round(state.hp-before));e.used=true;destinyRecord(state,'survival',3);destinyRecord(state,'rest',3);destinyRecord(state,'heal',2);unlockAchievement(state,'rest');log('You rest beside the fire. Up to 50 HP restored.');return true}if(a==='eventMeditate'&&state.mp<maxMP()){let before=state.mp;state.mp=Math.min(maxMP(),state.mp+50);combatEffect('mana',Math.round(state.mp-before));e.used=true;destinyRecord(state,'rest',4);unlockAchievement(state,'meditate');log('You meditate beside the fire. Up to 50 MP restored.');return true}return false}
 function enemyRewards(r,e){let kind=e.kind||'normal',mult=kind==='boss'?3:kind==='rare'?2:1;r.gold+=Math.round((rnd(4,10)+r.zone*2)*mult*(r.roadStage?1+(r.roadStage-1)*.12:1))+destinyPassiveEffect(state,'goldFind');r.wood+=destinyPassiveEffect(state,'woodFind');if(r.zone===0&&Math.random()<.45)r.wood+=rnd(1,5);if(kind==='boss'&&(!r.roadStage||r.step>=routeLength(r)-1))r.bossDefeated=true;if(kind==='rare')r.raresDefeated=(r.raresDefeated||0)+1;if(questLootChance(state,r,kind==='normal'?Math.min(1,(r.questTier==='special'?.86:.78)+destinyPassiveEffect(state,'lootBonus')):1)){let i=isDrawingMonster(e)&&Math.random()<.12?roadLoot(item('Twinfang Crystal','Off hand','rare',rnd(26,42),scaleLootMods({'Fire damage':2,'Poison damage':2,DEX:1,Fire:4},Math.max(3,gearRarityTiers.indexOf(roadFloor(r,'rare'))+1)))):treasure(kind==='normal'?'common':'rare');r.loot.push(i);log(`Loot: ${i.name}.`)}if(kind==='boss'){if(questLootChance(state,r)){let i=treasure('uncommon');r.loot.push(i);log(`Boss bonus loot: ${i.name}.`)}if(r.questTier==='boss'&&atlasBossTrophies[r.zone]){let trophy=atlasRewardItem(...atlasBossTrophies[r.zone]);r.loot.push(trophy);log('Recovered trophy: '+trophy.name+'.')}}}
 function finish(won){let r=state.run;if(!r)return;if(r.roadStage)roadData().best=Math.max(roadData().best||0,r.roadCleared||0);questReplay(state,r);let z=zones[r.zone],gold=r.gold+(won?10+5*r.zone:0);state.gold+=gold;state.wood+=r.wood;let stored=[],overflow=[];for(let i of r.loot){if(canStoreItem(state,i)){state.bag.push(i);stored.push(i)}else overflow.push(i)}let admitted=Math.min(r.survivors,Math.max(0,1+state.huts*2-state.population));for(let i=0;i<admitted;i++)addVillager(state);state.expeditions++;state.days++;if(won){destinyRecord(state,'quest:completed',1);let quest=atlasAreas[r.zone]?.quests.find(q=>q[0]===r.questId);if(quest)destinyRecord(state,'quest:'+quest[2],1);if(r.questTier==='special')destinyRecord(state,'quest:special',1);}for(let i of r.loot)if(['rare','epic','legendary'].includes(i.rarity))destinyRecord(state,'loot:rare',.5);unlockAchievement(state,'firstReturn');atlasFinish(r,won);if(won){if(!r.questId)achievementZone(state,r.zone)}else if(!r.endedByObstacle)unlockAchievement(state,'firstEscape');updateTownShops(state);if(won)gainXP(20+10*r.zone);let text=`${won?'Completed':r.endedByObstacle?'Abandoned':'Escaped'} ${r.questTitle||z.name} · ${gold} gold, ${r.wood} wood, ${r.loot.length} items${admitted?`, ${admitted} new residents`:''}.${r.survivors>admitted?' Some travelers left: not enough shelter.':''}`;state.history.unshift(text);state.history=state.history.slice(0,10);state.pendingResult={won,endedByObstacle:!!r.endedByObstacle,zone:r.zone,questId:r.questId,questTitle:r.questTitle,questTier:r.questTier,roadStage:r.roadStage||0,roadCleared:r.roadCleared||0,gold,wood:r.wood,loot:stored.map(resultLootItem),overflow:overflow.map(resultLootItem),soldGold:0,soldCount:0,admitted,turnedAway:r.survivors-admitted,kills:r.kills||0,rares:r.raresDefeated||0,boss:!!r.bossDefeated,xp:r.earnedXP||0,xpAfter:state.xp,level:state.level};state.run=null;state.phase='result';tab='character';save();expeditionResult()}
@@ -4318,6 +4318,47 @@ function drawExpeditionEvent(c,e,t){let x=330,y=177;if(e.type==='roadDiscovery')
  if(e.type==='timber'){for(let j=0;j<4;j++){line(c,[[x-24+j*7,y-7],[x+11+j*7,y-12]],'#896749',9);ellipse(c,x+11+j*7,y-12,4,4,'#c3a276')}}
  if(e.type==='shrine'){poly(c,[[x-25,y],[x-20,y-12],[x+20,y-12],[x+25,y]],'#56686d');poly(c,[[x-12,y-12],[x-9,y-67],[x,y-78],[x+10,y-67],[x+12,y-12]],'#71828b','#b9c7ca');glow(c,x,y-43,34,'#91c9fb88');line(c,[[x-5,y-54],[x+5,y-43],[x-5,y-32]],'#a7dcff',3)}
 }
+// Large, foreground rockfall: the failed route remains visibly impassable.
+function drawUnstablePassage(c,e,motion){
+ const still=reduced.matches,failed=e.blocked,fall=failed?(still?1:clamp((e.elapsed||0)/.65,0,1)):0;
+ const clear=failed?0:still?1:clamp((motion-.29)/.18,0,1);
+ const smooth=q=>q*q*(3-2*q),opening=smooth(clear);
+ function rock(x,y,w,h,k){
+  const pts=[[x-w*.55,y],[x-w*.64,y-h*.35],[x-w*.33,y-h*.9],[x+w*.13,y-h],[x+w*.49,y-h*.68],[x+w*.58,y-h*.23],[x+w*.37,y]];
+  poly(c,pts,grad(c,x-w*.5,y-h,x+w*.5,y,'#a0a6a1','#3d4b50'),'#29383e');
+  poly(c,[[x-w*.33,y-h*.9],[x+w*.13,y-h],[x+w*.49,y-h*.68],[x-w*.06,y-h*.54]],'#b6bab066');
+  poly(c,[[x-w*.06,y-h*.54],[x+w*.49,y-h*.68],[x+w*.58,y-h*.23],[x+w*.37,y],[x+w*.04,y-h*.12]],'#25363e77');
+  if(k%2===0)line(c,[[x-w*.06,y-h*.54],[x-w*.19,y-h*.32],[x+w*.04,y-h*.12]],'#38474c',1.6);
+ }
+ c.save();
+ // Shadow and dust at the foot of the collapsed passage.
+ ellipse(c,301,181,104,13,'#19272dcc');
+ if(opening<1){
+  const q=opening;
+  poly(c,[[213,177],[224,144],[245,119],[258,83],[283,65],[315,72],[344,105],[359,133],[389,177]],grad(c,230,65,355,179,'#788785','#34454b'),'#293b42');
+  // During a successful check the blocking slabs slide down into the rubble.
+  if(q>0){c.save();c.globalAlpha=1-q;}
+  const slabs=[[246,178,52,55],[294,178,67,74],[354,178,65,51],[267,132,48,43],[322,130,54,48],[299,102,47,34]];
+  for(let j=slabs.length-1;j>=0;j--){let [x,y,w,h]=slabs[j];rock(x+(x<300?-1:1)*q*45,y+q*35,w,h,j)}
+  if(q>0)c.restore();
+  // Carve the exposed opening over the backing silhouette as the rockfall settles.
+  if(q>0){c.save();c.globalAlpha=q;poly(c,[[262,178],[267,130],[282,104],[315,99],[337,128],[341,178]],grad(c,280,100,320,178,'#15282f','#34464a'),'#53645f');c.restore()}
+ }else{
+  // Safe opening: no foreground barrier remains across the trail.
+  poly(c,[[220,177],[230,127],[250,99],[279,75],[300,66],[325,76],[350,105],[373,177],[344,177],[338,130],[321,105],[286,105],[270,130],[265,177]],grad(c,230,65,355,179,'#7f8c88','#37484c'),'#33464b');
+ }
+ for(let j=0;j<9;j++){let side=j<5?-1:1,x=side<0?216+j*9:350+(j-5)*11,y=182+(j%3)*4;rock(x,y,13+(j%3)*5,8+(j%4)*3,j)}
+ if(failed){
+  // Additional falling stones reinforce the failure; a solid wall is present immediately.
+  const stones=[[254,139,29,28],[305,155,41,39],[343,145,32,30]];
+  stones.forEach(([x,y,w,h],j)=>rock(x,y-(1-fall*fall)*(38+j*12),w,h,j));
+  if(fall<1&&!still){let dust=Math.sin(fall*Math.PI);c.save();c.globalAlpha=dust*.53;for(let j=0;j<12;j++)ellipse(c,240+j*12,177-seed(j+91)*16-fall*14,9+fall*9,4+fall*5,'#b4b4a0');c.restore()}
+  // Readable crack lines on the rubble face.
+  line(c,[[303,83],[287,111],[306,129],[293,151]],'#34454a',2.4);
+  line(c,[[306,129],[326,139],[319,159]],'#34454a',1.5);
+ }
+ c.restore();
+}
 function drawPathObstacle(c,e,t){
  let id=e.obstacleId,a=e.blocked?0:clamp(e.elapsed/4.4,0,1),motion=reduced.matches?0:a;
  let approach=clamp(motion/.28,0,1),cross=clamp((motion-.47)/.48,0,1),x=113+approach*88+cross*202,y=177,strike=0,walk=motion>0&&(motion<.28||motion>.47)?t*9:0;
@@ -4340,8 +4381,8 @@ function drawPathObstacle(c,e,t){
   sprite(c,289+(broken?clamp((motion-.42)/.2,0,1)*42:0),177,1.45,{skin:2,hair:1,outfit:2},0,motion>.28&&motion<.47?.45:0);if(motion>.28&&motion<.47){ellipse(c,250,99,17,10,'#d7d4ba');for(let j=0;j<3;j++)ellipse(c,242+j*8,99,1.4,1.4,'#45565c')}
  }else if(id==='gap'){
   poly(c,[[235,169],[313,169],[325,198],[227,198]],'#18252d');line(c,[[235,169],[227,198]],'#7c8171',3);line(c,[[313,169],[325,198]],'#7c8171',3);y-=Math.sin(cross*Math.PI)*65;
- }else{
-  for(let j=0;j<6;j++){let xx=244+j*14+(broken?Math.sin(j*2)*18:0),yy=175-(j%3)*17;poly(c,[[xx-9,yy],[xx-5,yy-21],[xx+9,yy-18],[xx+14,yy]],'#657678','#3d4e50')}if(broken){glow(c,291,135,24*fade,'#dfca8866');y-=Math.sin(cross*Math.PI)*9}
+ }else if(id==='collapse'){
+  drawUnstablePassage(c,e,motion);
  }
  c.restore();drawPassiveAuras(c,state,x,y,t);drawActiveBuffAuras(c,state.run,x,y,t);sprite(c,x,y,1.55,state,walk,strike);
  if(e.blocked){c.save();c.font='bold 19px Georgia';c.textAlign='center';c.fillStyle='#f1bd9a';c.fillText('×',x,88);c.restore()}
