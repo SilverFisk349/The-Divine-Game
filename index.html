@@ -545,7 +545,7 @@ const emberHarvestWeights={INT:{capacity:.20,restore:.16},WIS:{capacity:.12,rest
 function emberHarvestProfile(p=state){
  const value=key=>Math.max(0,(Number(p.stats?.[key])||0)+destinyBonus(p,key)+Object.values(p.gear||{}).reduce((a,i)=>a+(i?.mods?.[key]||0),0)+combinedRunMods(p.run,key));
  let capacity=2,restore=1;for(const [key,w] of Object.entries(emberHarvestWeights)){capacity+=value(key)*w.capacity;restore+=value(key)*w.restore}
- return {capacity:Math.round(clamp(capacity,2,25)*100)/100,restore:Math.round(clamp(restore,1,12)*100)/100};
+ return {capacity:Math.round(clamp(capacity,2,25)*100)/100,restore:Math.round(clamp(restore,1,300)*100)/100};
 }
 function destinyPassiveEffect(p,key){return Math.max(0,...(p.passiveSlots||[]).map(id=>id==='fireMage_ember_harvest'&&(key==='killMana'||key==='maxManaBonus')?emberHarvestProfile(p)[key==='killMana'?'restore':'capacity']/ (key==='maxManaBonus'?100:1):skillDefs[id]?.effects?.[key]||0))}
 function destinyDamageMultiplier(p=state){return 1+destinyPassiveEffect(p,'missingDamage')*clamp(1-p.hp/maxHP(),0,1)}
