@@ -2724,7 +2724,7 @@ function orbCrackSession(rank,level,random=Math.random){
  rank=clamp(rank,0,4);let spec=orbCrackSpecs[rank],step=orbTau/spec.targets,offset=random()*orbTau;
  let widths=Array.from({length:spec.targets},(_,i)=>spec.width[0]+(spec.width[1]-spec.width[0])*(i+.18+random()*.64)/spec.targets);
  for(let i=widths.length-1;i>0;i--){let j=Math.floor(random()*(i+1));[widths[i],widths[j]]=[widths[j],widths[i]]}
- return {id:uid(),rank,rarity:gearRarityTiers[rank],angle:random()*orbTau,direction:random()<.5?-1:1,speed:spec.speed*(.84+random()*.32),phase:random()*orbTau,elapsed:0,
+ return {id:uid(),rank,rarity:gearRarityTiers[rank],angle:random()*orbTau,direction:random()<.5?-1:1,speed:spec.speed*1.12*(.84+random()*.32),phase:random()*orbTau,elapsed:0,
   targets:Array.from({length:spec.targets},(_,i)=>({center:orbAngle(offset+i*step+(random()-.5)*step*.18),width:widths[i]*Math.PI/180,hit:false})),
   swords:orbSwordCount(level),maxSwords:orbSwordCount(level),stuck:[],outcome:'playing',rewards:[],overflow:0}
 }
