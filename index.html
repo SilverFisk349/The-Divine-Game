@@ -563,6 +563,7 @@ function destinyInit(p){
  let d=p.destiny;
  if(!d||typeof d!=='object')d=p.destiny={total:{},recent:{},activeClass:null,classHistory:[],pending:null,reserve:[]};
  d.total||={};d.recent||={};d.gifts||={};d.reserve=Array.isArray(d.reserve)?d.reserve:[];
+ if(!d.offerCounts||typeof d.offerCounts!=='object'||Array.isArray(d.offerCounts))d.offerCounts={};
  if(!Array.isArray(d.classHistory)){
   let old=Object.keys(d.classes||{}).filter(id=>Object.hasOwn(destinyClasses,id)&&d.classes[id]>0);
   old.sort((a,b)=>(d.lastRank?.[b]||0)-(d.lastRank?.[a]||0));
@@ -784,8 +785,16 @@ function destinyTrainingRewards(p,nextLevel,profile,add){
  }
 }
 
+// Every offered reward becomes less frequent, regardless of the player's choice.
+function destinyOfferRepeatWeight(d,id){return 1/(1+.65*Math.max(0,Number(d.offerCounts[id])||0))}
+function destinyRememberOffers(d,pending){
+ if(d.offerSeenLevel!==pending.level){d.offerSeenLevel=pending.level;d.offerSeenIds=[];}
+ if(!Array.isArray(d.offerSeenIds))d.offerSeenIds=[];
+ for(const o of pending.offers){if(d.offerSeenIds.includes(o.id))continue;d.offerSeenIds.push(o.id);d.offerCounts[o.id]=Math.max(0,Number(d.offerCounts[o.id])||0)+1;}
+ return pending;
+}
 function destinyOfferPool(p,nextLevel){
- let d=destinyInit(p),out=[],profile=destinyRewardProfile(p),add=(id,kind,name,icon,desc,weight,tone,extra={})=>{if(Number.isFinite(weight)&&weight>0)out.push({id,kind,name,icon,desc,weight,tone,...extra})};
+ let d=destinyInit(p),out=[],profile=destinyRewardProfile(p),add=(id,kind,name,icon,desc,weight,tone,extra={})=>{if(Number.isFinite(weight)&&weight>0)out.push({id,kind,name,icon,desc,weight:weight*destinyOfferRepeatWeight(d,id),tone,...extra})};
  let w=k=>destinyStyleWeight(p,k)+previousClassStyleBonus(p,k),former=profile.former,fit=(styles,signals,stats)=>destinyRewardFit(p,profile,styles,signals,stats);
  destinyTrainingRewards(p,nextLevel,profile,add);
  let hpNeed=Math.min(1,profile.signal('damageTaken')+.35*profile.signal('heal')+.25*profile.signal('item:healing')),manaNeed=Math.min(1,profile.signal('manaSpent')+.35*profile.signal('item:mana'));
@@ -815,7 +824,7 @@ function destinyChoose(pool,random=Math.random,chosen=[]){
 }
 function destinyPrepare(p,random=Math.random){
  let d=destinyInit(p);if(p.xp<xpGoal(p))return null;
- if(d.pending?.rules>=4&&new Set(d.pending.offers.map(o=>o.id)).size===3&&d.pending.offers.every(o=>destinyOfferStillValid(p,o))){for(let o of d.pending.offers)if(o.skillId&&skillDefs[o.skillId])o.desc=shortSkillChoice(o.skillId);return d.pending;}
+ if(d.pending?.rules>=4&&new Set(d.pending.offers.map(o=>o.id)).size===3&&d.pending.offers.every(o=>destinyOfferStillValid(p,o))){for(let o of d.pending.offers)if(o.skillId&&skillDefs[o.skillId])o.desc=shortSkillChoice(o.skillId);return destinyRememberOffers(d,d.pending);}
  let next=p.level+1,pool=destinyOfferPool(p,next),offers=[],take=(list)=>{if(!list.length)return;let o=destinyChoose(list,random,offers);offers.push(o);pool=pool.filter(x=>x.id!==o.id)};
  // Keep existing valid frozen offers, including those from older saves.
  if(d.pending){for(const old of d.pending.offers){
@@ -827,7 +836,7 @@ function destinyPrepare(p,random=Math.random){
  if(!d.pending&&!d.activeClass){let path=pool.filter(o=>o.kind==='class');if(path.length)take(path)}
  while(offers.length<3&&pool.length)take(pool);
  if(!d.pending)for(let i=offers.length-1;i>0;i--){let j=Math.floor(random()*(i+1));[offers[i],offers[j]]=[offers[j],offers[i]]}
- d.pending={level:next,offers,rules:5};return d.pending;
+ d.pending={level:next,offers,rules:5};return destinyRememberOffers(d,d.pending);
 }
 function destinyDeliver(p){let d=destinyInit(p);if(p.run||p.pendingResult)return;while(d.reserve.length&&canStoreItem(p,d.reserve[0]))p.bag.push(d.reserve.shift())}
 function destinyApply(p,o){
