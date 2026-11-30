@@ -329,12 +329,29 @@ async function flushCloud(){
  finally{cloudBusy=false}
 }
 function setAuthHeader(){const a=$('openLogin');if(a){a.hidden=accountMode==='locked';a.setAttribute('aria-label',accountMode==='guest'?'Guest account':'Account');}const g=$('openGraveyard');if(g)g.hidden=accountMode!=='account'}
+function normalizeAccountName(v){return String(v||'').trim().toLowerCase()}
+function accountAlias(v){return normalizeAccountName(v)+'@players.thedivinegame.invalid'}
+function accountNameAllowed(v){let n=normalizeAccountName(v),compact=n.replace(/_/g,'').replace(/[01345789]/g,c=>'oieastbg'['01345789'.indexOf(c)]);return /^[a-z0-9_]{3,24}$/.test(n)&&/[a-z]/.test(n)&&!/^(admin|administrator|moderator|mod|support|system|staff|gamemaster|developer|official)[0-9_]*$/.test(n)&&!/(fuck|fuk|shit|bitch|cunt|dick|pussy|whore|slut|nigg|fagg|nazi|hitler|kuk|fitta|hora|knulla|javel|javla|helvete|cpbarn|pedofil|rape|killall|suicide)/.test(compact)}
+function rememberAccountView(){
+ if(accountMode!=='account'||!accountId||!['home','camp','adventure','result'].includes(screen))return;
+ try{if(state&&['camp','adventure','result'].includes(screen))save();const view={screen,lifeId:state?.lifeId||null,tab,scroll:window.scrollY||0};window.localStorage.setItem(accountPrefix()+'view',JSON.stringify(view))}catch{}
+}
+function resumeAccountView(){
+ let view=null;try{view=JSON.parse(window.localStorage.getItem(accountPrefix()+'view')||'null')}catch{}
+ const saved=read();if(!saved||view?.screen==='home'){state=null;home();return}
+ const same=view?.lifeId===saved.lifeId;
+ home();const b=app.querySelector('[data-act="continue"]');if(!b)return;
+ if(saved.run&&!saved.run.paused){saved.run.paused=true;gameStorage.setItem(KEY,JSON.stringify(saved))}
+ b.click();
+ if(screen==='camp'&&same&&['character','gear','inventory','skills','monsters','achievements'].includes(view.tab)&&view.tab!==tab){tab=view.tab;camp()}
+ if(same&&Number.isFinite(view.scroll))requestAnimationFrame(()=>window.scrollTo(0,Math.max(0,view.scroll)));
+}
 function authScreen(message='',signup=false){
- accountMode='locked';screen='auth';state=null;setAuthHeader();app.innerHTML='<section class="hero"><div class="eyebrow">A second life · A single chance</div><h1>The Divine<br>Game</h1><p class="quote">Every legend begins somewhere.</p><div class="panel stack" style="max-width:430px;margin:auto;text-align:left"><h2>'+(signup?'Create account':'Sign in')+'</h2><form id="divineAuthForm" class="stack"><label>Email<input name="email" type="email" autocomplete="email" required style="display:block;width:100%;box-sizing:border-box"></label><label>Password<input name="password" type="password" autocomplete="'+(signup?'new-password':'current-password')+'" required minlength="'+(signup?8:1)+'" style="display:block;width:100%;box-sizing:border-box"></label><button class="primary" type="submit">'+(signup?'Create account':'Sign in')+'</button></form><button id="divineAuthToggle" class="ghost">'+(signup?'Already have an account? Sign in':'Create account')+'</button><button id="divineAuthGuest" class="ghost">Continue as guest</button><small class="muted">Guest trial ends at level 10. No progress, achievements or records are saved.</small><p id="divineAuthMessage" role="status" aria-live="polite"></p></div></section>';
+ accountMode='locked';screen='auth';state=null;setAuthHeader();app.innerHTML='<section class="hero"><div class="eyebrow">A second life · A single chance</div><h1>The Divine<br>Game</h1><p class="quote">Every legend begins somewhere.</p><div class="panel stack" style="max-width:430px;margin:auto;text-align:left"><h2>'+(signup?'Create account':'Sign in')+'</h2><form id="divineAuthForm" class="stack"><label>Account name<input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="24" pattern="[A-Za-z0-9_]+" required style="display:block;width:100%;box-sizing:border-box"></label>'+(signup?'<small>3–24 letters (A–Z), numbers or underscores. Choose a respectful name.</small>':'')+'<label>Password<input name="password" type="password" autocomplete="'+(signup?'new-password':'current-password')+'" required minlength="'+(signup?8:1)+'" style="display:block;width:100%;box-sizing:border-box"></label><button class="primary" type="submit">'+(signup?'Create account':'Sign in')+'</button></form><button id="divineAuthToggle" class="ghost">'+(signup?'Already have an account? Sign in':'Create account')+'</button><button id="divineAuthGuest" class="ghost">Continue as guest</button><small class="muted">Guest trial ends at level 10. No progress, achievements or records are saved.</small><p id="divineAuthMessage" role="status" aria-live="polite"></p></div></section>';
  $('divineAuthMessage').textContent=message;
  $('divineAuthToggle').onclick=()=>{if(!authBusy)authScreen('',!signup)};
  $('divineAuthGuest').onclick=()=>{if(!authBusy){guestMemory.clear();accountMode='guest';setAuthHeader();home()}};
- $('divineAuthForm').onsubmit=async e=>{e.preventDefault();if(authBusy)return;if(!authClient){$('divineAuthMessage').textContent='Account service unavailable. Reload to try again.';return}authBusy=true;const form=e.currentTarget, data=new FormData(form);form.querySelector('button').disabled=true;$('divineAuthMessage').textContent='Connecting…';try{const credentials={email:String(data.get('email')).trim(),password:String(data.get('password'))};const res=signup?await authClient.auth.signUp({...credentials,options:{emailRedirectTo:new URL('./',location.href).href}}):await authClient.auth.signInWithPassword(credentials);if(res.error)throw res.error;if(res.data.session){await enterAccount(res.data.session.user.id)}else{authScreen('Check your email to confirm your account, then sign in.')}}catch(err){const el=$('divineAuthMessage');if(el)el.textContent=err?.message||'Unable to sign in. Try again.'}finally{authBusy=false;form.querySelector('button').disabled=false}};
+ $('divineAuthForm').onsubmit=async e=>{e.preventDefault();if(authBusy)return;if(!authClient){$('divineAuthMessage').textContent='Account service unavailable. Reload to try again.';return}authBusy=true;const form=e.currentTarget, data=new FormData(form);form.querySelector('button').disabled=true;$('divineAuthMessage').textContent='Connecting…';try{const username=normalizeAccountName(data.get('username')),password=String(data.get('password'));if(signup){if(!accountNameAllowed(username))throw Error('Please choose another account name.');if(password.length<8||new TextEncoder().encode(password).length>72)throw Error('Use at least 8 characters and at most 72 UTF-8 bytes.');const response=await fetch('https://joglhhmiafijahcbonlg.supabase.co/functions/v1/register-game-account',{method:'POST',headers:{'Content-Type':'application/json','apikey':'sb_publishable_1J3lnxylgeE_zUPUfzv7nw_EHhwWYHj'},body:JSON.stringify({username,password})});const result=await response.json();if(!response.ok||!result.ok)throw Error(result.error||'Could not create account.');authScreen('Account created. You can now sign in.');$('divineAuthForm').elements.username.value=username;return}const res=await authClient.auth.signInWithPassword({email:accountAlias(username),password});if(res.error)throw Error('Incorrect account name or password.');if(!res.data.session||res.data.user?.app_metadata?.game_account!==true)throw Error('Game account required.');await enterAccount(res.data.session.user.id)}catch(err){const el=$('divineAuthMessage');if(el)el.textContent=err?.message||'Unable to sign in. Try again.'}finally{authBusy=false;form.querySelector('button').disabled=false}};
 }
 async function enterAccount(id){
  // Verify cloud read before exposing any account save. Keep local guest/legacy data separate.
@@ -348,7 +365,7 @@ async function enterAccount(id){
   if(legacy&&(legacy.state||legacy.graveyard.length)&&confirm('Import the previous local game on this device into this account? Imported progress is unverified.')){chosen=legacy;needsUpload=true}
  }
  setAccountPayload(chosen);window.localStorage.setItem(prefix+'revision',String(cloudRevision));window.localStorage.removeItem(prefix+'dirty');
- accountMode='account';if(needsUpload)markCloudDirty();setAuthHeader();home();if(cloudDirty)void flushCloud();
+ accountMode='account';if(needsUpload)markCloudDirty();setAuthHeader();resumeAccountView();if(cloudDirty)void flushCloud();
 }
 async function bootAccounts(){
  authScreen('Checking your session…');authBusy=true;
@@ -356,14 +373,14 @@ async function bootAccounts(){
  authClient=window.supabase.createClient('https://joglhhmiafijahcbonlg.supabase.co','sb_publishable_1J3lnxylgeE_zUPUfzv7nw_EHhwWYHj',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  authClient.auth.onAuthStateChange((event,session)=>{if(accountMode==='account'&&(event==='SIGNED_OUT'||session?.user?.id&&session.user.id!==accountId)){setTimeout(()=>location.reload(),0)}});
  const {data,error}=await authClient.auth.getSession();if(error)throw error;
- if(data.session){const checked=await authClient.auth.getUser();if(checked.error)throw checked.error;await enterAccount(checked.data.user.id)}else authScreen();
+ if(data.session){const checked=await authClient.auth.getUser();if(checked.error)throw checked.error;if(checked.data.user?.app_metadata?.game_account!==true)throw Error('Game account required.');await enterAccount(checked.data.user.id)}else authScreen();
  }catch(e){authScreen(e?.message||'Unable to restore session. Sign in again.')}finally{authBusy=false}
 }
 function openAccount(){
  if(accountMode==='locked')return;
  const d=$('loginDialog');d.innerHTML='<div class="stack"><div class="row spread"><h2>Account</h2><button id="accountClose" class="ghost" aria-label="Close">×</button></div><p>'+(accountMode==='guest'?'Guest trial · no saved progress':'Signed in')+'</p><small id="accountSyncStatus">'+(accountMode==='guest'?'Trial ends at level 10.':cloudConflict?'Save conflict · reopen the game':cloudDirty?'Changes pending':'Cloud save up to date')+'</small><button id="accountExit" class="primary">'+(accountMode==='guest'?'End trial and sign in':'Sign out')+'</button></div>';
  $('accountClose').onclick=()=>d.close();
- $('accountExit').onclick=async()=>{if(accountMode==='guest'){if(!confirm('End this trial? Guest progress will be lost.'))return;location.reload();return}if(!['camp','home','gameover'].includes(screen)||state?.run){notify('Return to the settlement or main menu before signing out.');return}if(!confirm('Sign out of this device?'))return;$('accountExit').disabled=true;if(screen==='camp'&&state)save();if(!(await flushCloud())){cloudStatus('Save pending. Please retry before signing out.');$('accountExit').disabled=false;return}const {error}=await authClient.auth.signOut({scope:'local'});if(error){cloudStatus(error.message);$('accountExit').disabled=false;return}location.reload()};
+ $('accountExit').onclick=async()=>{if(accountMode==='guest'){if(!confirm('End this trial? Guest progress will be lost.'))return;location.reload();return}if(!['camp','home','gameover'].includes(screen)||state?.run){notify('Return to the settlement or main menu before signing out.');return}if(!confirm('Sign out of this device?'))return;$('accountExit').disabled=true;rememberAccountView();if(!(await flushCloud())){cloudStatus('Save pending. Please retry before signing out.');$('accountExit').disabled=false;return}const {error}=await authClient.auth.signOut({scope:'local'});if(error){cloudStatus(error.message);$('accountExit').disabled=false;return}location.reload()};
  d.showModal();
 }
 function finishGuestTrial(){
@@ -5481,7 +5498,7 @@ async function checkGameUpdate(reason='idle'){
    let persisted;try{persisted=JSON.parse(gameStorage.getItem(KEY)||'null')}catch(e){return}
    if(!persisted||persisted.lifeId!==state.lifeId||persisted.run||persisted.pendingResult||persisted.phase!=='camp')return;
   }
-  if(!gameUpdateWriteMarker({target,at:Date.now(),resume:screen==='camp',lifeId:state?.lifeId||null}))return;
+  rememberAccountView();if(cloudDirty)return;if(!gameUpdateWriteMarker({target,at:Date.now(),resume:screen==='camp',lifeId:state?.lifeId||null}))return;
   gameUpdateReloading=true;
   // The existing network-first service worker fetches the newest page on navigation.
   location.reload();
@@ -5498,6 +5515,6 @@ function initGameUpdates(){
  setTimeout(()=>checkGameUpdate('startup'),900);
 }
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{gameUpdateRegistration=reg;reg.update().catch(()=>{})}).catch(()=>{});}
-initGameUpdates();void bootAccounts();setInterval(()=>void flushCloud(),30000);document.addEventListener('visibilitychange',()=>{if(document.hidden)void flushCloud()});
+initGameUpdates();void bootAccounts();setInterval(()=>void flushCloud(),30000);document.addEventListener('visibilitychange',()=>{if(document.hidden){rememberAccountView();void flushCloud()}});window.addEventListener('pagehide',rememberAccountView);
 
 </script></body></html>
