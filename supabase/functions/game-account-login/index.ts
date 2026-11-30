@@ -1,9 +1,12 @@
-const origin="https://silverfisk349.github.io";
-const cors={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin","Cache-Control":"no-store"};
-const respond=(status:number,body:object)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}});
+const origins=new Set(["https://silverfisk349.github.io","https://divinegame.se","https://www.divinegame.se"]);
 Deno.serve(async(req)=>{
+ const origin=req.headers.get("origin")||"";
+ const allowed=origins.has(origin);
+ const cors={"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin","Cache-Control":"no-store",...(allowed?{"Access-Control-Allow-Origin":origin}:{})};
+ const respond=(status:number,body:object)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}});
+ if(!allowed)return respond(403,{error:"Request not allowed"});
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
- if(req.method!=="POST"||req.headers.get("origin")!==origin)return respond(403,{error:"Request not allowed"});
+ if(req.method!=="POST")return respond(403,{error:"Request not allowed"});
  try{
  const raw=await req.text();if(raw.length>4096)return respond(413,{error:"Request too large"});
  const data=JSON.parse(raw),name=typeof data.username==="string"?data.username.trim().toLowerCase():"",password=data.password;
