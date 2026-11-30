@@ -1,0 +1,11 @@
+{
+  "name": "the-divine-game-release",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "terser": "5.39.0"
+  }
+}
