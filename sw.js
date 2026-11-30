@@ -1,5 +1,5 @@
 'use strict';
-const CACHE='divine-game-shell-account-v502',PREFIX='divine-game-shell-',ROOT=new URL('./',self.location.href);
+const CACHE='divine-game-shell-account-v503',PREFIX='divine-game-shell-',ROOT=new URL('./',self.location.href);
 const ASSETS=['manifest.webmanifest','icon-192.png','icon-512.png'].map(p=>new URL(p,ROOT).href);
 const OFFLINE='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The Divine Game</title><body style="background:#111817;color:#e7e5d7;font:16px system-ui;padding:2rem"><h1>The Divine Game</h1><p>An internet connection is required to verify your account and load your latest save. Your saved game is not deleted.</p><button onclick="location.reload()">Reconnect</button></body></html>';
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
