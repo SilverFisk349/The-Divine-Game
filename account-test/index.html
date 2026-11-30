@@ -389,7 +389,7 @@ async function bootAccounts(){
  authScreen('Checking your session…');authBusy=true;
  try{if(!window.supabase?.createClient)throw Error('Account service unavailable. You can still play as a guest.');
  authClient=window.supabase.createClient('https://joglhhmiafijahcbonlg.supabase.co','sb_publishable_1J3lnxylgeE_zUPUfzv7nw_EHhwWYHj',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'divine-game-account-test-auth'}});
- authClient.auth.onAuthStateChange((event,session)=>{if(accountMode==='account'&&(event==='SIGNED_OUT'||session?.user?.id&&session.user.id!==accountId)){setTimeout(()=>location.reload(),0)}});
+ authClient.auth.onAuthStateChange((event,session)=>{if(accountMode==='account'&&((event==='SIGNED_OUT'&&!authBusy)||session?.user?.id&&session.user.id!==accountId)){setTimeout(()=>location.reload(),0)}});
  const {data,error}=await authClient.auth.getSession();if(error)throw error;
  if(data.session){const checked=await authClient.auth.getUser();if(checked.error)throw checked.error;const u=checked.data.user;if(!u?.email_confirmed_at)throw Error('Verified email required.');if(u.app_metadata?.game_account!==true){if(u.identities?.some(i=>i.provider==='google')){googleOnboardingScreen();return}throw Error('Verified game account required.')}if(emailRecoveryRequested){passwordRecoveryScreen();return}await enterAccount(checked.data.user.id,checked.data.user.app_metadata.account_name)}else authScreen(emailRecoveryRequested?'This reset link has expired. Request a new one.':'');
  }catch(e){authScreen(e?.message||'Unable to restore session. Sign in again.')}finally{authBusy=false}
@@ -402,12 +402,12 @@ function openAccount(fromSettings=false){
  d.classList.add('account-dialog');d.setAttribute('aria-labelledby','accountTitle');
  d.innerHTML='<div class="stack"><div class="row spread"><div><div class="eyebrow">Settings</div><h2 id="accountTitle">Account management</h2></div><button id="accountClose" class="ghost close-dialog" aria-label="Close account management">×</button></div>'+
  (fromMenu?'<button id="accountBack" class="ghost small">‹ Back to Settings</button>':'')+
- (guest?'<section class="account-section"><div class="eyebrow">Guest trial</div><h3>Explore The Divine Game</h3><p>Your trial ends at level 10. Nothing is saved or added to achievements or the Graveyard.</p><button id="accountExit" class="primary">End trial and sign in</button></section>':
+ (guest?'<section class="account-section"><div class="eyebrow">Guest trial</div><h3>Explore The Divine Game</h3><p>Your trial ends at level 10. Nothing is saved or added to achievements or the Graveyard.</p><button id="accountExit" type="button" class="primary">End trial and sign in</button><small id="accountExitStatus" role="status" aria-live="polite" style="color:#eacb8b;overflow-wrap:anywhere"></small></section>':
  '<section class="account-section"><div class="eyebrow">Profile</div><div class="account-field"><small>Account name · private</small><b id="accountName">Loading…</b></div><div class="account-field"><small>Email address · private</small><b id="accountEmail">Loading…</b><small id="accountVerified"></small></div><div class="account-field"><small>Member since</small><b id="accountCreated">—</b></div></section>'+
  '<section class="account-section"><div class="eyebrow">Cloud save</div><b id="accountSyncStatus" role="status">'+(cloudConflict?'Save conflict · reopen the game':cloudBusy?'Synchronizing…':cloudDirty?'Changes pending':cloudRevision?'Cloud save up to date':'No cloud save yet')+'</b><small id="accountSaveDetail">Automatic sync when progress changes.</small><button id="accountSaveNow">Sync now</button></section>'+
  '<section class="account-section"><div class="eyebrow">Security</div><p>You stay signed in on this device until you sign out or your session becomes invalid.</p><button id="accountReset" disabled>Change password by email</button><small id="accountSecurityStatus" role="status"></small></section>'+
  '<section class="account-section"><div class="eyebrow">Email preferences</div><label><input id="gameNewsOptIn" type="checkbox" disabled><span>Receive game news, updates and promotional offers by email.</span></label><small id="gameNewsStatus" role="status">Loading email preferences…</small></section>'+
- '<section class="account-section"><div class="eyebrow">Session</div><button id="accountExit" class="ghost">Sign out</button><small>Signing out does not delete your character or account.</small></section>')+'</div>';
+ '<section class="account-section"><div class="eyebrow">Session</div><button id="accountExit" type="button" class="ghost">Sign out</button><small id="accountExitStatus" role="status" aria-live="polite" style="color:#eacb8b;overflow-wrap:anywhere"></small><small>Signing out does not delete your character or account.</small></section>')+'</div>';
  $('accountClose').onclick=()=>d.close();
  if($('accountBack'))$('accountBack').onclick=()=>{d.close();openGameDialog('settingsDialog')};
  if(!guest){
@@ -418,7 +418,27 @@ function openAccount(fromSettings=false){
  saveButton.disabled=cloudConflict;
  saveButton.onclick=async()=>{if(!current(saveButton))return;if(cloudBusy){cloudStatus('Sync already in progress. Please try again shortly.');return}saveButton.disabled=true;rememberAccountView();try{if(!cloudDirty){cloudStatus(cloudRevision?'Cloud save up to date':'No cloud save yet');return}cloudStatus('Synchronizing…');await flushCloud()}finally{if(current(saveButton))saveButton.disabled=cloudConflict}};
  }
- $('accountExit').onclick=async()=>{if(guest){if(!confirm('End this trial? Guest progress will be lost.'))return;location.reload();return}if(!['camp','home','gameover'].includes(screen)||state?.run){notify('Return to the settlement or main menu before signing out.');return}if(!confirm('Sign out of this device?'))return;const exit=$('accountExit');exit.disabled=true;try{rememberAccountView();if(cloudBusy||!(await flushCloud())){cloudStatus('Save pending. Please retry before signing out.');return}const {error}=await authClient.auth.signOut({scope:'local'});if(error)throw error;location.reload()}catch{cloudStatus('Could not sign out. Try again.')}finally{exit.disabled=false}};
+ let guestExitConfirmed=false;
+ $('accountExit').onclick=async()=>{
+  const exit=$('accountExit'),status=$('accountExitStatus');if(exit.disabled||authBusy)return;
+  if(guest){if(!guestExitConfirmed){guestExitConfirmed=true;status.textContent='Guest progress will be lost. Press End trial again to confirm.';exit.textContent='End trial';return}guestMemory.clear();location.replace(accountReturnUrl());return}
+  authBusy=true;exit.disabled=true;const original=exit.textContent;exit.textContent='Signing out…';status.textContent='Saving your progress…';
+  let signedOut=false;
+  try{
+   if(screen==='adventure'&&state?.run&&!state.run.paused)pauseOnLeave();
+   rememberAccountView();
+   // An automatic sync may already be running. Wait briefly instead of silently refusing.
+   const deadline=Date.now()+10000;
+   while(cloudBusy&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,150));
+   if(cloudBusy){status.textContent='Cloud sync is still in progress. Try Sign out again shortly.';return}
+   if(cloudConflict){status.textContent='A newer cloud save exists. Reopen the game to choose a save before signing out.';return}
+   if(cloudDirty&&!(await flushCloud())){status.textContent='Could not sync your progress. Your local backup is kept. Please retry Sign out.';return}
+   status.textContent='Signing out of this device…';
+   const {error}=await authClient.auth.signOut({scope:'local'});if(error)throw error;
+   signedOut=true;accountMode='locked';accountId=null;privateAccountName='';state=null;d.close();history.replaceState(null,'',accountReturnUrl());authScreen('Signed out.');window.scrollTo(0,0);
+  }catch{status.textContent='Could not sign out. Please try again.'}
+  finally{authBusy=false;if(!signedOut){exit.disabled=false;exit.textContent=original}}
+ };
  d.showModal();
 }
 function finishGuestTrial(){
