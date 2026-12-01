@@ -131,10 +131,36 @@ function templeOfferAction(a){
  state.hp=Math.min(state.hp,maxHP());state.mp=Math.min(state.mp,maxMP());refreshSettlement();
  if(tab==='skills'&&$('sideContent'))$('sideContent').innerHTML=skillPanel();
 }
+function templeDrawStandard(c,x,y){
+ c.save();c.translate(x,y);
+ // Raised limestone sanctuary with a colonnade, central arched doorway and gilded pediment.
+ ellipse(c,0,12,43,7,'#172e3480');
+ poly(c,[[-37,1],[37,1],[42,8],[-42,8]],'#a59b85','#655d50');
+ rect(c,-42,8,84,4,'#726b60');rect(c,-38,3,76,2,'#e1d5b9');
+ rect(c,-32,-36,64,37,'#a59b88');rect(c,-29,-33,58,33,'#c7bea6');
+ for(let k=0;k<5;k++){line(c,[[-29,-30+k*7],[29,-30+k*7]],'#a49a85',.7);for(let n=0;n<3;n++){let xx=-20+n*20+(k%2?7:0);line(c,[[xx,-30+k*7],[xx,-23+k*7]],'#afa58f',.55)}}
+ // Deep central arch with bronze doors and a golden fanlight.
+ c.fillStyle='#594b3d';c.beginPath();c.moveTo(-10,1);c.lineTo(-10,-19);c.arc(0,-19,10,Math.PI,0);c.lineTo(10,1);c.closePath();c.fill();
+ c.fillStyle='#342d28';c.beginPath();c.moveTo(-7,1);c.lineTo(-7,-18);c.arc(0,-18,7,Math.PI,0);c.lineTo(7,1);c.closePath();c.fill();
+ rect(c,-6,-17,12,18,'#765b42');line(c,[[0,-17],[0,1]],'#45362b',1);ellipse(c,-2,-7,.9,1,'#e4be6c');ellipse(c,2,-7,.9,1,'#e4be6c');
+ for(const xx of [-21,21]){rect(c,xx-3,-25,6,12,'#665745');rect(c,xx-2,-24,4,10,'#b8d4cd');line(c,[[xx,-24],[xx,-14]],'#665745',.8)}
+ for(const xx of [-32,-15,15,32]){
+  rect(c,xx-4,-35,8,3,'#e0d5b9');rect(c,xx-3,-32,6,29,grad(c,xx-3,-32,xx+3,-32,'#eee4c9','#958a77'));line(c,[[xx-1,-31],[xx-1,-4]],'#b1a58d',.65);rect(c,xx-4,-3,8,4,'#b6aa90');rect(c,xx-5,1,10,2,'#e1d5b9');
+ }
+ rect(c,-37,-39,74,5,'#827664');rect(c,-38,-41,76,3,'#e2d4b4');
+ poly(c,[[-40,-41],[0,-63],[40,-41]],grad(c,0,-63,0,-41,'#789091','#3e575b'),'#38464a');
+ poly(c,[[-32,-42],[0,-59],[32,-42]],'#a6a18b','#756957');poly(c,[[-25,-43],[0,-55],[25,-43]],'#666d65','#8d8169');
+ poly(c,[[0,-55],[3,-50],[9,-49],[3,-46],[0,-41],[-3,-46],[-9,-49],[-3,-50]],'#e4bd70','#8f7040');
+ rect(c,-40,-42,80,3,'#c6af7c');winterRoof(c,[[-40,-41],[0,-63],[40,-41]],true);
+ for(let k=0;k<3;k++){let w=22+k*6,yy=2+k*3;rect(c,-w/2,yy,w,3,k%2?'#b3a68e':'#d9cdb2');line(c,[[-w/2,yy+2],[w/2,yy+2]],'#918572',.7)}
+ c.restore();
+}
 function templeDraw(c,scene,h,x,y,t){
- const p=scene.owner,ren=!p.homeBuild&&scene.homeBuild?.id===p.templeRenovation?.id&&p.templeRenovation,parts=p.templeAppearance?.parts||templeStandardParts();
- c.save();ellipse(c,x,y+10,38,7,'#172e3480');c.translate(x-36,y-52);templePaintDesign(c,parts,6);c.restore();
- if(ren){c.save();const q=clamp(ren.elapsed/ren.duration,0,1);for(const xx of [x-39,x+39])line(c,[[xx,y+9],[xx,y-47]],'#b99a69',2);line(c,[[x-42,y-16],[x+42,y-16]],'#b99a69',2);rect(c,x-34,y-58,68,4,'#25352f');rect(c,x-34,y-58,68*q,4,'#d8bc83');c.restore();}
+ const p=scene.owner,ren=!p.homeBuild&&scene.homeBuild?.id===p.templeRenovation?.id&&p.templeRenovation,parts=p.templeAppearance?.parts;
+ if(parts&&templeValidDesign(parts)&&templeCompleteDesign(parts)){
+  c.save();ellipse(c,x,y+10,43,7,'#172e3480');c.translate(x-42,y-62);templePaintDesign(c,parts,7);c.restore();
+ }else templeDrawStandard(c,x,y);
+ if(ren){c.save();const q=clamp(ren.elapsed/ren.duration,0,1);for(const xx of [x-43,x+43])line(c,[[xx,y+9],[xx,y-52]],'#b99a69',2);line(c,[[x-44,y-16],[x+44,y-16]],'#b99a69',2);rect(c,x-36,y-69,72,4,'#25352f');rect(c,x-36,y-69,72*q,4,'#d8bc83');c.restore();}
 }
 function phaseTwoRequirements(p){return ['temple','woodcutter','orbHandler'].every(k=>!!specialHouse(p,k));}
 function phaseTwoUpdate(p){
@@ -199,7 +225,7 @@ function templeOpenDesigner(dead){
  try{const draft=JSON.parse(gameStorage.getItem(draftKey)||'[]');if(templeValidDesign(draft,entry))parts.push(...draft);}catch{}
  let selected=null,rotation=0,moving=-1,drag=null,saving=false;
  const dialog=document.createElement('dialog');dialog.className='game-dialog temple-editor';dialog.setAttribute('aria-label','Design your temple');
- dialog.innerHTML='<div class="temple-desk"><header class="temple-desk-heading"><h2>Temple of '+esc(entry.name)+'</h2><button type="button" data-temple="close" aria-label="Close and save draft">×</button></header><div class="temple-editor-layout"><canvas class="temple-grid" width="600" height="500" aria-label="Temple design grid"></canvas><div class="temple-parts"></div></div><div class="temple-desk-controls"><small class="temple-status" role="status"></small><div class="temple-tools"><button data-temple="rotate">Rotate</button><button data-temple="remove">Remove</button><button data-temple="deselect">Move</button><button data-temple="clear">Clear</button></div><div class="temple-finish"><button class="primary" data-temple="publish">Publish Temple</button><button data-temple="standard">Use standard temple</button></div><small class="temple-hint">Drag a piece or tap it, then tap the grid. Close to save your draft.</small></div></div>';
+ dialog.innerHTML='<div class="temple-desk"><header class="temple-desk-heading"><h2>Temple of '+esc(entry.name)+'</h2><button type="button" data-temple="close" aria-label="Close and save draft">×</button></header><div class="temple-editor-layout"><canvas class="temple-grid" width="600" height="500" aria-label="Temple design grid"></canvas><div class="temple-parts"></div></div><div class="temple-desk-controls"><small class="temple-status" role="status"></small><div class="temple-tools"><button data-temple="rotate">Rotate</button><button data-temple="remove">Remove</button><button data-temple="deselect">Move</button><button data-temple="clear">Clear</button></div><div class="temple-finish"><button class="primary" data-temple="publish">Publish Temple</button><button data-temple="standard">Use standard temple</button></div><small class="temple-hint">Drag a piece or tap it, then tap the grid. Close to save your draft.</small><small class="temple-conduct">Keep your design respectful. Offensive, hateful or sexually explicit designs are prohibited and may result in account suspension or a permanent ban.</small></div></div>';
  document.body.appendChild(dialog);const canvas=dialog.querySelector('canvas'),c=canvas.getContext('2d'),palette=dialog.querySelector('.temple-parts'),status=dialog.querySelector('.temple-status'),cell=50;
  const count=id=>parts.filter((p,i)=>p.id===id&&i!==moving).length;
  function redraw(){
