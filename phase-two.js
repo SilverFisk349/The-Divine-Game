@@ -293,22 +293,66 @@ function paintTemplePortrait(c,p,h,t,reduceMotion=false){
  residents.forEach((v,i)=>{
   const x=48+(i-(residents.length-1)/2)*30;
   const idle=reduceMotion?0:Math.sin(t*1.6+i*2.1)*.12;
-  sprite(c,x,59,.8,{...v,job:'temple'},idle);
+  sprite(c,x,59,.8,{...v,job:'temple',templeStyle:i},idle);
  });
 }
-function discipleRobe(c,walk){
- const sway=Math.sin(walk)*2;
- poly(c,[[-10,-34],[0,-30],[10,-34],[11,-17],[15+sway,-3],[5,-1],[-5,0],[-15+sway,-3],[-11,-17]],grad(c,-12,-30,14,-3,'#937052','#493628'),'#302a25');
- line(c,[[-8,-31],[-5,-18],[-9+sway,-4]],'#b18a60',1.2);line(c,[[6,-30],[4,-17],[8+sway,-4]],'#493427',1.2);
- line(c,[[-12+sway,-4],[0,-2],[12+sway,-4]],'#c5a16b',1.2);
- line(c,[[0,-28],[0,-5]],'#b28b60',.9);
+// Three stable sanctuary vestments, inspired by dark ceremonial robes.
+// The same articulated sprite is used in the village and in the temple portrait.
+function discipleStyle(p){
+ if(Number.isInteger(p.templeStyle))return ((p.templeStyle%3)+3)%3;
+ const h=state?.houses?.find(h=>h.job==='temple'&&houseHasResident(h,p.id));
+ const i=h?[h.residentId,h.partnerId,h.discipleId].indexOf(p.id):-1;
+ return i<0?0:i;
 }
-function discipleHood(c,skin){
- poly(c,[[-12,-35],[-13,-46],[-9,-53],[-1,-58],[7,-54],[12,-47],[11,-35],[5,-29],[-5,-29]],grad(c,-11,-55,12,-29,'#937153','#503a2a'),'#322b26');
- poly(c,[[-5,-49],[1,-52],[7,-48],[8,-41],[4,-36],[-2,-35],[-6,-40]],'#392c26','#c3a078');
- ellipse(c,2,-43,4.7,6.1,skin);ellipse(c,4,-43,.8,.9,'#292725');
- poly(c,[[-11,-36],[-5,-32],[0,-29],[6,-32],[10,-36],[8,-29],[0,-25],[-8,-29]],'#77543c','#403126');
- ellipse(c,0,-28,1.8,1.8,'#d7b16d');
+function discipleRobe(c,walk,style=0){
+ const sway=Math.sin(walk)*1.8,gold='#d8b16b',darkGold='#98733f',light='#f1d395';
+ const cloth=['#353d51','#282e40','#394152'][style]||'#30384b';
+ poly(c,[[-11,-35],[0,-30],[11,-35],[11,-17],[15+sway,-2],[6+sway,-.7],[0,-2],[-7+sway,-.7],[-15+sway,-2],[-11,-17]],grad(c,-13,-30,14,-3,cloth,'#151923'),'#10141e');
+ poly(c,[[-9,-16],[-6,-16],[-8+sway,-3],[-13+sway,-3]],'#44495a');
+ poly(c,[[4,-16],[7,-16],[12+sway,-3],[7+sway,-3]],'#111620');
+ // Ivory stole panels, arranged differently on each of the three disciples.
+ const panels=style===0?[-6,6]:style===1?[-7,7]:[6];
+ for(const x of panels){
+  const w=style===1?3.7:style===2?4.6:2.6,k=x<0?-1:1,ex=x+k*1.7+sway;
+  poly(c,[[x-w/2,-17],[x+w/2,-17],[ex+w/2,-4],[ex,-2.8],[ex-w/2,-4]],grad(c,x-w/2,-17,ex+w/2,-3,'#e5dcc3','#a99b80'),darkGold);
+  line(c,[[x-w/2,-17],[ex-w/2,-4],[ex,-2.8],[ex+w/2,-4]],gold,.75);
+  line(c,[[ex,-8],[ex,-5]],darkGold,.7);line(c,[[ex-1.2,-6.5],[ex+1.2,-6.5]],darkGold,.7);
+ }
+ // Gold hem and embroidered front seam.
+ line(c,[[-14+sway,-3.3],[-7+sway,-2],[0,-3.4],[7+sway,-2],[14+sway,-3.3]],gold,1.15);
+ line(c,[[0,-15],[sway*.35,-4]],gold,.9);
+ for(let y=-13;y<-4;y+=3){
+  const k=((y+13)/3)%2?1:-1;line(c,[[0,y-1],[k*1.7,y],[0,y+1]],darkGold,.8);
+ }
+ // Ceremonial shoulder mantle and gold chain.
+ poly(c,[[-13,-34],[-7,-37],[0,-32],[7,-37],[13,-34],[12,-28],[7,-26],[0,-29],[-7,-26],[-12,-28]],grad(c,-12,-36,12,-26,'#454e61','#252a39'),'#151923');
+ line(c,[[-12,-29],[-7,-27],[0,-30],[7,-27],[12,-29]],gold,1.1);
+ for(const side of [-1,1]){
+  line(c,[[side*11,-33],[side*7,-31],[side*9,-29]],darkGold,1);
+  ellipse(c,side*7,-30,1.35,1.35,light);
+ }
+ c.beginPath();c.moveTo(-7,-29);c.quadraticCurveTo(0,-18,7,-29);c.strokeStyle=gold;c.lineWidth=.85;c.stroke();
+ ellipse(c,0,-23,style===1?3.5:2.7,3.3,darkGold);ellipse(c,0,-23,style===1?2.8:2.1,2.7,'#252938');
+ if(style===0){line(c,[[-1.5,-23],[1.5,-23]],light,.8);line(c,[[0,-25],[0,-21]],light,.8);}
+ else if(style===1){poly(c,[[0,-25.5],[2,-23],[0,-20.5],[-2,-23]],gold);ellipse(c,0,-23,.85,.85,'#383241');}
+ else {c.beginPath();c.arc(0,-23,1.45,0,Math.PI*2);c.strokeStyle=light;c.lineWidth=.85;c.stroke();}
+ poly(c,[[-10,-17],[10,-17],[10,-14],[-10,-14]],'#514333',darkGold);
+ line(c,[[-9,-16.7],[9,-16.7]],gold,.75);ellipse(c,0,-15.4,2.6,2.4,gold);ellipse(c,0,-15.4,1.4,1.3,'#544635');
+}
+function discipleHood(c,skin,style=0){
+ const gold='#d8b16b',cloth=['#353d51','#282e40','#394152'][style]||'#30384b';
+ // Wide pointed hood with a near-black opening; only the lower face shows.
+ poly(c,[[-13,-35],[-13,-46],[-9,-54],[-1,-60],[7,-55],[12,-48],[13,-35],[7,-31],[0,-29],[-7,-31]],grad(c,-12,-57,12,-31,cloth,'#171b27'),'#11151f');
+ poly(c,[[-9,-39],[-8,-47],[0,-54],[8,-47],[10,-39],[5,-34],[0,-32],[-5,-34]],'#080b12');
+ c.save();c.beginPath();c.moveTo(-9,-39);c.lineTo(-8,-47);c.lineTo(0,-54);c.lineTo(8,-47);c.lineTo(10,-39);c.lineTo(5,-34);c.lineTo(0,-32);c.lineTo(-5,-34);c.closePath();c.clip();
+ ellipse(c,1,-37,4.7,4.7,grad(c,0,-42,0,-32,'#1c1c23',skin));
+ line(c,[[0,-35.5],[3,-35.4]],'#59433f',.55);c.restore();
+ line(c,[[-9,-39],[-8,-47],[0,-54],[8,-47],[10,-39],[5,-34],[0,-32],[-5,-34],[-9,-39]],gold,1.05);
+ line(c,[[-11,-43],[-10,-48],[-5,-54]],'#987743',.8);
+ line(c,[[10,-43],[10,-48],[5,-54]],'#987743',.8);
+ if(style===0){line(c,[[-2,-56],[0,-58],[2,-56]],gold,.8);}
+ else if(style===1){poly(c,[[0,-59],[1.4,-57],[0,-55],[-1.4,-57]],gold);}
+ else {line(c,[[-3,-55],[0,-57],[3,-55]],gold,.9);ellipse(c,0,-57,.65,.65,'#efcf8e');}
 }
 // id, weight, duration, target; rare rituals have one or two weight points.
 const discipleRituals=[
