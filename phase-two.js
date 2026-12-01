@@ -200,6 +200,7 @@ function templeDraw(c,scene,h,x,y,t){
  }else templeDrawStandard(c,x,y);
  if(ren){c.save();const q=clamp(ren.elapsed/ren.duration,0,1);for(const xx of [x-43,x+43])line(c,[[xx,y+9],[xx,y-52]],'#b99a69',2);line(c,[[x-44,y-16],[x+44,y-16]],'#b99a69',2);rect(c,x-36,y-69,72,4,'#25352f');rect(c,x-36,y-69,72*q,4,'#d8bc83');c.restore();}
 }
+const phaseTwoBricksRequired=200;
 function phaseTwoRequirements(p){return ['temple','woodcutter','orbHandler'].every(k=>!!specialHouse(p,k));}
 function phaseTwoUpdate(p){
  if(!p)return;
@@ -211,12 +212,13 @@ function phaseTwoUpdate(p){
  if(!p.homePhaseTwo)return;
  const f=p.homePhaseTwo;
  if(!['building','waiting','finishing','complete'].includes(f.stage))return;
- f.bricks=Math.max(0,Math.min(20,Math.floor(Number(f.bricks)||0)));
+ f.bricks=Math.max(0,Math.min(phaseTwoBricksRequired,Math.floor(Number(f.bricks)||0)));
+ if(f.stage==='finishing'&&f.bricks<phaseTwoBricksRequired){f.stage='waiting';if(p.homeBuild?.kind==='phase2finish')p.homeBuild=null;}
  if(f.stage==='waiting'||f.stage==='finishing'||f.stage==='complete'||(f.stage==='building'&&p.homeBuild?.bricksShown)){
   p.bricks=Math.max(0,Math.floor(Number(p.bricks)||0));
   if(f.stage==='waiting'||(f.stage==='building'&&p.homeBuild?.bricksShown)){
-   const take=Math.min(20-f.bricks,p.bricks);p.bricks-=take;f.bricks+=take;
-   if(f.bricks>=20&&!p.homeBuild){f.stage='finishing';p.homeBuild={id:uid(),kind:'phase2finish',elapsed:0,duration:10};}
+   const take=Math.min(phaseTwoBricksRequired-f.bricks,p.bricks);p.bricks-=take;f.bricks+=take;
+   if(f.bricks>=phaseTwoBricksRequired&&!p.homeBuild){f.stage='finishing';p.homeBuild={id:uid(),kind:'phase2finish',elapsed:0,duration:10};}
   }
  }
 }
@@ -233,7 +235,7 @@ function phaseTwoBrickMarkup(p){
 function phaseTwoHomeMarkup(p){
  const f=p.homePhaseTwo;if(!f)return null;
  const status=f.stage==='building'?'Your villagers are upgrading your residence.':f.stage==='waiting'?'Find the right resource to resume construction of your home.':f.stage==='finishing'?'Your villagers have the materials and are completing construction.':'Your residence has been upgraded.';
- return '<div class="house-detail stack"><div class="row spread"><div><div class="eyebrow">Your residence</div><h3>'+ (f.stage==='complete'?'Your home':'Home under construction')+'</h3></div>'+btn('×','closeHouse','small ghost')+'</div><small>'+status+'</small>'+(f.stage!=='building'||p.homeBuild?.bricksShown?'<div class="row spread"><b>Construction</b><b>'+Math.round(phaseTwoProgress(p)*100)+'%</b></div><div class="row spread"><b>🧱 Bricks</b><b>'+f.bricks+' / 20</b></div><div class="bar xp"><i style="width:'+f.bricks*5+'%"></i></div><small>Bricks are transferred automatically as you receive them.</small>':'')+'</div>';
+ return '<div class="house-detail stack"><div class="row spread"><div><div class="eyebrow">Your residence</div><h3>'+ (f.stage==='complete'?'Your home':'Home under construction')+'</h3></div>'+btn('×','closeHouse','small ghost')+'</div><small>'+status+'</small>'+(f.stage!=='complete'&&(f.stage!=='building'||p.homeBuild?.bricksShown)?'<div class="row spread"><b>Construction</b><b>'+Math.round(phaseTwoProgress(p)*100)+'%</b></div><div class="row spread"><b>🧱 Bricks</b><b>'+f.bricks+' / '+phaseTwoBricksRequired+'</b></div><div class="bar xp"><i style="width:'+(f.bricks/phaseTwoBricksRequired*100)+'%"></i></div>':'')+'</div>';
 }
 // Phase II residence: rebuild within the original central plot, never remove adjacent houses.
 const phaseTwoPauseProgress=.58;
