@@ -94,12 +94,26 @@ function templeName(p){
 }
 function templeSyncChampion(p,entries){
  if(!p||!specialHouse(p,'temple')||!Array.isArray(entries))return;
- const champ=entries[0],a=champ?{id:champ.id,name:champ.name,parts:templeValidDesign(champ.templeDesign)&&templeCompleteDesign(champ.templeDesign)?champ.templeDesign:null}:{id:'',name:'',parts:null};
+ const champ=entries[0];
+ // A ranking change is not a publication. Only the server's last finalized temple can trigger construction.
+ if(champ&&!Object.hasOwn(champ,'templeActive'))return false;
+ const ready=champ?.templeActive;
+ const a=ready&&typeof ready.id==='string'&&typeof ready.name==='string'?{id:ready.id,name:ready.name,parts:templeValidDesign(ready.parts)&&templeCompleteDesign(ready.parts)?ready.parts:null}:{id:'',name:'',parts:null};
  const equal=(x,y)=>x?.id===y.id&&x?.name===y.name&&JSON.stringify(x?.parts||null)===JSON.stringify(y.parts);
  if(equal(p.templeRenovation?.appearance,a))return false;
- if(equal(p.templeAppearance,a)){if(p.templeRenovation){p.templeRenovation=null;return true;}return false;}
+ if(equal(p.templeAppearance,a)){if(p.templeRenovation){templeCancelRenovation(p);return true;}return false;}
  if(!p.templeAppearance){p.templeAppearance=a;return true;}
  p.templeRenovation={id:uid(),kind:'temple',elapsed:0,duration:9,appearance:a};return true;
+}
+function templeCancelRenovation(p){
+ const id=p.templeRenovation?.id;p.templeRenovation=null;
+ if(typeof townScene!=='undefined'&&townScene?.owner===p&&townScene.homeBuild?.id===id){for(const v of townScene.actors.values())if(v.group==='homeBuild'){v.buildPoint=null;townIdle(v,townScene.last);}townScene.homeBuild=null;}
+}
+function templePendingChampion(){
+ if(accountMode!=='account'||!accountId)return null;
+ const champ=currentSharedGraveyard()?.[0];if(!champ||champ.templeDecisionReady!==false)return null;
+ const entry=readGraveyard().find(e=>graveyardPublicId(accountId,e.id)===champ.id);
+ return entry?{finalRankConfirmed:true,finalRank:1,owner:accountId,publicId:champ.id}:null;
 }
 function templeMarkup(p){
  const inherited=templeInherited(p),offered=passiveSkillDef(p.templeOffered),options=[...new Set(p.learnedSkills)].filter(id=>passiveSkillDef(id)&&id!==inherited&&id!==p.templeOffered);
@@ -108,7 +122,7 @@ function templeMarkup(p){
  '<div class="item"><div><b>Offered Ability</b><small>'+(offered?esc(offered.name):'Empty')+'</small></div>'+(offered?btn('Take back','templeOfferRemove','small'):'')+'</div>'+
  (options.length?'<label>Choose a passive<select id="templeOfferChoice"><option value="">Choose…</option>'+options.map(id=>'<option value="'+esc(id)+'">'+esc(passiveSkillDef(id).name)+'</option>').join('')+'</select></label>'+btn(offered?'Replace offering':'Offer ability','templeOffer','small'):'<small>No other learned passive skills available.</small>')+
  '<div class="item"><div><b>Inherited Ability</b><small>'+(inherited?esc(passiveSkillDef(inherited).name)+' · Active':'Empty')+'</small></div><span aria-label="Permanent for this life">🔒</span></div>'+
- '<small>Only the offering present at death is inherited. An empty offering leaves no legacy.</small><button disabled>Upgrade building · Coming soon</button></div>';
+ '<small>Only the offering present at death is inherited. An empty offering leaves no legacy.</small>'+(templePendingChampion()?btn('Finish your champion temple','templeFinishChampion','primary'):'')+'<button disabled>Upgrade building · Coming soon</button></div>';
 }
 function templeOfferAction(a){
  if(!state||state.run||screen!=='camp'||!specialHouse(state,'temple')||state.houses.find(h=>h.id===selectedHouse)?.job!=='temple')return;
@@ -173,16 +187,19 @@ function phaseTwoBrickBubble(c,x,y){
 }
 function templeAddChampionButton(dead){
  const panel=app.querySelector('.hero .panel');if(!panel||screen!=='gameover'||!dead.finalRankConfirmed||dead.finalRank!==1||dead.owner!==accountId||panel.querySelector('#templeDesignChampion'))return;
+ const champ=currentSharedGraveyard()?.[0];if(champ?.id===dead.publicId&&champ.templeDecisionReady===true)return;
  const button=document.createElement('button');button.className='primary';button.id='templeDesignChampion';button.textContent="You're #1 – Design Your Temple!";button.addEventListener('click',()=>templeOpenDesigner(dead));panel.insertBefore(button,panel.querySelector('[data-act="new"]'));
 }
 function templeOpenDesigner(dead){
- if(!dead?.finalRankConfirmed||dead.finalRank!==1||dead.owner!==accountId||accountMode!=='account'||screen!=='gameover')return;
+ if(!dead?.finalRankConfirmed||dead.finalRank!==1||dead.owner!==accountId||accountMode!=='account'||!['gameover','camp'].includes(screen)||state?.run)return;
  if(document.querySelector('.temple-editor[open]'))return;
  const entry=readGraveyard().find(e=>graveyardPublicId(accountId,e.id)===dead.publicId);if(!entry)return;
  const inventory=templeInventory(entry),parts=[];
+ const draftKey='temple-design-draft:'+entry.id;
+ try{const draft=JSON.parse(gameStorage.getItem(draftKey)||'[]');if(templeValidDesign(draft,entry))parts.push(...draft);}catch{}
  let selected=null,rotation=0,moving=-1,drag=null,saving=false;
  const dialog=document.createElement('dialog');dialog.className='game-dialog temple-editor';dialog.setAttribute('aria-label','Design your temple');
- dialog.innerHTML='<div class="stack"><div class="row spread"><h2>Temple of '+esc(entry.name)+'</h2><button type="button" data-temple="close">×</button></div><small>Drag parts onto the grid, or choose a part and tap a cell. Tap an existing piece to move, rotate or remove it. Limited copies; build at most '+templeMaxParts+' pieces.</small><div class="temple-editor-layout"><div><canvas class="temple-grid" width="600" height="500" aria-label="Temple design grid"></canvas><div class="row"><button data-temple="rotate">Rotate</button><button data-temple="remove">Remove</button><button data-temple="deselect">Select / move</button><button data-temple="clear">Clear</button></div><small class="temple-status" role="status"></small></div><div class="temple-parts"></div></div><button class="primary" data-temple="publish">Publish Temple</button><small>Publishing makes your design visible to everyone when the ranking refreshes.</small></div>';
+ dialog.innerHTML='<div class="stack"><div class="row spread"><h2>Temple of '+esc(entry.name)+'</h2><button type="button" data-temple="close">×</button></div><small>Drag parts onto the grid, or choose a part and tap a cell. Tap an existing piece to move, rotate or remove it. Limited copies; build at most '+templeMaxParts+' pieces.</small><div class="temple-editor-layout"><div><canvas class="temple-grid" width="600" height="500" aria-label="Temple design grid"></canvas><div class="row"><button data-temple="rotate">Rotate</button><button data-temple="remove">Remove</button><button data-temple="deselect">Select / move</button><button data-temple="clear">Clear</button></div><small class="temple-status" role="status"></small></div><div class="temple-parts"></div></div><button class="primary" data-temple="publish">Publish Temple</button><button data-temple="standard">Use standard temple</button><small>The existing temple stays unchanged until you publish a design or confirm the standard temple. Closing this editor saves your draft on this device.</small></div>';
  document.body.appendChild(dialog);const canvas=dialog.querySelector('canvas'),c=canvas.getContext('2d'),palette=dialog.querySelector('.temple-parts'),status=dialog.querySelector('.temple-status'),cell=50;
  const count=id=>parts.filter((p,i)=>p.id===id&&i!==moving).length;
  function redraw(){
@@ -190,6 +207,7 @@ function templeOpenDesigner(dead){
   c.strokeStyle='#718277';c.lineWidth=1;c.globalAlpha=.38;for(let x=0;x<=12;x++){c.beginPath();c.moveTo(x*cell,0);c.lineTo(x*cell,500);c.stroke()}for(let y=0;y<=10;y++){c.beginPath();c.moveTo(0,y*cell);c.lineTo(600,y*cell);c.stroke()}c.globalAlpha=1;
   templePaintDesign(c,parts,cell);
   if(moving>=0&&parts[moving]){const p=parts[moving],z=templePartSize(p);c.strokeStyle='#f4e3a5';c.lineWidth=4;c.strokeRect(p.x*cell+2,p.y*cell+2,z.w*cell-4,z.h*cell-4);}
+  try{gameStorage.setItem(draftKey,JSON.stringify(parts));}catch{}
   status.textContent=parts.length+' / '+templeMaxParts+' placed'+(selected!==null?' · '+templePart(selected).name+' selected':'');
   for(const el of palette.querySelectorAll('button')){const id=Number(el.dataset.part);el.querySelector('small').textContent=(inventory.get(id)-count(id))+' left';el.classList.toggle('selected',selected===id);el.disabled=count(id)>=inventory.get(id)&&selected!==id;}
   dialog.querySelector('[data-temple="publish"]').disabled=saving||!templeCompleteDesign(parts)||!templeValidDesign(parts,entry);
@@ -209,10 +227,11 @@ function templeOpenDesigner(dead){
   if(a==='remove'){if(moving>=0)parts.splice(moving,1);moving=-1;selected=null;}
   if(a==='deselect'){moving=-1;selected=null;}
   if(a==='clear'){parts.length=0;moving=-1;selected=null;}
-  if(a==='publish'){
-   if(!templeCompleteDesign(parts)||!templeValidDesign(parts,entry))return;
+  if(a==='publish'||a==='standard'){
+   if(a==='publish'&&(!templeCompleteDesign(parts)||!templeValidDesign(parts,entry)))return;
+   if(a==='standard'&&!confirm('Use the standard temple? This finalizes your choice for this character.'))return;
    saving=true;redraw();status.textContent='Checking champion and publishing…';
-   try{await syncGraveyardWrites(accountId);const {error}=await authClient.rpc('publish_temple_design',{p_life_id:entry.id,p_parts:parts,p_tab:tabOwner}).abortSignal(requestTimeout(9000));if(error)throw error;saving=false;dialog.close();const b=$('templeDesignChampion');if(b){b.disabled=true;b.textContent='Temple published';}notify('Your temple has been published.');void fetchSharedGraveyard().catch(()=>{});return;}
+   try{await syncGraveyardWrites(accountId);const {error}=await authClient.rpc('publish_temple_design',{p_life_id:entry.id,p_parts:a==='standard'?[]:parts,p_tab:tabOwner}).abortSignal(requestTimeout(9000));if(error)throw error;try{gameStorage.removeItem(draftKey)}catch{}saving=false;dialog.close();const b=$('templeDesignChampion');if(b){b.disabled=true;b.textContent='Temple published';}notify('Your temple has been published.');void fetchSharedGraveyard().catch(()=>{});return;}
    catch(err){saving=false;redraw();status.textContent='Could not publish. You must still be the confirmed #1 champion, and the design must be valid.';return;}
   }
   redraw();
