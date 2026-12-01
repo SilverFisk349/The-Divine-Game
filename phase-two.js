@@ -13,12 +13,14 @@ const templePalettes=[
  ['Royal','#a383ba','#5d4778','#f2d49b'],['Divine','#d5ab55','#805a2b','#fff2ae']
 ];
 const templeGridW=12,templeGridH=10,templeMaxParts=46;
+const templeSanctuaryKinds=[["Sanctuary pediment",10,3,3],["Limestone column",1,4,2],["Bronze arched gate",2,3,2],["Limestone plinth",5,1,0],["Sanctuary steps",4,1,4],["Sanctuary window",1,2,2]];
 function templePart(id){
- if(!Number.isInteger(id)||id<0||id>=100)return null;
+ if(!Number.isInteger(id)||id<0||id>=106)return null;
+ if(id>=100){const [name,w,h,layer]=templeSanctuaryKinds[id-100];return {id,k:id-90,v:1,name,w,h,count:0,layer,colors:templePalettes[1].slice(1)};}
  const k=Math.floor(id/10),v=id%10,kind=templeKinds[k],palette=templePalettes[v];
  return {id,k,v,name:palette[0]+' '+kind[0],w:kind[1],h:kind[2],count:kind[3],layer:kind[4],colors:palette.slice(1)};
 }
-function templeInventory(entry){
+function templeInventory(entry,base=templeStandardParts()){
  const style=Math.max(0,Math.min(1023,Number(entry?.graveStyle)||0))|0;
  const unlocks=Math.max(0,Math.min(15,Number(entry?.templeUnlocks)||0))|0;
  const palettePool=[5,...[6,7,8,9].filter((_,i)=>unlocks&(1<<i))];
@@ -29,6 +31,8 @@ function templeInventory(entry){
   const alt=palettePool[(k+strength)%palettePool.length];
   for(const [v,n] of [[basic,templeKinds[k][3]],[alt,Math.max(1,Math.ceil(templeKinds[k][3]/2))]])result.set(k*10+v,n);
  }
+ const counts=new Map();for(const p of base)counts.set(p.id,(counts.get(p.id)||0)+1);
+ for(const [id,n] of counts)result.set(id,Math.max(n,result.get(id)||0));
  return result;
 }
 function templePartSize(p){const d=templePart(p.id);return !d?null:p.r%2?{w:d.h,h:d.w}:{w:d.w,h:d.h};}
@@ -38,9 +42,9 @@ function templeValidPlacement(p){
  const z=templePartSize(p);
  return p.x>=0&&p.y>=0&&p.x+z.w<=templeGridW&&p.y+z.h<=templeGridH;
 }
-function templeValidDesign(parts,entry=null){
+function templeValidDesign(parts,entry=null,base=templeStandardParts()){
  if(!Array.isArray(parts)||parts.length>templeMaxParts||parts.some(p=>!templeValidPlacement(p)))return false;
- const inventory=entry?templeInventory(entry):null, used=new Map(), spots=new Set();
+ const inventory=entry?templeInventory(entry,base):null, used=new Map(), spots=new Set();
  for(const p of parts){
   used.set(p.id,(used.get(p.id)||0)+1);
   if(inventory&&used.get(p.id)>(inventory.get(p.id)||0))return false;
@@ -49,18 +53,46 @@ function templeValidDesign(parts,entry=null){
  return true;
 }
 function templeCompleteDesign(parts){
- return [0,1,2,5].every(k=>parts.some(p=>Math.floor(p.id/10)===k));
+ if(!templeValidDesign(parts)||parts.length<8)return false;
+ const boxes=parts.map(p=>{const z=templePartSize(p);return {x:p.x,y:p.y,r:p.x+z.w,b:p.y+z.h};});
+ const ground=boxes.findIndex(b=>b.b===templeGridH);if(ground<0)return false;
+ const seen=new Set([ground]),queue=[ground];
+ while(queue.length){const a=boxes[queue.pop()];for(let i=0;i<boxes.length;i++){
+  if(seen.has(i))continue;const b=boxes[i],dx=Math.min(a.r,b.r)-Math.max(a.x,b.x),dy=Math.min(a.b,b.b)-Math.max(a.y,b.y);
+  if(dx>=0&&dy>=0&&(dx>0||dy>0)){seen.add(i);queue.push(i);}
+ }}
+ return seen.size===parts.length;
 }
-function templeStandardParts(){
- return [{id:1,x:3,y:9,r:0},{id:1,x:6,y:9,r:0},{id:11,x:3,y:7,r:0},{id:11,x:5,y:7,r:0},{id:11,x:7,y:7,r:0},{id:21,x:3,y:5,r:0},{id:21,x:6,y:5,r:0},{id:31,x:2,y:6,r:0},{id:31,x:9,y:6,r:0},{id:51,x:5,y:7,r:0},{id:61,x:4,y:7,r:0},{id:61,x:7,y:7,r:0},{id:89,x:1,y:7,r:0},{id:89,x:10,y:7,r:0}];
-}
+function templeStandardParts(){return [{"id":103,"x":1,"y":9,"r":0},{"id":103,"x":6,"y":9,"r":0},{"id":11,"x":2,"y":5,"r":0},{"id":11,"x":4,"y":5,"r":0},{"id":11,"x":6,"y":5,"r":0},{"id":11,"x":8,"y":5,"r":0},{"id":11,"x":2,"y":7,"r":0},{"id":11,"x":4,"y":7,"r":0},{"id":11,"x":6,"y":7,"r":0},{"id":11,"x":8,"y":7,"r":0},{"id":101,"x":1,"y":5,"r":0},{"id":101,"x":4,"y":5,"r":0},{"id":101,"x":7,"y":5,"r":0},{"id":101,"x":10,"y":5,"r":0},{"id":102,"x":5,"y":6,"r":0},{"id":105,"x":3,"y":6,"r":0},{"id":105,"x":8,"y":6,"r":0},{"id":100,"x":1,"y":2,"r":0},{"id":104,"x":4,"y":9,"r":0}];}
+function templeEditorBase(active){return active&&templeValidDesign(active.parts)&&active.parts.length?active.parts.map(p=>({...p})):templeStandardParts();}
 function templePaintPart(c,p,cell){
  const d=templePart(p.id);if(!d)return;const [a,b,h]=d.colors,w=d.w*cell,hh=d.h*cell;
  c.save();c.translate((p.x+.5*templePartSize(p).w)*cell,(p.y+.5*templePartSize(p).h)*cell);c.rotate(p.r*Math.PI/2);c.translate(-w/2,-hh/2);
  const box=(x,y,ww,ht,color)=>{c.fillStyle=color;c.fillRect(x,y,ww,ht);};
  const shape=(pts,color)=>{c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=color;c.fill();c.strokeStyle=b;c.lineWidth=Math.max(.55,cell*.075);c.stroke();};
  const border=()=>{c.strokeStyle=b;c.lineWidth=Math.max(.55,cell*.075);c.strokeRect(.3,.3,w-.6,hh-.6);};
- if(d.k===0||d.k===1){box(0,0,w,hh,a);border();for(let j=1;j<(d.k===0?3:4);j++){box(0,hh*j/(d.k===0?3:4),w,cell*.045,b);for(let i=1;i<3;i++)box(w*i/3+(j%2?cell*.16:0),hh*(j-1)/4,cell*.035,hh/4,b)}box(0,0,w,cell*.08,h);}
+ if(d.id===100){
+  const pts=[[0,hh*.93],[w/2,0],[w,hh*.93]];shape(pts,'#4e686b');
+  shape([[w*.08,hh*.9],[w/2,hh*.15],[w*.92,hh*.9]],'#b1ac95');
+  shape([[w*.18,hh*.84],[w/2,hh*.27],[w*.82,hh*.84]],'#6b746c');
+  const x=w/2,y=hh*.6,s=cell*.58;
+  shape([[x,y-s],[x+s*.24,y-s*.24],[x+s,y],[x+s*.24,y+s*.24],[x,y+s],[x-s*.24,y+s*.24],[x-s,y],[x-s*.24,y-s*.24]],'#e4bd70');
+  box(0,hh*.91,w,hh*.09,'#c6af7c');box(w*.02,hh*.87,w*.96,hh*.045,'#e1d4b5');
+ }else if(d.id===101){
+  const g=c.createLinearGradient(w*.08,0,w*.92,0);g.addColorStop(0,'#eee4c9');g.addColorStop(.55,'#c8bda2');g.addColorStop(1,'#958a77');
+  box(w*.18,hh*.12,w*.64,hh*.76,g);for(const q of [.32,.48,.64])box(w*q,hh*.14,w*.045,hh*.7,'#a99d87');
+  box(0,0,w,hh*.09,'#dcd0b6');box(w*.08,hh*.09,w*.84,hh*.045,'#afa28b');box(0,hh*.89,w,hh*.07,'#b4a78d');box(0,hh*.96,w,hh*.04,'#e1d5b9');
+ }else if(d.id===102){
+  const arch=(inset,fill)=>{c.beginPath();c.moveTo(inset,hh);c.lineTo(inset,w*.52);c.arc(w/2,w*.52,w/2-inset,Math.PI,0);c.lineTo(w-inset,hh);c.closePath();c.fillStyle=fill;c.fill();};
+  arch(0,'#655749');arch(w*.10,'#c5b398');arch(w*.18,'#46382d');box(w*.22,w*.6,w*.56,hh-w*.6,'#765b42');box(w*.49,w*.6,w*.035,hh-w*.6,'#3f3329');for(const q of [.34,.65]){c.beginPath();c.arc(w*q,hh*.68,cell*.07,0,Math.PI*2);c.fillStyle='#e4be6c';c.fill();}
+ }else if(d.id===103){
+  shape([[w*.04,0],[w*.96,0],[w,hh*.75],[0,hh*.75]],'#a59b85');box(0,hh*.75,w,hh*.25,'#726b60');box(w*.04,hh*.1,w*.92,hh*.15,'#e1d5b9');
+ }else if(d.id===104){
+  for(let n=0;n<3;n++){const ww=w*(.6+n*.2);box((w-ww)/2,n*hh/3,ww,hh/3,n%2?'#b3a68e':'#d9cdb2');box((w-ww)/2,(n+1)*hh/3-hh*.06,ww,hh*.06,'#918572');}
+ }else if(d.id===105){
+  shape([[w*.05,hh],[w*.05,hh*.2],[w*.5,0],[w*.95,hh*.2],[w*.95,hh]],'#665745');
+  shape([[w*.2,hh*.88],[w*.2,hh*.28],[w*.5,hh*.12],[w*.8,hh*.28],[w*.8,hh*.88]],'#b8d4cd');box(w*.46,hh*.23,w*.08,hh*.66,'#665745');
+ }else if(d.k===0||d.k===1){box(0,0,w,hh,a);border();for(let j=1;j<(d.k===0?3:4);j++){box(0,hh*j/(d.k===0?3:4),w,cell*.045,b);for(let i=1;i<3;i++)box(w*i/3+(j%2?cell*.16:0),hh*(j-1)/4,cell*.035,hh/4,b)}box(0,0,w,cell*.08,h);}
  else if(d.k===2){shape([[0,hh],[w/2,0],[w,hh]],a);shape([[0,hh],[w/2,0],[w*.42,hh*.65],[w*.15,hh]],h);box(0,hh*.88,w,hh*.12,b);}
  else if(d.k===3){box(w*.23,hh*.1,w*.54,hh*.8,a);box(w*.32,hh*.13,w*.12,hh*.75,h);box(w*.05,0,w*.9,hh*.12,b);box(w*.05,hh*.88,w*.9,hh*.12,b);}
  else if(d.k===4){box(w*.18,hh*.26,w*.64,hh*.74,a);shape([[0,hh*.3],[w/2,0],[w,hh*.3]],b);box(w*.38,hh*.48,w*.24,hh*.26,h);box(w*.12,hh*.9,w*.76,hh*.1,b);}
@@ -98,7 +130,7 @@ function templeSyncChampion(p,entries){
  // A ranking change is not a publication. Only the server's last finalized temple can trigger construction.
  if(champ&&!Object.hasOwn(champ,'templeActive'))return false;
  const ready=champ?.templeActive;
- const a=ready&&typeof ready.id==='string'&&typeof ready.name==='string'?{id:ready.id,name:ready.name,parts:templeValidDesign(ready.parts)&&templeCompleteDesign(ready.parts)?ready.parts:null}:{id:'',name:'',parts:null};
+ const a=ready&&typeof ready.id==='string'&&typeof ready.name==='string'?{id:ready.id,name:ready.name,parts:templeValidDesign(ready.parts)&&ready.parts.length?ready.parts:null}:{id:'',name:'',parts:null};
  const equal=(x,y)=>x?.id===y.id&&x?.name===y.name&&JSON.stringify(x?.parts||null)===JSON.stringify(y.parts);
  if(equal(p.templeRenovation?.appearance,a))return false;
  if(equal(p.templeAppearance,a)){if(p.templeRenovation){templeCancelRenovation(p);return true;}return false;}
@@ -170,32 +202,12 @@ function templeOpenSkillDialog(active){
  document.body.appendChild(dialog);dialog.showModal();
 }
 function templeDrawStandard(c,x,y){
- c.save();c.translate(x,y);
- // Raised limestone sanctuary with a colonnade, central arched doorway and gilded pediment.
- ellipse(c,0,12,43,7,'#172e3480');
- poly(c,[[-37,1],[37,1],[42,8],[-42,8]],'#a59b85','#655d50');
- rect(c,-42,8,84,4,'#726b60');rect(c,-38,3,76,2,'#e1d5b9');
- rect(c,-32,-36,64,37,'#a59b88');rect(c,-29,-33,58,33,'#c7bea6');
- for(let k=0;k<5;k++){line(c,[[-29,-30+k*7],[29,-30+k*7]],'#a49a85',.7);for(let n=0;n<3;n++){let xx=-20+n*20+(k%2?7:0);line(c,[[xx,-30+k*7],[xx,-23+k*7]],'#afa58f',.55)}}
- // Deep central arch with bronze doors and a golden fanlight.
- c.fillStyle='#594b3d';c.beginPath();c.moveTo(-10,1);c.lineTo(-10,-19);c.arc(0,-19,10,Math.PI,0);c.lineTo(10,1);c.closePath();c.fill();
- c.fillStyle='#342d28';c.beginPath();c.moveTo(-7,1);c.lineTo(-7,-18);c.arc(0,-18,7,Math.PI,0);c.lineTo(7,1);c.closePath();c.fill();
- rect(c,-6,-17,12,18,'#765b42');line(c,[[0,-17],[0,1]],'#45362b',1);ellipse(c,-2,-7,.9,1,'#e4be6c');ellipse(c,2,-7,.9,1,'#e4be6c');
- for(const xx of [-21,21]){rect(c,xx-3,-25,6,12,'#665745');rect(c,xx-2,-24,4,10,'#b8d4cd');line(c,[[xx,-24],[xx,-14]],'#665745',.8)}
- for(const xx of [-32,-15,15,32]){
-  rect(c,xx-4,-35,8,3,'#e0d5b9');rect(c,xx-3,-32,6,29,grad(c,xx-3,-32,xx+3,-32,'#eee4c9','#958a77'));line(c,[[xx-1,-31],[xx-1,-4]],'#b1a58d',.65);rect(c,xx-4,-3,8,4,'#b6aa90');rect(c,xx-5,1,10,2,'#e1d5b9');
- }
- rect(c,-37,-39,74,5,'#827664');rect(c,-38,-41,76,3,'#e2d4b4');
- poly(c,[[-40,-41],[0,-63],[40,-41]],grad(c,0,-63,0,-41,'#789091','#3e575b'),'#38464a');
- poly(c,[[-32,-42],[0,-59],[32,-42]],'#a6a18b','#756957');poly(c,[[-25,-43],[0,-55],[25,-43]],'#666d65','#8d8169');
- poly(c,[[0,-55],[3,-50],[9,-49],[3,-46],[0,-41],[-3,-46],[-9,-49],[-3,-50]],'#e4bd70','#8f7040');
- rect(c,-40,-42,80,3,'#c6af7c');winterRoof(c,[[-40,-41],[0,-63],[40,-41]],true);
- for(let k=0;k<3;k++){let w=22+k*6,yy=2+k*3;rect(c,-w/2,yy,w,3,k%2?'#b3a68e':'#d9cdb2');line(c,[[-w/2,yy+2],[w/2,yy+2]],'#918572',.7)}
- c.restore();
+ c.save();ellipse(c,x,y+12,43,7,'#172e3480');c.translate(x-42,y-62);templePaintDesign(c,templeStandardParts(),7);c.restore();
+ winterRoof(c,[[x-35,y-26],[x,y-48],[x+35,y-26]],true);
 }
 function templeDraw(c,scene,h,x,y,t){
  const p=scene.owner,ren=!p.homeBuild&&scene.homeBuild?.id===p.templeRenovation?.id&&p.templeRenovation,parts=p.templeAppearance?.parts;
- if(parts&&templeValidDesign(parts)&&templeCompleteDesign(parts)){
+ if(parts&&templeValidDesign(parts)&&parts.length){
   c.save();ellipse(c,x,y+10,43,7,'#172e3480');c.translate(x-42,y-62);templePaintDesign(c,parts,7);c.restore();
  }else templeDrawStandard(c,x,y);
  if(ren){c.save();const q=clamp(ren.elapsed/ren.duration,0,1);for(const xx of [x-43,x+43])line(c,[[xx,y+9],[xx,y-52]],'#b99a69',2);line(c,[[x-44,y-16],[x+44,y-16]],'#b99a69',2);rect(c,x-36,y-69,72,4,'#25352f');rect(c,x-36,y-69,72*q,4,'#d8bc83');c.restore();}
@@ -379,27 +391,31 @@ function templeOpenDesigner(dead){
  if(!dead?.finalRankConfirmed||dead.finalRank!==1||dead.owner!==accountId||accountMode!=='account'||!['gameover','camp'].includes(screen)||state?.run)return;
  if(document.querySelector('.temple-editor[open]'))return;
  const entry=readGraveyard().find(e=>graveyardPublicId(accountId,e.id)===dead.publicId);if(!entry)return;
- const inventory=templeInventory(entry),parts=[];
- const draftKey='temple-design-draft:'+entry.id;
- try{const draft=JSON.parse(gameStorage.getItem(draftKey)||'[]');if(templeValidDesign(draft,entry))parts.push(...draft);}catch{}
+ const champ=currentSharedGraveyard()?.[0];if(champ?.id!==dead.publicId||champ.templeDecisionReady!==false){notify('Champion ranking unavailable.');return;}
+ const base=templeEditorBase(champ.templeActive),inventory=templeInventory(entry,base),parts=base.map(p=>({...p}));
+ const standard=templeStandardParts(),draftKey='temple-design-draft-v2:'+entry.id+':'+(champ.templeActive?.id||'standard');
+ try{const raw=gameStorage.getItem(draftKey);if(raw!==null){const draft=JSON.parse(raw);if(templeValidDesign(draft,entry,base))parts.splice(0,parts.length,...draft);}}catch{}
+ let page=0;const paletteIds=[...inventory.keys()].sort((a,b)=>Number(!base.some(p=>p.id===a))-Number(!base.some(p=>p.id===b))||a-b);
  let selected=null,rotation=0,moving=-1,drag=null,saving=false;
  const dialog=document.createElement('dialog');dialog.className='game-dialog temple-editor';dialog.setAttribute('aria-label','Design your temple');
- dialog.innerHTML='<div class="temple-desk"><header class="temple-desk-heading"><h2>Temple of '+esc(entry.name)+'</h2><button type="button" data-temple="close" aria-label="Close and save draft">×</button></header><div class="temple-editor-layout"><canvas class="temple-grid" width="600" height="500" aria-label="Temple design grid"></canvas><div class="temple-parts"></div></div><div class="temple-desk-controls"><small class="temple-status" role="status"></small><div class="temple-tools"><button data-temple="rotate">Rotate</button><button data-temple="remove">Remove</button><button data-temple="deselect">Move</button><button data-temple="clear">Clear</button></div><div class="temple-finish"><button class="primary" data-temple="publish">Publish Temple</button><button data-temple="standard">Use standard temple</button></div><small class="temple-hint">Drag a piece or tap it, then tap the grid. Close to save your draft.</small><small class="temple-conduct">Keep your design respectful. Offensive, hateful or sexually explicit designs are prohibited and may result in account suspension or a permanent ban.</small></div></div>';
+ dialog.innerHTML='<div class="temple-desk"><header class="temple-desk-heading"><h2>Temple of '+esc(entry.name)+'</h2><button type="button" class="temple-palette-page" data-temple="page" aria-label="Next building parts"></button><button type="button" data-temple="close" aria-label="Close and save draft">×</button></header><div class="temple-editor-layout"><canvas class="temple-grid" width="600" height="500" aria-label="Temple design grid"></canvas><div class="temple-parts"></div></div><div class="temple-desk-controls"><small class="temple-status" role="status"></small><div class="temple-tools"><button data-temple="rotate">Rotate</button><button data-temple="remove">Remove</button><button data-temple="deselect">Move</button><button data-temple="clear">Reset</button></div><div class="temple-finish"><button class="primary" data-temple="publish">Publish Temple</button><button data-temple="standard">Use standard temple</button></div><small class="temple-hint">At least 8 connected pieces, touching the ground.</small><small class="temple-conduct">Keep your design respectful. Offensive, hateful or sexually explicit designs are prohibited and may result in account suspension or a permanent ban.</small></div></div>';
  document.body.appendChild(dialog);const canvas=dialog.querySelector('canvas'),c=canvas.getContext('2d'),palette=dialog.querySelector('.temple-parts'),status=dialog.querySelector('.temple-status'),cell=50;
  const count=id=>parts.filter((p,i)=>p.id===id&&i!==moving).length;
  function redraw(){
   c.clearRect(0,0,600,500);c.fillStyle='#25332e';c.fillRect(0,0,600,500);
   c.strokeStyle='#718277';c.lineWidth=1;c.globalAlpha=.38;for(let x=0;x<=12;x++){c.beginPath();c.moveTo(x*cell,0);c.lineTo(x*cell,500);c.stroke()}for(let y=0;y<=10;y++){c.beginPath();c.moveTo(0,y*cell);c.lineTo(600,y*cell);c.stroke()}c.globalAlpha=1;
+  c.strokeStyle='#d5bc83';c.lineWidth=4;c.beginPath();c.moveTo(0,498);c.lineTo(600,498);c.stroke();
   templePaintDesign(c,parts,cell);
   if(moving>=0&&parts[moving]){const p=parts[moving],z=templePartSize(p);c.strokeStyle='#f4e3a5';c.lineWidth=4;c.strokeRect(p.x*cell+2,p.y*cell+2,z.w*cell-4,z.h*cell-4);}
   try{gameStorage.setItem(draftKey,JSON.stringify(parts));}catch{}
-  status.textContent=parts.length+' / '+templeMaxParts+' placed'+(selected!==null?' · '+templePart(selected).name+' selected':'');
+  status.textContent=parts.length+' / '+templeMaxParts+' placed'+(!templeCompleteDesign(parts)?' · Connect 8+ pieces to ground':'')+(selected!==null?' · '+templePart(selected).name+' selected':'');
   for(const el of palette.querySelectorAll('button')){const id=Number(el.dataset.part);const left=inventory.get(id)-count(id);el.querySelector('small').textContent=left;el.setAttribute('aria-label',templePart(id).name+' · '+left+' available');el.classList.toggle('selected',selected===id);el.disabled=count(id)>=inventory.get(id)&&selected!==id;}
-  dialog.querySelector('[data-temple="publish"]').disabled=saving||!templeCompleteDesign(parts)||!templeValidDesign(parts,entry);
+  dialog.querySelector('[data-temple="publish"]').disabled=saving||!templeCompleteDesign(parts)||!templeValidDesign(parts,entry,base);
  }
- for(const [id,n] of inventory){const d=templePart(id),b=document.createElement('button');b.type='button';b.dataset.part=id;b.title=d.name;b.setAttribute('aria-label',d.name+' · '+n+' available');b.draggable=true;b.innerHTML='<canvas width="64" height="64" aria-hidden="true"></canvas><span>'+esc(d.name)+'</span><small>'+n+'</small>';const pc=b.querySelector('canvas').getContext('2d'),size=Math.min(58/d.w,58/d.h);pc.translate((64-size*d.w)/2,(64-size*d.h)/2);templePaintPart(pc,{id,x:0,y:0,r:0},size);b.addEventListener('click',()=>{selected=selected===id&&moving<0?null:id;moving=-1;rotation=0;redraw()});let touchDrag=null;b.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;touchDrag={x:e.clientX,y:e.clientY};b.setPointerCapture(e.pointerId);});b.addEventListener('pointerup',e=>{if(!touchDrag)return;const dist=Math.hypot(e.clientX-touchDrag.x,e.clientY-touchDrag.y),bounds=canvas.getBoundingClientRect();touchDrag=null;if(dist>8&&e.clientX>=bounds.left&&e.clientX<=bounds.right&&e.clientY>=bounds.top&&e.clientY<=bounds.bottom){selected=id;moving=-1;rotation=0;place(point(e));e.preventDefault();}});b.addEventListener('pointercancel',()=>{touchDrag=null});b.addEventListener('dragstart',e=>{selected=id;moving=-1;rotation=0;e.dataTransfer.setData('text/plain',String(id));redraw()});palette.appendChild(b);}
+ function drawPalette(){palette.replaceChildren();const pageButton=dialog.querySelector('[data-temple="page"]');pageButton.hidden=paletteIds.length<=20;pageButton.textContent='Parts '+(page+1)+'/'+Math.ceil(paletteIds.length/20)+' ›';for(const id of paletteIds.slice(page*20,page*20+20)){const n=inventory.get(id),d=templePart(id),b=document.createElement('button');b.type='button';b.dataset.part=id;b.title=d.name;b.setAttribute('aria-label',d.name+' · '+n+' available');b.draggable=true;b.innerHTML='<canvas width="64" height="64" aria-hidden="true"></canvas><span>'+esc(d.name)+'</span><small>'+n+'</small>';const pc=b.querySelector('canvas').getContext('2d'),size=Math.min(58/d.w,58/d.h);pc.translate((64-size*d.w)/2,(64-size*d.h)/2);templePaintPart(pc,{id,x:0,y:0,r:0},size);b.addEventListener('click',()=>{selected=selected===id&&moving<0?null:id;moving=-1;rotation=0;redraw()});let touchDrag=null;b.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;touchDrag={x:e.clientX,y:e.clientY};b.setPointerCapture(e.pointerId);});b.addEventListener('pointerup',e=>{if(!touchDrag)return;const dist=Math.hypot(e.clientX-touchDrag.x,e.clientY-touchDrag.y),bounds=canvas.getBoundingClientRect();touchDrag=null;if(dist>8&&e.clientX>=bounds.left&&e.clientX<=bounds.right&&e.clientY>=bounds.top&&e.clientY<=bounds.bottom){selected=id;moving=-1;rotation=0;place(point(e));e.preventDefault();}});b.addEventListener('pointercancel',()=>{touchDrag=null});b.addEventListener('dragstart',e=>{selected=id;moving=-1;rotation=0;e.dataTransfer.setData('text/plain',String(id));redraw()});palette.appendChild(b);}}
+ drawPalette();
  function point(e){const b=canvas.getBoundingClientRect();return {x:Math.floor((e.clientX-b.left)/b.width*12),y:Math.floor((e.clientY-b.top)/b.height*10)};}
- function place(q){if(selected===null)return false;const p={id:selected,x:q.x,y:q.y,r:rotation},next=parts.slice();if(moving>=0)next[moving]=p;else next.push(p);if(!templeValidDesign(next,entry))return false;parts.splice(0,parts.length,...next);moving=-1;if(count(selected)>=inventory.get(selected))selected=null;redraw();return true;}
+ function place(q){if(selected===null)return false;const p={id:selected,x:q.x,y:q.y,r:rotation},next=parts.slice();if(moving>=0)next[moving]=p;else next.push(p);if(!templeValidDesign(next,entry,base))return false;parts.splice(0,parts.length,...next);moving=-1;if(count(selected)>=inventory.get(selected))selected=null;redraw();return true;}
  function hit(q){const order=parts.map((p,i)=>({p,i})).sort((a,b)=>templePart(b.p.id).layer-templePart(a.p.id).layer||b.i-a.i);return order.find(({p})=>{const z=templePartSize(p);return q.x>=p.x&&q.x<p.x+z.w&&q.y>=p.y&&q.y<p.y+z.h;})?.i??-1;}
  canvas.addEventListener('dragover',e=>e.preventDefault());canvas.addEventListener('drop',e=>{e.preventDefault();place(point(e))});
  canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;const q=point(e);drag={q,x:e.clientX,y:e.clientY,hit:hit(q)};canvas.setPointerCapture(e.pointerId)});
@@ -408,12 +424,13 @@ function templeOpenDesigner(dead){
  dialog.addEventListener('click',async e=>{
   const a=e.target.closest('[data-temple]')?.dataset.temple;if(!a||saving)return;
   if(a==='close'){dialog.close();return;}
-  if(a==='rotate'&&selected!==null){const r=(rotation+1)%4;if(moving>=0){const next=parts.slice();next[moving]={...next[moving],r};if(templeValidDesign(next,entry)){parts[moving]=next[moving];rotation=r;}}else rotation=r;}
+  if(a==='rotate'&&selected!==null){const r=(rotation+1)%4;if(moving>=0){const next=parts.slice();next[moving]={...next[moving],r};if(templeValidDesign(next,entry,base)){parts[moving]=next[moving];rotation=r;}}else rotation=r;}
   if(a==='remove'){if(moving>=0)parts.splice(moving,1);moving=-1;selected=null;}
   if(a==='deselect'){moving=-1;selected=null;}
-  if(a==='clear'){parts.length=0;moving=-1;selected=null;}
+  if(a==='page'){page=(page+1)%Math.ceil(paletteIds.length/20);drawPalette();redraw();return;}
+  if(a==='clear'){parts.splice(0,parts.length,...base.map(p=>({...p})));moving=-1;selected=null;}
   if(a==='publish'||a==='standard'){
-   if(a==='publish'&&(!templeCompleteDesign(parts)||!templeValidDesign(parts,entry)))return;
+   if(a==='publish'&&(!templeCompleteDesign(parts)||!templeValidDesign(parts,entry,base)))return;
    if(a==='standard'&&!confirm('Use the standard temple? This finalizes your choice for this character.'))return;
    saving=true;redraw();status.textContent='Checking champion and publishing…';
    try{await syncGraveyardWrites(accountId);const {error}=await authClient.rpc('publish_temple_design',{p_life_id:entry.id,p_parts:a==='standard'?[]:parts,p_tab:tabOwner}).abortSignal(requestTimeout(9000));if(error)throw error;try{gameStorage.removeItem(draftKey)}catch{}saving=false;dialog.close();const b=$('templeDesignChampion');if(b){b.disabled=true;b.textContent='Temple published';}notify('Your temple has been published.');void fetchSharedGraveyard().catch(()=>{});return;}
