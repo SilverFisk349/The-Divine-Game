@@ -87,7 +87,7 @@ function templeEffectivePassives(p){
  const inherited=p&&templeInherited(p);if(inherited&&!ids.includes(inherited))ids.push(inherited);
  return ids;
 }
-function templeBlocked(p,id){return !!(p&&id&&(p.templeOffered===id||templeInherited(p)===id));}
+function templeBlocked(p,id){return !!(p&&id&&(p.templeOffered===id||p.templeInherited===id));}
 function templeName(p){
  const a=p?.templeAppearance;
  return a?.name?'Temple of '+a.name:'Temple';
@@ -115,21 +115,59 @@ function templePendingChampion(){
  const entry=readGraveyard().find(e=>graveyardPublicId(accountId,e.id)===champ.id);
  return entry?{finalRankConfirmed:true,finalRank:1,owner:accountId,publicId:champ.id}:null;
 }
-function templeMarkup(p){
- const inherited=templeInherited(p),offered=passiveSkillDef(p.templeOffered),options=[...new Set(p.learnedSkills)].filter(id=>passiveSkillDef(id)&&id!==inherited&&id!==p.templeOffered);
- return '<div class="house-detail stack"><div class="row spread">'+templeResidentMarkup(p)+btn('×','closeHouse','small ghost')+'</div>'+
- '<small>Offer one learned passive for your next life. Its power is unavailable in this life while it is offered.</small>'+
- '<div class="item"><div><b>Offered Ability</b><small>'+(offered?esc(offered.name):'Empty')+'</small></div>'+(offered?btn('Take back','templeOfferRemove','small'):'')+'</div>'+
- (options.length?'<label>Choose a passive<select id="templeOfferChoice"><option value="">Choose…</option>'+options.map(id=>'<option value="'+esc(id)+'">'+esc(passiveSkillDef(id).name)+'</option>').join('')+'</select></label>'+btn(offered?'Replace offering':'Offer ability','templeOffer','small'):'<small>No other learned passive skills available.</small>')+
- '<div class="item"><div><b>Inherited Ability</b><small>'+(inherited?esc(passiveSkillDef(inherited).name)+' · Active':'Empty')+'</small></div><span aria-label="Permanent for this life">🔒</span></div>'+
- '<small>Only the offering present at death is inherited. An empty offering leaves no legacy.</small>'+(templePendingChampion()?btn('Finish your champion temple','templeFinishChampion','primary'):'')+'<button disabled>Upgrade building · Coming soon</button></div>';
+function templeOfferOptions(p){
+ const equipped=new Set(p.passiveSlots||[]);
+ return [...new Set(p.learnedSkills||[])].filter(id=>passiveSkillDef(id)&&!equipped.has(id)&&id!==p.templeInherited);
 }
-function templeOfferAction(a){
- if(!state||state.run||screen!=='camp'||!specialHouse(state,'temple')||state.houses.find(h=>h.id===selectedHouse)?.job!=='temple')return;
- if(a==='templeOfferRemove')state.templeOffered=null;
- else {const id=$('templeOfferChoice')?.value;if(!passiveSkillDef(id)||!state.learnedSkills.includes(id)||id===templeInherited(state))return;state.templeOffered=id;state.passiveSlots=state.passiveSlots.map(x=>x===id?null:x);}
- state.hp=Math.min(state.hp,maxHP());state.mp=Math.min(state.mp,maxMP());refreshSettlement();
+function templeSkillSquare(id,active){
+ const d=passiveSkillDef(id),label=active?'Active Skill':'Offer Skill',action=active?'templeActive':'templeOffer';
+ return '<div class="temple-skill-column"><b>'+label+'</b><button type="button" class="skill-tile passive-tile temple-skill-square '+(d?'on':'empty')+'" data-act="'+action+'" aria-label="'+esc(label+': '+(d?d.name:'Empty'))+'"'+(active&&!d?' disabled':'')+'>'+(active&&d?'<span class="temple-slot-lock" aria-hidden="true">🔒</span>':'')+'<span class="skill-symbol magic" aria-hidden="true">'+(d?esc(d.icon||'✧'):active?'✧':'+')+'</span><b>'+(d?esc(d.name):'Empty')+'</b></button></div>';
+}
+function templeMarkup(p){
+ return '<div class="house-detail stack"><div class="row spread">'+templeResidentMarkup(p)+btn('×','closeHouse','small ghost')+'</div>'+
+ '<div class="temple-skill-slots">'+templeSkillSquare(p.templeOffered,false)+templeSkillSquare(templeInherited(p),true)+'</div>'+
+ (templePendingChampion()?btn('Finish your champion temple','templeFinishChampion','primary'):'')+'<button disabled>Upgrade building · Coming soon</button></div>';
+}
+function templeContextValid(p,houseId){
+ return !!(p&&p===state&&!p.run&&screen==='camp'&&selectedHouse===houseId&&specialHouse(p,'temple')?.id===houseId);
+}
+function templeSetOffer(p,id,houseId){
+ if(!templeContextValid(p,houseId)||id!==null&&!templeOfferOptions(p).includes(id))return false;
+ p.templeOffered=id;
+ p.hp=Math.min(p.hp,maxHP());p.mp=Math.min(p.mp,maxMP());refreshSettlement();
  if(tab==='skills'&&$('sideContent'))$('sideContent').innerHTML=skillPanel();
+ return true;
+}
+function templeOpenSkillDialog(active){
+ const p=state,houseId=selectedHouse;
+ if(!templeContextValid(p,houseId)||document.querySelector('.temple-skill-dialog[open]'))return;
+ const id=templeInherited(p),d=passiveSkillDef(id);
+ if(active&&!d)return;
+ const dialog=document.createElement('dialog');
+ dialog.className='game-dialog skill-detail-dialog temple-skill-dialog';
+ dialog.setAttribute('aria-label',active?'Active Skill':'Offer Skill');
+ const close='<button type="button" data-temple-close class="ghost close-dialog" aria-label="Close">×</button>';
+ if(active){
+  const details=passiveSkillDetailsBody(id),summary=d.summary||d.description||'';
+  dialog.innerHTML='<div class="stack"><div class="skill-detail-header"><span class="skill-symbol magic">'+esc(d.icon||'✧')+'</span><div><div class="eyebrow">Active Skill</div><h2>'+esc(d.name)+'</h2>'+destinySkillTag(id)+'</div>'+close+'</div>'+skillFlavorMarkup(id)+(summary&&!details.includes(esc(summary))?'<p>'+esc(summary)+'</p>':'')+details+'</div>';
+ }else{
+  const ids=templeOfferOptions(p);
+  dialog.innerHTML='<div class="stack"><div class="row spread"><h2>Offer Skill</h2>'+close+'</div><div class="temple-offer-list">'+
+   (p.templeOffered?'<button type="button" class="temple-offer-row" data-temple-empty><span class="skill-symbol magic">−</span><div><b>Empty</b><small>Remove offering</small></div></button>':'')+
+   ids.map(id=>{const d=passiveSkillDef(id),selected=id===p.templeOffered;return '<button type="button" class="temple-offer-row'+(selected?' chosen':'')+'" data-temple-choice="'+esc(id)+'"><span class="skill-symbol magic">'+esc(d.icon||'✧')+'</span><div><b>'+esc(d.name)+(selected?' · ✓':'')+'</b><small>'+esc(d.summary||d.description||'')+'</small></div></button>'}).join('')+
+   (!ids.length?'<small>No unequipped passive skills available.</small>':'')+'</div></div>';
+ }
+ dialog.addEventListener('click',e=>{
+  if(e.target.closest('[data-temple-close]')){dialog.close();return;}
+  if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();return;}
+  if(active)return;
+  const choice=e.target.closest('[data-temple-choice],[data-temple-empty]');
+  if(!choice)return;
+  const value=choice.hasAttribute('data-temple-empty')?null:choice.dataset.templeChoice;
+  if(templeSetOffer(p,value,houseId)||!templeContextValid(p,houseId))dialog.close();
+ });
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ document.body.appendChild(dialog);dialog.showModal();
 }
 function templeDrawStandard(c,x,y){
  c.save();c.translate(x,y);
