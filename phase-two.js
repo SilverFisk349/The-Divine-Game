@@ -20,13 +20,13 @@ function templePart(id){
 }
 function templeInventory(entry){
  const style=Math.max(0,Math.min(1023,Number(entry?.graveStyle)||0))|0;
- const ac=Math.max(0,Number(entry?.achievementCount)||0);
+ const unlocks=Math.max(0,Math.min(15,Number(entry?.templeUnlocks)||0))|0;
+ const palettePool=[5,...[6,7,8,9].filter((_,i)=>unlocks&(1<<i))];
  const result=new Map();
  for(let k=0;k<10;k++){
   const strength=(style>>(2*(k%5)))&3;
   const basic=(k+strength)%5;
-  const special=ac>=60?9:ac>=35?8:ac>=20?7:ac>=10?6:5;
-  const alt=ac>=10?special:5+(k+strength)%2;
+  const alt=palettePool[(k+strength)%palettePool.length];
   for(const [v,n] of [[basic,templeKinds[k][3]],[alt,Math.max(1,Math.ceil(templeKinds[k][3]/2))]])result.set(k*10+v,n);
  }
  return result;
@@ -79,8 +79,9 @@ function templeLatestFallen(){
  if(accountMode!=='account')return null;
  return readGraveyard().slice().sort((a,b)=>(Number(b.at)||0)-(Number(a.at)||0)||String(b.id).localeCompare(String(a.id)))[0]||null;
 }
-function templeInitialInheritance(){const id=templeLatestFallen()?.templeOffered;return passiveSkillDef(id)?id:null;}
-function templeInherited(p){return specialHouse(p,'temple')&&passiveSkillDef(p.templeInherited)?p.templeInherited:null;}
+function templeInitialInheritance(){const latest=templeLatestFallen();if(!latest||latest.templeClaimed)return null;const entries=readGraveyard(),e=entries.find(x=>x.id===latest.id);if(!e)return null;e.templeClaimed=true;gameStorage.setItem(GRAVEYARD_KEY,JSON.stringify(entries));return passiveSkillDef(e.templeOffered)?e.templeOffered:null;}
+function templeUnlockMask(hero){const a=hero.achievements||{};return ((a['houses:5']||a['population:10'])?1:0)|((a.firstBoss||a['kills:100'])?2:0)|((a['rarity:epic']||a['zone:1'])?4:0)|((a['rarity:legendary']||a['kills:1000'])?8:0);}
+function templeInherited(p){return Array.isArray(p?.houses)&&specialHouse(p,'temple')&&passiveSkillDef(p.templeInherited)?p.templeInherited:null;}
 function templeEffectivePassives(p){
  const ids=(p?.passiveSlots||[]).filter(id=>id&&id!==p.templeOffered);
  const inherited=p&&templeInherited(p);if(inherited&&!ids.includes(inherited))ids.push(inherited);
@@ -95,12 +96,13 @@ function templeSyncChampion(p,entries){
  if(!p||!specialHouse(p,'temple')||!Array.isArray(entries))return;
  const champ=entries[0],a=champ?{id:champ.id,name:champ.name,parts:templeValidDesign(champ.templeDesign)&&templeCompleteDesign(champ.templeDesign)?champ.templeDesign:null}:{id:'',name:'',parts:null};
  const equal=(x,y)=>x?.id===y.id&&x?.name===y.name&&JSON.stringify(x?.parts||null)===JSON.stringify(y.parts);
- if(equal(p.templeAppearance,a)||equal(p.templeRenovation?.appearance,a))return;
- if(!p.templeAppearance){p.templeAppearance=a;return;}
- p.templeRenovation={id:uid(),kind:'temple',elapsed:0,duration:9,appearance:a};
+ if(equal(p.templeRenovation?.appearance,a))return false;
+ if(equal(p.templeAppearance,a)){if(p.templeRenovation){p.templeRenovation=null;return true;}return false;}
+ if(!p.templeAppearance){p.templeAppearance=a;return true;}
+ p.templeRenovation={id:uid(),kind:'temple',elapsed:0,duration:9,appearance:a};return true;
 }
 function templeMarkup(p){
- const inherited=templeInherited(p),offered=passiveSkillDef(p.templeOffered),options=p.learnedSkills.filter(id=>passiveSkillDef(id)&&id!==inherited&&id!==p.templeOffered);
+ const inherited=templeInherited(p),offered=passiveSkillDef(p.templeOffered),options=[...new Set(p.learnedSkills)].filter(id=>passiveSkillDef(id)&&id!==inherited&&id!==p.templeOffered);
  return '<div class="house-detail stack"><div class="row spread"><div><div class="eyebrow">Divine legacy</div><h3>'+esc(templeName(p))+'</h3></div>'+btn('×','closeHouse','small ghost')+'</div>'+
  '<small>Offer one learned passive for your next life. Its power is unavailable in this life while it is offered.</small>'+
  '<div class="item"><div><b>Offered Ability</b><small>'+(offered?esc(offered.name):'Empty')+'</small></div>'+(offered?btn('Take back','templeOfferRemove','small'):'')+'</div>'+
@@ -123,6 +125,7 @@ function templeDraw(c,scene,h,x,y,t){
 function phaseTwoRequirements(p){return ['temple','woodcutter','orbHandler'].every(k=>!!specialHouse(p,k));}
 function phaseTwoUpdate(p){
  if(!p)return;
+ if(Array.isArray(p.houses)&&!specialHouse(p,'temple')){p.templeOffered=null;p.templeRenovation=null;}
  if(!p.homePhaseTwo&&p.homeUpgraded&&!p.homeBuild&&!p.run&&phaseTwoRequirements(p)){
   p.homePhaseTwo={stage:'building',bricks:0};
   p.homeBuild={id:uid(),kind:'phase2',elapsed:0,duration:10};
@@ -174,11 +177,12 @@ function templeAddChampionButton(dead){
 }
 function templeOpenDesigner(dead){
  if(!dead?.finalRankConfirmed||dead.finalRank!==1||dead.owner!==accountId||accountMode!=='account'||screen!=='gameover')return;
+ if(document.querySelector('.temple-editor[open]'))return;
  const entry=readGraveyard().find(e=>graveyardPublicId(accountId,e.id)===dead.publicId);if(!entry)return;
  const inventory=templeInventory(entry),parts=[];
  let selected=null,rotation=0,moving=-1,drag=null,saving=false;
  const dialog=document.createElement('dialog');dialog.className='game-dialog temple-editor';dialog.setAttribute('aria-label','Design your temple');
- dialog.innerHTML='<div class="stack"><div class="row spread"><h2>Temple of '+esc(entry.name)+'</h2><button type="button" data-temple="close">×</button></div><small>Drag parts onto the grid, or choose a part and tap a cell. Tap an existing piece to move, rotate or remove it. Limited copies; build at most '+templeMaxParts+' pieces.</small><div class="temple-editor-layout"><div><canvas class="temple-grid" width="600" height="500" aria-label="Temple design grid"></canvas><div class="row"><button data-temple="rotate">Rotate</button><button data-temple="remove">Remove</button><button data-temple="clear">Clear</button></div><small class="temple-status" role="status"></small></div><div class="temple-parts"></div></div><button class="primary" data-temple="publish">Publish Temple</button><small>Publishing makes your design visible to everyone when the ranking refreshes.</small></div>';
+ dialog.innerHTML='<div class="stack"><div class="row spread"><h2>Temple of '+esc(entry.name)+'</h2><button type="button" data-temple="close">×</button></div><small>Drag parts onto the grid, or choose a part and tap a cell. Tap an existing piece to move, rotate or remove it. Limited copies; build at most '+templeMaxParts+' pieces.</small><div class="temple-editor-layout"><div><canvas class="temple-grid" width="600" height="500" aria-label="Temple design grid"></canvas><div class="row"><button data-temple="rotate">Rotate</button><button data-temple="remove">Remove</button><button data-temple="deselect">Select / move</button><button data-temple="clear">Clear</button></div><small class="temple-status" role="status"></small></div><div class="temple-parts"></div></div><button class="primary" data-temple="publish">Publish Temple</button><small>Publishing makes your design visible to everyone when the ranking refreshes.</small></div>';
  document.body.appendChild(dialog);const canvas=dialog.querySelector('canvas'),c=canvas.getContext('2d'),palette=dialog.querySelector('.temple-parts'),status=dialog.querySelector('.temple-status'),cell=50;
  const count=id=>parts.filter((p,i)=>p.id===id&&i!==moving).length;
  function redraw(){
@@ -190,7 +194,7 @@ function templeOpenDesigner(dead){
   for(const el of palette.querySelectorAll('button')){const id=Number(el.dataset.part);el.querySelector('small').textContent=(inventory.get(id)-count(id))+' left';el.classList.toggle('selected',selected===id);el.disabled=count(id)>=inventory.get(id)&&selected!==id;}
   dialog.querySelector('[data-temple="publish"]').disabled=saving||!templeCompleteDesign(parts)||!templeValidDesign(parts,entry);
  }
- for(const [id,n] of inventory){const d=templePart(id),b=document.createElement('button');b.type='button';b.dataset.part=id;b.draggable=true;b.innerHTML='<canvas width="64" height="64" aria-hidden="true"></canvas><span>'+esc(d.name)+'</span><small>'+n+' left</small>';const pc=b.querySelector('canvas').getContext('2d'),size=Math.min(58/d.w,58/d.h);pc.translate((64-size*d.w)/2,(64-size*d.h)/2);templePaintPart(pc,{id,x:0,y:0,r:0},size);b.addEventListener('click',()=>{selected=id;moving=-1;rotation=0;redraw()});b.addEventListener('dragstart',e=>{selected=id;moving=-1;rotation=0;e.dataTransfer.setData('text/plain',String(id));redraw()});palette.appendChild(b);}
+ for(const [id,n] of inventory){const d=templePart(id),b=document.createElement('button');b.type='button';b.dataset.part=id;b.draggable=true;b.innerHTML='<canvas width="64" height="64" aria-hidden="true"></canvas><span>'+esc(d.name)+'</span><small>'+n+' left</small>';const pc=b.querySelector('canvas').getContext('2d'),size=Math.min(58/d.w,58/d.h);pc.translate((64-size*d.w)/2,(64-size*d.h)/2);templePaintPart(pc,{id,x:0,y:0,r:0},size);b.addEventListener('click',()=>{selected=selected===id&&moving<0?null:id;moving=-1;rotation=0;redraw()});let touchDrag=null;b.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;touchDrag={x:e.clientX,y:e.clientY};b.setPointerCapture(e.pointerId);});b.addEventListener('pointerup',e=>{if(!touchDrag)return;const dist=Math.hypot(e.clientX-touchDrag.x,e.clientY-touchDrag.y),bounds=canvas.getBoundingClientRect();touchDrag=null;if(dist>8&&e.clientX>=bounds.left&&e.clientX<=bounds.right&&e.clientY>=bounds.top&&e.clientY<=bounds.bottom){selected=id;moving=-1;rotation=0;place(point(e));e.preventDefault();}});b.addEventListener('pointercancel',()=>{touchDrag=null});b.addEventListener('dragstart',e=>{selected=id;moving=-1;rotation=0;e.dataTransfer.setData('text/plain',String(id));redraw()});palette.appendChild(b);}
  function point(e){const b=canvas.getBoundingClientRect();return {x:Math.floor((e.clientX-b.left)/b.width*12),y:Math.floor((e.clientY-b.top)/b.height*10)};}
  function place(q){if(selected===null)return false;const p={id:selected,x:q.x,y:q.y,r:rotation},next=parts.slice();if(moving>=0)next[moving]=p;else next.push(p);if(!templeValidDesign(next,entry))return false;parts.splice(0,parts.length,...next);moving=-1;if(count(selected)>=inventory.get(selected))selected=null;redraw();return true;}
  function hit(q){const order=parts.map((p,i)=>({p,i})).sort((a,b)=>templePart(b.p.id).layer-templePart(a.p.id).layer||b.i-a.i);return order.find(({p})=>{const z=templePartSize(p);return q.x>=p.x&&q.x<p.x+z.w&&q.y>=p.y&&q.y<p.y+z.h;})?.i??-1;}
@@ -203,11 +207,12 @@ function templeOpenDesigner(dead){
   if(a==='close'){dialog.close();return;}
   if(a==='rotate'&&selected!==null){const r=(rotation+1)%4;if(moving>=0){const next=parts.slice();next[moving]={...next[moving],r};if(templeValidDesign(next,entry)){parts[moving]=next[moving];rotation=r;}}else rotation=r;}
   if(a==='remove'){if(moving>=0)parts.splice(moving,1);moving=-1;selected=null;}
+  if(a==='deselect'){moving=-1;selected=null;}
   if(a==='clear'){parts.length=0;moving=-1;selected=null;}
   if(a==='publish'){
    if(!templeCompleteDesign(parts)||!templeValidDesign(parts,entry))return;
    saving=true;redraw();status.textContent='Checking champion and publishing…';
-   try{await syncGraveyardWrites(accountId);const {error}=await authClient.rpc('publish_temple_design',{p_life_id:entry.id,p_parts:parts}).abortSignal(requestTimeout(9000));if(error)throw error;saving=false;dialog.close();const b=$('templeDesignChampion');if(b){b.disabled=true;b.textContent='Temple published';}notify('Your temple has been published.');void fetchSharedGraveyard().catch(()=>{});return;}
+   try{await syncGraveyardWrites(accountId);const {error}=await authClient.rpc('publish_temple_design',{p_life_id:entry.id,p_parts:parts,p_tab:tabOwner}).abortSignal(requestTimeout(9000));if(error)throw error;saving=false;dialog.close();const b=$('templeDesignChampion');if(b){b.disabled=true;b.textContent='Temple published';}notify('Your temple has been published.');void fetchSharedGraveyard().catch(()=>{});return;}
    catch(err){saving=false;redraw();status.textContent='Could not publish. You must still be the confirmed #1 champion, and the design must be valid.';return;}
   }
   redraw();
