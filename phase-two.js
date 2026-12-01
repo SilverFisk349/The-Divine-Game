@@ -117,12 +117,12 @@ function templePendingChampion(){
 }
 function templeMarkup(p){
  const inherited=templeInherited(p),offered=passiveSkillDef(p.templeOffered),options=[...new Set(p.learnedSkills)].filter(id=>passiveSkillDef(id)&&id!==inherited&&id!==p.templeOffered);
- return '<div class="house-detail stack"><div class="row spread"><div><div class="eyebrow">Divine legacy</div><h3>'+esc(templeName(p))+'</h3></div>'+btn('×','closeHouse','small ghost')+'</div>'+
+ return '<div class="house-detail stack"><div class="row spread">'+templeResidentMarkup(p)+btn('×','closeHouse','small ghost')+'</div>'+
  '<small>Offer one learned passive for your next life. Its power is unavailable in this life while it is offered.</small>'+
  '<div class="item"><div><b>Offered Ability</b><small>'+(offered?esc(offered.name):'Empty')+'</small></div>'+(offered?btn('Take back','templeOfferRemove','small'):'')+'</div>'+
  (options.length?'<label>Choose a passive<select id="templeOfferChoice"><option value="">Choose…</option>'+options.map(id=>'<option value="'+esc(id)+'">'+esc(passiveSkillDef(id).name)+'</option>').join('')+'</select></label>'+btn(offered?'Replace offering':'Offer ability','templeOffer','small'):'<small>No other learned passive skills available.</small>')+
  '<div class="item"><div><b>Inherited Ability</b><small>'+(inherited?esc(passiveSkillDef(inherited).name)+' · Active':'Empty')+'</small></div><span aria-label="Permanent for this life">🔒</span></div>'+
- '<small>Only the offering present at death is inherited. An empty offering leaves no legacy.</small>'+templeResidentMarkup(p)+(templePendingChampion()?btn('Finish your champion temple','templeFinishChampion','primary'):'')+'<button disabled>Upgrade building · Coming soon</button></div>';
+ '<small>Only the offering present at death is inherited. An empty offering leaves no legacy.</small>'+(templePendingChampion()?btn('Finish your champion temple','templeFinishChampion','primary'):'')+'<button disabled>Upgrade building · Coming soon</button></div>';
 }
 function templeOfferAction(a){
  if(!state||state.run||screen!=='camp'||!specialHouse(state,'temple')||state.houses.find(h=>h.id===selectedHouse)?.job!=='temple')return;
@@ -279,9 +279,22 @@ function ensureTempleResidents(p,h){
  }
 }
 function templeDiscipleTitle(p){return 'Disciple of '+(p.templeAppearance?.name||'the Divine');}
+function templeResidents(p,h){
+ return [h?.residentId,h?.partnerId,h?.discipleId].map(id=>p.villagers.find(v=>v.id===id)).filter(Boolean);
+}
 function templeResidentMarkup(p){
- const h=specialHouse(p,'temple');if(!h)return '';
- return '<div class="section stack"><div class="eyebrow">Temple disciples</div>'+[h.residentId,h.partnerId,h.discipleId].map(id=>p.villagers.find(v=>v.id===id)).filter(Boolean).map(v=>'<div class="item"><div><b>'+esc(v.name)+'</b><small>'+esc(templeDiscipleTitle(p))+'</small></div></div>').join('')+'</div>';
+ const h=specialHouse(p,'temple'),names=templeResidents(p,h).map(v=>v.name).join(' · ');
+ return '<div class="row temple-house-heading"><canvas id="villagerPortrait" width="192" height="128" class="villager-portrait temple-portrait" aria-label="'+esc(names+' — '+templeDiscipleTitle(p))+'"></canvas><div><h3>'+esc(templeName(p))+'</h3><small>'+esc(names)+'</small><small>'+esc(templeDiscipleTitle(p))+'</small></div></div>';
+}
+function paintTemplePortrait(c,p,h,t,reduceMotion=false){
+ c.setTransform(2,0,0,2,0,0);
+ rect(c,0,0,96,64,grad(c,0,0,96,64,'#39555b','#15252c'));
+ const residents=templeResidents(p,h);
+ residents.forEach((v,i)=>{
+  const x=48+(i-(residents.length-1)/2)*30;
+  const idle=reduceMotion?0:Math.sin(t*1.6+i*2.1)*.12;
+  sprite(c,x,59,.8,{...v,job:'temple'},idle);
+ });
 }
 function discipleRobe(c,walk){
  const sway=Math.sin(walk)*2;
