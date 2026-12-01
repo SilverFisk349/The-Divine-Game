@@ -206,7 +206,7 @@ function phaseTwoUpdate(p){
  if(Array.isArray(p.houses)&&!specialHouse(p,'temple')){p.templeOffered=null;if(p.templeRenovation)templeCancelRenovation(p);p.templeAppearance=null;}
  if(!p.homePhaseTwo&&p.homeUpgraded&&!p.homeBuild&&!p.run&&phaseTwoRequirements(p)){
   p.homePhaseTwo={stage:'building',bricks:0};
-  p.homeBuild={id:uid(),kind:'phase2',elapsed:0,duration:10};
+  p.homeBuild={id:uid(),kind:'phase2',elapsed:0,duration:14};
  }
  if(!p.homePhaseTwo)return;
  const f=p.homePhaseTwo;
@@ -233,18 +233,137 @@ function phaseTwoBrickMarkup(p){
 function phaseTwoHomeMarkup(p){
  const f=p.homePhaseTwo;if(!f)return null;
  const status=f.stage==='building'?'Your villagers are upgrading your residence.':f.stage==='waiting'?'Find the right resource to resume construction of your home.':f.stage==='finishing'?'Your villagers have the materials and are completing construction.':'Your residence has been upgraded.';
- return '<div class="house-detail stack"><div class="row spread"><div><div class="eyebrow">Your residence</div><h3>'+ (f.stage==='complete'?'Your home':'Home under construction')+'</h3></div>'+btn('×','closeHouse','small ghost')+'</div><small>'+status+'</small>'+(f.stage!=='building'||p.homeBuild?.bricksShown?'<div class="row spread"><b>🧱 Bricks</b><b>'+f.bricks+' / 20</b></div><div class="bar xp"><i style="width:'+f.bricks*5+'%"></i></div><small>Bricks are transferred automatically as you receive them.</small>':'')+'</div>';
+ return '<div class="house-detail stack"><div class="row spread"><div><div class="eyebrow">Your residence</div><h3>'+ (f.stage==='complete'?'Your home':'Home under construction')+'</h3></div>'+btn('×','closeHouse','small ghost')+'</div><small>'+status+'</small>'+(f.stage!=='building'||p.homeBuild?.bricksShown?'<div class="row spread"><b>Construction</b><b>'+Math.round(phaseTwoProgress(p)*100)+'%</b></div><div class="row spread"><b>🧱 Bricks</b><b>'+f.bricks+' / 20</b></div><div class="bar xp"><i style="width:'+f.bricks*5+'%"></i></div><small>Bricks are transferred automatically as you receive them.</small>':'')+'</div>';
 }
-function phaseTwoHomeDraw(c,x,y,p){
- playerHomeDraw(c,x,y);
- const f=p.homePhaseTwo,b=p.homeBuild,q=b?clamp(b.elapsed/b.duration,0,1):1;
- const completion=f.stage==='complete'?1:f.stage==='finishing'?.55+.45*q:f.stage==='building'?.55*q:.55;
- c.save();c.translate(x+29,y-4);
- const h=20+completion*44;rect(c,-13,-h,26,h+8,'#8f8f82');for(let k=0;k<Math.floor(h/6);k++){rect(c,-13,-k*6,26,1,'#595a53');rect(c,k%2?-1:5,-k*6,1,6,'#686962');}
- rect(c,-16,-h-3,32,5,'#b29b79');rect(c,-9,-15,9,17,'#543d32');rect(c,4,-h+9,5,9,'#9fc0bb');
- if(completion<.999){for(const xx of [-19,19])line(c,[[xx,9],[xx,-h-12]],'#b79a6b',2.5);line(c,[[-21,-h+7],[21,-h+7]],'#ad8a60',2);line(c,[[-21,-h-12],[21,-h-12]],'#ad8a60',2);line(c,[[-17,-h-11],[18,7]],'#8c714e',1.5);}
- else {poly(c,[[-20,-h-1],[0,-h-19],[20,-h-1]],'#735442','#493f38');winterRoof(c,[[-20,-h-1],[0,-h-19],[20,-h-1]],true);}
+// Phase II residence: rebuild within the original central plot, never remove adjacent houses.
+const phaseTwoPauseProgress=.58;
+function phaseTwoWorkRatio(b){return b?clamp(b.elapsed/Math.max(1,b.duration-3),0,1):0;}
+function phaseTwoDemolishing(p){return p.homePhaseTwo?.stage==='building'&&phaseTwoWorkRatio(p.homeBuild)<.25;}
+function phaseTwoProgress(p){
+ const f=p.homePhaseTwo,b=p.homeBuild;
+ if(!f)return 0;
+ if(f.stage==='complete')return 1;
+ if(f.stage==='waiting')return phaseTwoPauseProgress;
+ if(f.stage==='finishing')return phaseTwoPauseProgress+(1-phaseTwoPauseProgress)*clamp((b?.elapsed||0)/Math.max(1,b?.duration||10),0,1);
+ return phaseTwoPauseProgress*phaseTwoWorkRatio(b);
+}
+function phaseTwoRoof(c,l,r,ridge,top,eave){
+ const pts=[[l,eave],[ridge,top],[r,eave],[r-3,eave+3],[l+3,eave+3]];
+ poly(c,pts,grad(c,ridge,top,ridge,eave+3,'#b17a50','#6c4033'),'#49362d');
+ c.save();c.beginPath();pts.forEach(([a,b],i)=>i?c.lineTo(a,b):c.moveTo(a,b));c.closePath();c.clip();
+ for(let yy=top+5,row=0;yy<eave+3;yy+=5,row++){
+  line(c,[[l,yy],[r,yy]],'#57392e',.7);
+  for(let xx=l+(row%2)*4;xx<r;xx+=8){line(c,[[xx,yy-5],[xx-1,yy]],'#694333',.65);line(c,[[xx+1,yy-4],[xx+5,yy-4]],'#c08b5b88',.55);}
+ }
+ c.restore();line(c,[[l,eave+2],[r,eave+2]],'#3c3028',2.6);line(c,[[l,eave],[ridge,top],[r,eave]],'#96764e',1.3);winterRoof(c,[[l,eave],[ridge,top],[r,eave]],true);
+}
+function phaseTwoStone(c,l,top,w,h){
+ rect(c,l,top,w,h,grad(c,l,top,l+w,top,'#a3a99c','#626b68'));
+ c.save();c.beginPath();c.rect(l,top,w,h);c.clip();
+ for(let yy=top+6,row=0;yy<top+h;yy+=6,row++){
+  line(c,[[l,yy],[l+w,yy]],'#505c58',.75);
+  for(let xx=l+(row%2)*6;xx<l+w;xx+=12){line(c,[[xx,yy-6],[xx,yy]],'#56625d',.65);line(c,[[xx+1,yy-5],[xx+8,yy-5]],'#d2d3bb55',.65);}
+ }
  c.restore();
+}
+function phaseTwoWindow(c,x,y,w=8,h=12){
+ poly(c,[[x,y+h],[x,y+3],[x+w/2,y],[x+w,y+3],[x+w,y+h]],'#4e3e33','#3b312b');
+ poly(c,[[x+1.5,y+h-1.5],[x+1.5,y+4],[x+w/2,y+2],[x+w-1.5,y+4],[x+w-1.5,y+h-1.5]],'#9ab7bf');
+ line(c,[[x+w/2,y+2],[x+w/2,y+h-1]],'#65513c',.85);line(c,[[x+1,y+h*.6],[x+w-1,y+h*.6]],'#65513c',.85);
+ rect(c,x-1,y+h,w+2,1.8,'#68513c');
+}
+function phaseTwoTimber(c,l,top,w,h){
+ rect(c,l,top,w,h,grad(c,l,top,l+w,top+h,'#e1d6b7','#ada28b'));
+ rect(c,l,top,3,h,'#624b37');rect(c,l+w-3,top,3,h,'#624b37');rect(c,l,top+h-3,w,3,'#584333');
+ for(let xx=l+16;xx<l+w-5;xx+=17){rect(c,xx,top,2.4,h,'#69503a');line(c,[[xx-13,top+h-3],[xx,top+3]],'#785c42',1.8);}
+}
+function phaseTwoResidenceArt(c){
+ // Main stone storey with a recessed arched door and a side wing.
+ ellipse(c,0,13,44,6,'#172e3480');
+ phaseTwoStone(c,-31,-32,59,45);
+ poly(c,[[28,-32],[39,-27],[39,9],[28,13]],'#737c73','#525c56');
+ phaseTwoStone(c,-36,-13,15,26);
+ phaseTwoStone(c,23,-25,17,38);
+ for(let y=-26;y<9;y+=8){rect(c,-31,y,3,4,'#c6c6ad');rect(c,25,y,3,4,'#777e73');}
+ c.beginPath();c.moveTo(-14,12);c.lineTo(-14,-4);c.arc(-6,-4,8,Math.PI,0);c.lineTo(2,12);c.closePath();c.fillStyle='#594334';c.fill();c.strokeStyle='#c2b79a';c.lineWidth=2;c.stroke();
+ for(let x=-11;x<2;x+=4)line(c,[[x,-4],[x,11]],'#8b694a',.9);
+ ellipse(c,-1,4,1,1,'#e2c481');rect(c,-16,12,20,3,'#a9a58f');
+ phaseTwoWindow(c,11,-22,9,13);
+ // Overhanging timber-framed floors, balcony and a projecting bay.
+ phaseTwoTimber(c,-35,-58,65,27);
+ poly(c,[[30,-58],[40,-52],[40,-34],[30,-31]],'#8d806c','#574431');
+ phaseTwoWindow(c,-28,-51,9,12);phaseTwoWindow(c,-9,-51,9,12);phaseTwoWindow(c,11,-51,9,12);
+ rect(c,-38,-34,73,4,'#553e2d');rect(c,-38,-42,73,2,'#94714c');
+ for(let x=-36;x<=34;x+=9){line(c,[[x,-42],[x,-31]],'#74563d',2);line(c,[[x,-30],[x-3,-25]],'#684d38',1.5);}
+ phaseTwoTimber(c,23,-48,19,24);phaseTwoWindow(c,29,-43,7,10);rect(c,22,-25,21,3,'#584131');
+ // Rear narrow tower, high gables, dormer, roof tiles and chimney.
+ phaseTwoTimber(c,-29,-83,24,26);
+ phaseTwoRoof(c,-33,-2,-18,-108,-78);
+ phaseTwoWindow(c,-21,-76,8,10);
+ poly(c,[[-37,-58],[-2,-86],[35,-58]],'#c4b599','#5a4434');
+ line(c,[[-2,-86],[-2,-59]],'#634a36',2);
+ phaseTwoRoof(c,-42,36,-5,-90,-58);
+ rect(c,19,-94,8,23,grad(c,19,-94,27,-71,'#a4a89e','#606a64'));rect(c,17,-96,12,4,'#9b9f91');for(let y=-90;y<-72;y+=5)line(c,[[19,y],[27,y]],'#59625c',.75);
+ phaseTwoRoof(c,20,46,34,-66,-44);
+ phaseTwoRoof(c,-38,-12,-25,-31,-14);
+ phaseTwoTimber(c,-22,-76,15,12);phaseTwoRoof(c,-25,-4,-15,-85,-74);phaseTwoWindow(c,-18,-75,6,8);
+ // Covered entrance and front steps.
+ poly(c,[[-19,-10],[-6,-24],[7,-10]],'#d0c3a6','#624733');phaseTwoRoof(c,-21,9,-6,-27,-13);
+ line(c,[[-18,-12],[-18,10]],'#68503a',2.6);line(c,[[6,-12],[6,10]],'#68503a',2.6);
+ rect(c,-18,14,24,2,'#8f9283');
+}
+function phaseTwoScaffold(c,height){
+ const top=-height;
+ for(const x of [-47,45]){
+  line(c,[[x,15],[x,top-5]],'#614b37',3.3);
+  line(c,[[x+1,14],[x+1,top-5]],'#b89564',1.2);
+ }
+ for(let y=-12;y>=top;y-=19){
+  line(c,[[-48,y],[46,y]],'#8b6744',3.2);
+  line(c,[[-48,y-1],[46,y-1]],'#c3a277',1);
+  line(c,[[-46,y+17],[-31,y]],'#95734e',1.8);line(c,[[45,y+17],[31,y]],'#95734e',1.8);
+ }
+ for(let y=13;y>top;y-=6)line(c,[[-45,y],[-37,y]],'#b69b70',1.1);
+ line(c,[[-46,14],[-46,top]],'#a9895d',1.5);line(c,[[-36,14],[-36,top]],'#a9895d',1.5);
+}
+function phaseTwoHomeDraw(c,x,y,p,t=0,scene=null){
+ const f=p.homePhaseTwo,b=p.homeBuild,progress=phaseTwoProgress(p),q=phaseTwoWorkRatio(b);
+ const dismantle=f.stage==='building'&&q<.25,waiting=f.stage==='waiting'||f.stage==='building'&&b?.bricksShown;
+ c.save();c.translate(x,y);
+ // Fixed horizontal envelope: x=173..269, inside the original home plot.
+ c.beginPath();c.rect(-49,-111,98,130);c.clip();
+ if(dismantle){
+  const k=clamp(q/.25,0,1);
+  if(k<.01)playerHomeDraw(c,0,0);
+  else{
+   c.save();c.beginPath();c.rect(-49,-52+66*k,98,68*(1-k));c.clip();playerHomeDraw(c,0,0);c.restore();
+   for(let i=0;i<8;i++){const xx=-35+seed(i+81)*70,yy=8+seed(i+92)*5;line(c,[[xx,yy],[xx+4+seed(i+33)*7,yy-3]],i%2?'#b18c60':'#795b43',2.5);}
+  }
+ }else{
+  const reveal=f.stage==='building'?clamp((q-.25)/.75,0,1)*.58:progress;
+  // At the brick gate the masonry and lower timber floor exist, but the upper floor and roof are incomplete.
+  const cut=14-((reveal<=.58)?reveal/.58*63:63+(reveal-.58)/.42*63);
+  c.save();c.beginPath();c.rect(-49,cut,98,19-cut);c.clip();phaseTwoResidenceArt(c);c.restore();
+  if(reveal<.999&&reveal>.12){
+   const frameTop=Math.min(-18,cut-17);
+   for(const xx of [-33,-12,10,32])line(c,[[xx,Math.min(11,cut+10)],[xx,frameTop]],'#a27b50',2.7);
+   line(c,[[-33,frameTop],[32,frameTop]],'#b89467',2.6);
+   line(c,[[-33,frameTop],[-12,Math.min(10,cut+10)]],'#896746',1.7);
+   phaseTwoScaffold(c,Math.min(96,Math.max(23,-cut+16)));
+  }
+  if(reveal<.999){for(let i=0;i<3;i++){rect(c,29+i*4,11-i,8,2,'#a17a50');line(c,[[29+i*4,11-i],[37+i*4,11-i]],'#d1a878',.8);}}
+ }
+ if(f.stage!=='complete'&&!waiting&&scene?.homeBuild?.started&&!reduced.matches){
+  const n=Math.min(10,[...scene.actors.values()].filter(v=>v.group==='homeBuild'&&v.action==='homeBuildWork').length*3);
+  for(let i=0;i<n;i++){let a=(t*1.6+i*.17)%1;ellipse(c,-32+seed(i+401)*64+Math.sin(i+a*5)*a*7,-5-a*23,1.4,1.1,'#d1b78a99');}
+ }
+ c.restore();
+ if(f.stage!=='complete'){
+  const by=y-119,percent=Math.round(progress*100);
+  const label=waiting?'Waiting for bricks':dismantle?(scene?.homeBuild?.started?'Demolishing':'Gathering builders…'):'Building home';
+  c.save();rect(c,x-45,by,90,7,'#182a29');rect(c,x-44,by+1,88*progress,5,waiting?'#d8ab65':'#e6c384');
+  c.font='bold 9px system-ui';c.textAlign='center';c.lineWidth=2.3;c.strokeStyle='#192725';c.fillStyle='#f3dfb2';c.strokeText(label+' · '+percent+'%',x,by-4);c.fillText(label+' · '+percent+'%',x,by-4);c.restore();
+ }
 }
 function phaseTwoBrickBubble(c,x,y){
  c.save();ellipse(c,x,y-5,10,8,'#f4e0bd');rect(c,x-6,y-9,7,4,'#a9583d');rect(c,x+2,y-9,5,4,'#a9583d');rect(c,x-5,y-4,10,4,'#b86646');c.restore();
