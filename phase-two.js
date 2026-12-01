@@ -122,7 +122,7 @@ function templeMarkup(p){
  '<div class="item"><div><b>Offered Ability</b><small>'+(offered?esc(offered.name):'Empty')+'</small></div>'+(offered?btn('Take back','templeOfferRemove','small'):'')+'</div>'+
  (options.length?'<label>Choose a passive<select id="templeOfferChoice"><option value="">Choose…</option>'+options.map(id=>'<option value="'+esc(id)+'">'+esc(passiveSkillDef(id).name)+'</option>').join('')+'</select></label>'+btn(offered?'Replace offering':'Offer ability','templeOffer','small'):'<small>No other learned passive skills available.</small>')+
  '<div class="item"><div><b>Inherited Ability</b><small>'+(inherited?esc(passiveSkillDef(inherited).name)+' · Active':'Empty')+'</small></div><span aria-label="Permanent for this life">🔒</span></div>'+
- '<small>Only the offering present at death is inherited. An empty offering leaves no legacy.</small>'+(templePendingChampion()?btn('Finish your champion temple','templeFinishChampion','primary'):'')+'<button disabled>Upgrade building · Coming soon</button></div>';
+ '<small>Only the offering present at death is inherited. An empty offering leaves no legacy.</small>'+templeResidentMarkup(p)+(templePendingChampion()?btn('Finish your champion temple','templeFinishChampion','primary'):'')+'<button disabled>Upgrade building · Coming soon</button></div>';
 }
 function templeOfferAction(a){
  if(!state||state.run||screen!=='camp'||!specialHouse(state,'temple')||state.houses.find(h=>h.id===selectedHouse)?.job!=='temple')return;
@@ -265,4 +265,94 @@ function templeOpenDesigner(dead){
  dialog.addEventListener('cancel',e=>{if(saving)e.preventDefault()});
  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
  dialog.showModal();redraw();
+}
+
+/* Three persistent temple residents. Cosmetic rituals use the normal town pathfinder and clock. */
+function houseHasResident(h,id){return !!id&&(h.residentId===id||h.partnerId===id||h.discipleId===id);}
+function ensureTempleResidents(p,h){
+ const used=new Set(p.houses.filter(o=>o!==h).flatMap(o=>[o.residentId,o.partnerId,o.discipleId]).filter(Boolean));
+ for(const key of ['residentId','partnerId','discipleId']){
+  let id=h[key];if(!id||used.has(id)||!p.villagers.some(v=>v.id===id)){
+   let v=p.villagers.find(v=>!used.has(v.id)&&!['residentId','partnerId','discipleId'].some(k=>k!==key&&h[k]===v.id));
+   if(!v)v=addVillager(p);id=h[key]=v.id;
+  }used.add(id);
+ }
+}
+function templeDiscipleTitle(p){return 'Disciple of '+(p.templeAppearance?.name||'the Divine');}
+function templeResidentMarkup(p){
+ const h=specialHouse(p,'temple');if(!h)return '';
+ return '<div class="section stack"><div class="eyebrow">Temple disciples</div>'+[h.residentId,h.partnerId,h.discipleId].map(id=>p.villagers.find(v=>v.id===id)).filter(Boolean).map(v=>'<div class="item"><div><b>'+esc(v.name)+'</b><small>'+esc(templeDiscipleTitle(p))+'</small></div></div>').join('')+'</div>';
+}
+function discipleRobe(c,walk){
+ const sway=Math.sin(walk)*2;
+ poly(c,[[-10,-34],[0,-30],[10,-34],[11,-17],[15+sway,-3],[5,-1],[-5,0],[-15+sway,-3],[-11,-17]],grad(c,-12,-30,14,-3,'#937052','#493628'),'#302a25');
+ line(c,[[-8,-31],[-5,-18],[-9+sway,-4]],'#b18a60',1.2);line(c,[[6,-30],[4,-17],[8+sway,-4]],'#493427',1.2);
+ line(c,[[-12+sway,-4],[0,-2],[12+sway,-4]],'#c5a16b',1.2);
+ line(c,[[0,-28],[0,-5]],'#b28b60',.9);
+}
+function discipleHood(c,skin){
+ poly(c,[[-12,-35],[-13,-46],[-9,-53],[-1,-58],[7,-54],[12,-47],[11,-35],[5,-29],[-5,-29]],grad(c,-11,-55,12,-29,'#937153','#503a2a'),'#322b26');
+ poly(c,[[-5,-49],[1,-52],[7,-48],[8,-41],[4,-36],[-2,-35],[-6,-40]],'#392c26','#c3a078');
+ ellipse(c,2,-43,4.7,6.1,skin);ellipse(c,4,-43,.8,.9,'#292725');
+ poly(c,[[-11,-36],[-5,-32],[0,-29],[6,-32],[10,-36],[8,-29],[0,-25],[-8,-29]],'#77543c','#403126');
+ ellipse(c,0,-28,1.8,1.8,'#d7b16d');
+}
+// id, weight, duration, target; rare rituals have one or two weight points.
+const discipleRituals=[
+ ['prayer',12,5,'temple'],['meditate',11,7,'quiet'],['bow',10,3,'temple'],['read',9,6,'quiet'],
+ ['candle',8,5,'temple'],['incense',8,6,'temple'],['bell',7,4,'temple'],['bless',7,4,'person'],
+ ['scripture',6,6,'quiet'],['offering',6,5,'temple'],['beads',6,5,'quiet'],['chant',5,6,'temple'],
+ ['flowers',5,5,'temple'],['wash',4,5,'temple'],['procession',4,5,'center'],['starGaze',3,6,'quiet'],
+ ['ward',2,5,'temple'],['levitate',1,5,'quiet'],['vision',1,5,'quiet'],['miracle',1,5,'center']
+];
+function discipleChoose(roll=Math.random()){
+ let n=roll*discipleRituals.reduce((sum,d)=>sum+d[1],0);
+ for(const d of discipleRituals){n-=d[1];if(n<0)return d;}return discipleRituals[0];
+}
+function townStartDiscipleRitual(scene,v,t){
+ const h=specialHouse(scene.owner,'temple');if(!h||!houseHasResident(h,v.id)||v.retiring||v.carry||v.group||v.reaction)return false;
+ if([...scene.actors.values()].some(w=>w!==v&&w.discipleRitual))return false;
+ const d=discipleChoose(),[id,,duration,kind]=d,[x,y]=housingPlots[h.plot],nav=scene.nav;let targets=[];
+ if(kind==='temple')targets=[{x:x-22,y:y+25},{x:x+22,y:y+25},{x,y:y+24},{x:x-47,y:y+10},{x:x+47,y:y+10}].sort(()=>Math.random()-.5).map(q=>townPoint(nav,q)).filter(q=>q&&Math.hypot(q.x-x,q.y-y)<65);
+ else if(kind==='person'){const others=[...scene.actors.values()].filter(w=>w!==v&&townCanSocial(w));if(others.length){const w=pick(others);targets=[townPoint(nav,{x:w.x+(w.x<v.x?14:-14),y:w.y})];}}
+ else targets=[townSpot(nav,kind==='center'?'center':'any')];
+ for(const q of targets){if(!q)continue;if(townGo(v,nav,q,'discipleRitual',duration)){v.discipleRitual={id,duration,face:kind==='temple'?(q.x>x?-1:1):null};v.nextDisciple=t+townRand(12,30);return true;}}
+ v.nextDisciple=t+5;return false;
+}
+function disciplePose(v,t){
+ const id=v.discipleRitual?.id,q=Math.sin(t*5+v.phase),pose={s:.57,strike:.1,dy:0};
+ if(id==='prayer'||id==='meditate'||id==='beads'){pose.s=.49;pose.dy=2;}
+ if(id==='bow'){pose.dy=4*Math.abs(q);pose.strike=.15;}
+ if(['bell','bless','incense','chant','ward','miracle','procession'].includes(id))pose.strike=.5+q*.22;
+ if(id==='levitate'){pose.dy=-6-Math.sin(t*2)*3;pose.strike=.35;}
+ if(id==='wash'||id==='scripture')pose.strike=.35+q*.2;
+ return pose;
+}
+function discipleDrawRitual(c,v,t){
+ const a=v.discipleRitual;if(!a)return;const id=a.id,q=Math.sin(t*5+v.phase),gold='#e4c078',light='#fff0bb',brown='#805d40';
+ const spark=(x,y,n=4,col=gold)=>{for(let k=0;k<n;k++){let p=(t*.65+k/n)%1;ellipse(c,x+Math.sin(k*2.4+t)*p*10,y-p*17,1.2*(1-p)+.35,1.1*(1-p)+.3,col);}};
+ const book=(x,y)=>{poly(c,[[x-8,y-3],[x,y],[x+8,y-3],[x+7,y+6],[x,y+8],[x-7,y+6]],'#e3d7ab',brown);line(c,[[x,y],[x,y+8]],brown,1);for(let k=0;k<2;k++)line(c,[[x-5,y+k*2+1],[x-2,y+k*2+2]],'#a48c6d',.6);};
+ c.save();
+ switch(id){
+ case 'prayer':line(c,[[3,-13],[7,-20],[10,-17]],'#d5ab7d',2.5);spark(6,-23,3);break;
+ case 'meditate':ellipse(c,0,1,13,3,'#bba46d44');line(c,[[-8,-7],[0,-10],[8,-7]],gold,1.5);break;
+ case 'bow':ellipse(c,8,1,5,1.5,'#c7af7955');break;
+ case 'read':book(10,-16);break;
+ case 'candle':rect(c,10,-16,3,9,'#e4d6ac');ellipse(c,11.5,-18,1.7,3+q,light);glow(c,11,-18,10,'#edc16d55');break;
+ case 'incense':line(c,[[6,-17],[12,-8],[16,-17]],gold,1);ellipse(c,12,-7,4,2,brown);spark(12,-10,5,'#c6c7b9');break;
+ case 'bell':poly(c,[[8,-17+q*2],[12,-22+q*2],[16,-17+q*2],[18,-12+q*2],[6,-12+q*2]],gold,brown);ellipse(c,12,-10+q*2,1.4,1.5,light);break;
+ case 'bless':spark(15,-21,6,light);line(c,[[10,-21],[17,-26]],gold,1.5);break;
+ case 'scripture':rect(c,4,-15,14,9,'#e4d6b1');line(c,[[7,-13],[15,-13]],brown,.7);line(c,[[11,-16],[17,-24+q*2]],gold,1.2);break;
+ case 'offering':ellipse(c,10,-6,8,3,brown);for(let k=0;k<4;k++)ellipse(c,5+k*3,-9,2,2,k%2?'#c16f54':'#d7b16b');break;
+ case 'beads':for(let k=0;k<7;k++)ellipse(c,9+Math.cos(k*.9)*3,-13+Math.sin(k*.9)*5,1.2,1.2,gold);break;
+ case 'chant':spark(2,-32,5,'#e4d7a4');c.font='8px sans-serif';c.fillStyle=gold;c.fillText('♪',9,-29-q*4);break;
+ case 'flowers':line(c,[[8,-7],[11,-19]],'#779261',1.5);for(let k=0;k<5;k++)ellipse(c,11+Math.cos(k*1.26)*3,-19+Math.sin(k*1.26)*3,1.6,1.6,'#e7c2ce');break;
+ case 'wash':ellipse(c,10,-4,8,3,'#789c9d');for(let k=0;k<4;k++)ellipse(c,6+k*3,-7-Math.abs(q)*3,1,1.2,'#b5dce1');break;
+ case 'procession':line(c,[[12,0],[12,-34]],brown,2);poly(c,[[12,-33],[23,-31+q],[23,-21],[12,-24]],'#997655',gold);ellipse(c,18,-28,2,2,gold);break;
+ case 'starGaze':spark(12,-34,3,light);break;
+ case 'ward':c.strokeStyle=gold;c.lineWidth=1.2;c.beginPath();c.ellipse(0,0,15,5,0,0,Math.PI*2);c.stroke();spark(0,-6,8);break;
+ case 'levitate':ellipse(c,0,8+q,12,3,'#d5bb7844');spark(0,-2,7);break;
+ case 'vision':glow(c,0,-25,19,'#e2cb7855');ellipse(c,0,-35,4,3,light);spark(0,-35,9);break;
+ case 'miracle':glow(c,0,-12,28,'#ffd99166');for(let k=0;k<8;k++){let angle=k*Math.PI/4+t*.6;line(c,[[Math.cos(angle)*8,-13+Math.sin(angle)*8],[Math.cos(angle)*18,-13+Math.sin(angle)*18]],gold,1.4);}spark(0,-20,12,light);break;
+ }c.restore();
 }
