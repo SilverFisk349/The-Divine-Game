@@ -1,0 +1,218 @@
+/* Phase II: temple legacy, champion architecture and the brick construction gate.
+ * Loaded before the main game script. No per-frame network requests.
+ */
+const templeKinds=[
+ ['Floor',3,1,5,0],['Wall',2,2,8,1],['Roof',3,2,4,3],['Pillar',1,3,4,2],['Tower',2,4,2,1],
+ ['Door',1,2,2,2],['Window',1,1,3,2],['Steps',2,1,2,0],['Statue',1,2,2,4],['Banner',1,2,2,4]
+];
+const templePalettes=[
+ ['Oak','#ad8b60','#654b35','#e3c995'],['Limestone','#b4b4a2','#77786c','#e8dfbc'],
+ ['Iron','#87959b','#4e626c','#d5e4dc'],['Azure','#6296b4','#3c526c','#b8e5f4'],
+ ['Moss','#77917a','#415e50','#bfdb9d'],['Ember','#a65e47','#6d3b32','#ffd182'],
+ ['Ivory','#d5c6a3','#8b795d','#fff1c9'],['Obsidian','#625a79','#342c46','#c4a4f6'],
+ ['Royal','#a383ba','#5d4778','#f2d49b'],['Divine','#d5ab55','#805a2b','#fff2ae']
+];
+const templeGridW=12,templeGridH=10,templeMaxParts=46;
+function templePart(id){
+ if(!Number.isInteger(id)||id<0||id>=100)return null;
+ const k=Math.floor(id/10),v=id%10,kind=templeKinds[k],palette=templePalettes[v];
+ return {id,k,v,name:palette[0]+' '+kind[0],w:kind[1],h:kind[2],count:kind[3],layer:kind[4],colors:palette.slice(1)};
+}
+function templeInventory(entry){
+ const style=Math.max(0,Math.min(1023,Number(entry?.graveStyle)||0))|0;
+ const ac=Math.max(0,Number(entry?.achievementCount)||0);
+ const result=new Map();
+ for(let k=0;k<10;k++){
+  const strength=(style>>(2*(k%5)))&3;
+  const basic=(k+strength)%5;
+  const special=ac>=60?9:ac>=35?8:ac>=20?7:ac>=10?6:5;
+  const alt=ac>=10?special:5+(k+strength)%2;
+  for(const [v,n] of [[basic,templeKinds[k][3]],[alt,Math.max(1,Math.ceil(templeKinds[k][3]/2))]])result.set(k*10+v,n);
+ }
+ return result;
+}
+function templePartSize(p){const d=templePart(p.id);return !d?null:p.r%2?{w:d.h,h:d.w}:{w:d.w,h:d.h};}
+function templeValidPlacement(p){
+ const d=templePart(p?.id);
+ if(!d||!Number.isInteger(p.x)||!Number.isInteger(p.y)||!Number.isInteger(p.r)||p.r<0||p.r>3)return false;
+ const z=templePartSize(p);
+ return p.x>=0&&p.y>=0&&p.x+z.w<=templeGridW&&p.y+z.h<=templeGridH;
+}
+function templeValidDesign(parts,entry=null){
+ if(!Array.isArray(parts)||parts.length>templeMaxParts||parts.some(p=>!templeValidPlacement(p)))return false;
+ const inventory=entry?templeInventory(entry):null, used=new Map(), spots=new Set();
+ for(const p of parts){
+  used.set(p.id,(used.get(p.id)||0)+1);
+  if(inventory&&used.get(p.id)>(inventory.get(p.id)||0))return false;
+  const key=[p.id,p.x,p.y,p.r].join(':');if(spots.has(key))return false;spots.add(key);
+ }
+ return true;
+}
+function templeCompleteDesign(parts){
+ return [0,1,2,5].every(k=>parts.some(p=>Math.floor(p.id/10)===k));
+}
+function templeStandardParts(){
+ return [{id:1,x:3,y:9,r:0},{id:1,x:6,y:9,r:0},{id:11,x:3,y:7,r:0},{id:11,x:5,y:7,r:0},{id:11,x:7,y:7,r:0},{id:21,x:3,y:5,r:0},{id:21,x:6,y:5,r:0},{id:31,x:2,y:6,r:0},{id:31,x:9,y:6,r:0},{id:51,x:5,y:7,r:0},{id:61,x:4,y:7,r:0},{id:61,x:7,y:7,r:0},{id:89,x:1,y:7,r:0},{id:89,x:10,y:7,r:0}];
+}
+function templePaintPart(c,p,cell){
+ const d=templePart(p.id);if(!d)return;const [a,b,h]=d.colors,w=d.w*cell,hh=d.h*cell;
+ c.save();c.translate((p.x+.5*templePartSize(p).w)*cell,(p.y+.5*templePartSize(p).h)*cell);c.rotate(p.r*Math.PI/2);c.translate(-w/2,-hh/2);
+ const box=(x,y,ww,ht,color)=>{c.fillStyle=color;c.fillRect(x,y,ww,ht);};
+ const shape=(pts,color)=>{c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=color;c.fill();c.strokeStyle=b;c.lineWidth=Math.max(.55,cell*.075);c.stroke();};
+ const border=()=>{c.strokeStyle=b;c.lineWidth=Math.max(.55,cell*.075);c.strokeRect(.3,.3,w-.6,hh-.6);};
+ if(d.k===0||d.k===1){box(0,0,w,hh,a);border();for(let j=1;j<(d.k===0?3:4);j++){box(0,hh*j/(d.k===0?3:4),w,cell*.045,b);for(let i=1;i<3;i++)box(w*i/3+(j%2?cell*.16:0),hh*(j-1)/4,cell*.035,hh/4,b)}box(0,0,w,cell*.08,h);}
+ else if(d.k===2){shape([[0,hh],[w/2,0],[w,hh]],a);shape([[0,hh],[w/2,0],[w*.42,hh*.65],[w*.15,hh]],h);box(0,hh*.88,w,hh*.12,b);}
+ else if(d.k===3){box(w*.23,hh*.1,w*.54,hh*.8,a);box(w*.32,hh*.13,w*.12,hh*.75,h);box(w*.05,0,w*.9,hh*.12,b);box(w*.05,hh*.88,w*.9,hh*.12,b);}
+ else if(d.k===4){box(w*.18,hh*.26,w*.64,hh*.74,a);shape([[0,hh*.3],[w/2,0],[w,hh*.3]],b);box(w*.38,hh*.48,w*.24,hh*.26,h);box(w*.12,hh*.9,w*.76,hh*.1,b);}
+ else if(d.k===5){shape([[0,hh],[0,hh*.35],[w*.2,hh*.08],[w*.8,hh*.08],[w,hh*.35],[w,hh]],b);box(w*.13,hh*.34,w*.74,hh*.66,a);box(w*.76,hh*.67,w*.12,cell*.1,h);}
+ else if(d.k===6){shape([[0,hh],[0,hh*.3],[w*.5,0],[w,hh*.3],[w,hh]],b);box(w*.18,hh*.37,w*.64,hh*.48,h);box(w*.46,hh*.34,w*.08,hh*.55,b);}
+ else if(d.k===7){for(let j=0;j<4;j++){const ww=w*(.4+j*.2);box((w-ww)/2,hh*j/4,ww,hh/4,a);box((w-ww)/2,hh*(j+1)/4-cell*.045,ww,cell*.045,b);}}
+ else if(d.k===8){box(w*.03,hh*.86,w*.94,hh*.14,b);shape([[w*.2,hh*.85],[w*.35,hh*.32],[w*.65,hh*.32],[w*.8,hh*.85]],a);c.beginPath();c.arc(w*.5,hh*.17,w*.24,0,Math.PI*2);c.fillStyle=h;c.fill();box(w*.48,hh*.38,w*.08,hh*.36,h);}
+ else {box(w*.03,0,w*.09,hh,b);shape([[w*.12,hh*.06],[w,hh*.06],[w,hh*.7],[w*.56,hh*.51],[w*.12,hh*.72]],a);shape([[w*.56,hh*.12],[w*.68,hh*.29],[w*.56,hh*.48],[w*.44,hh*.29]],h);}
+ c.restore();
+}
+function templePaintDesign(c,parts,cell){
+ const ordered=parts.slice().sort((a,b)=>templePart(a.id).layer-templePart(b.id).layer);
+ for(const p of ordered)templePaintPart(c,p,cell);
+}
+function templeLatestFallen(){
+ if(accountMode!=='account')return null;
+ return readGraveyard().slice().sort((a,b)=>(Number(b.at)||0)-(Number(a.at)||0)||String(b.id).localeCompare(String(a.id)))[0]||null;
+}
+function templeInitialInheritance(){const id=templeLatestFallen()?.templeOffered;return passiveSkillDef(id)?id:null;}
+function templeInherited(p){return specialHouse(p,'temple')&&passiveSkillDef(p.templeInherited)?p.templeInherited:null;}
+function templeEffectivePassives(p){
+ const ids=(p?.passiveSlots||[]).filter(id=>id&&id!==p.templeOffered);
+ const inherited=p&&templeInherited(p);if(inherited&&!ids.includes(inherited))ids.push(inherited);
+ return ids;
+}
+function templeBlocked(p,id){return !!(p&&id&&(p.templeOffered===id||templeInherited(p)===id));}
+function templeName(p){
+ const a=p?.templeAppearance;
+ return a?.name?'Temple of '+a.name:'Temple';
+}
+function templeSyncChampion(p,entries){
+ if(!p||!specialHouse(p,'temple')||!Array.isArray(entries))return;
+ const champ=entries[0],a=champ?{id:champ.id,name:champ.name,parts:templeValidDesign(champ.templeDesign)&&templeCompleteDesign(champ.templeDesign)?champ.templeDesign:null}:{id:'',name:'',parts:null};
+ const equal=(x,y)=>x?.id===y.id&&x?.name===y.name&&JSON.stringify(x?.parts||null)===JSON.stringify(y.parts);
+ if(equal(p.templeAppearance,a)||equal(p.templeRenovation?.appearance,a))return;
+ if(!p.templeAppearance){p.templeAppearance=a;return;}
+ p.templeRenovation={id:uid(),kind:'temple',elapsed:0,duration:9,appearance:a};
+}
+function templeMarkup(p){
+ const inherited=templeInherited(p),offered=passiveSkillDef(p.templeOffered),options=p.learnedSkills.filter(id=>passiveSkillDef(id)&&id!==inherited&&id!==p.templeOffered);
+ return '<div class="house-detail stack"><div class="row spread"><div><div class="eyebrow">Divine legacy</div><h3>'+esc(templeName(p))+'</h3></div>'+btn('×','closeHouse','small ghost')+'</div>'+
+ '<small>Offer one learned passive for your next life. Its power is unavailable in this life while it is offered.</small>'+
+ '<div class="item"><div><b>Offered Ability</b><small>'+(offered?esc(offered.name):'Empty')+'</small></div>'+(offered?btn('Take back','templeOfferRemove','small'):'')+'</div>'+
+ (options.length?'<label>Choose a passive<select id="templeOfferChoice"><option value="">Choose…</option>'+options.map(id=>'<option value="'+esc(id)+'">'+esc(passiveSkillDef(id).name)+'</option>').join('')+'</select></label>'+btn(offered?'Replace offering':'Offer ability','templeOffer','small'):'<small>No other learned passive skills available.</small>')+
+ '<div class="item"><div><b>Inherited Ability</b><small>'+(inherited?esc(passiveSkillDef(inherited).name)+' · Active':'Empty')+'</small></div><span aria-label="Permanent for this life">🔒</span></div>'+
+ '<small>Only the offering present at death is inherited. An empty offering leaves no legacy.</small><button disabled>Upgrade building · Coming soon</button></div>';
+}
+function templeOfferAction(a){
+ if(!state||state.run||screen!=='camp'||!specialHouse(state,'temple')||state.houses.find(h=>h.id===selectedHouse)?.job!=='temple')return;
+ if(a==='templeOfferRemove')state.templeOffered=null;
+ else {const id=$('templeOfferChoice')?.value;if(!passiveSkillDef(id)||!state.learnedSkills.includes(id)||id===templeInherited(state))return;state.templeOffered=id;state.passiveSlots=state.passiveSlots.map(x=>x===id?null:x);}
+ state.hp=Math.min(state.hp,maxHP());state.mp=Math.min(state.mp,maxMP());refreshSettlement();
+ if(tab==='skills'&&$('sideContent'))$('sideContent').innerHTML=skillPanel();
+}
+function templeDraw(c,scene,h,x,y,t){
+ const p=scene.owner,ren=p.templeRenovation,parts=p.templeAppearance?.parts||templeStandardParts();
+ c.save();ellipse(c,x,y+10,38,7,'#172e3480');c.translate(x-36,y-52);templePaintDesign(c,parts,6);c.restore();
+ if(ren){c.save();const q=clamp(ren.elapsed/ren.duration,0,1);for(const xx of [x-39,x+39])line(c,[[xx,y+9],[xx,y-47]],'#b99a69',2);line(c,[[x-42,y-16],[x+42,y-16]],'#b99a69',2);rect(c,x-34,y-58,68,4,'#25352f');rect(c,x-34,y-58,68*q,4,'#d8bc83');c.restore();}
+}
+function phaseTwoRequirements(p){return ['temple','woodcutter','orbHandler'].every(k=>!!specialHouse(p,k));}
+function phaseTwoUpdate(p){
+ if(!p)return;
+ if(!p.homePhaseTwo&&p.homeUpgraded&&!p.homeBuild&&!p.run&&phaseTwoRequirements(p)){
+  p.homePhaseTwo={stage:'building',bricks:0};
+  p.homeBuild={id:uid(),kind:'phase2',elapsed:0,duration:10};
+ }
+ if(!p.homePhaseTwo)return;
+ const f=p.homePhaseTwo;
+ if(!['building','waiting','finishing','complete'].includes(f.stage))return;
+ f.bricks=Math.max(0,Math.min(20,Math.floor(Number(f.bricks)||0)));
+ if(f.stage==='waiting'||f.stage==='finishing'||f.stage==='complete'){
+  p.bricks=Math.max(0,Math.floor(Number(p.bricks)||0));
+  if(f.stage==='waiting'){
+   const take=Math.min(20-f.bricks,p.bricks);p.bricks-=take;f.bricks+=take;
+   if(f.bricks>=20&&!p.homeBuild){f.stage='finishing';p.homeBuild={id:uid(),kind:'phase2finish',elapsed:0,duration:10};}
+  }
+ }
+}
+function addTownBricks(p,amount){
+ if(!p?.homePhaseTwo||p.homePhaseTwo.stage==='building'||!Number.isSafeInteger(amount)||amount<=0)return false;
+ p.bricks=Math.max(0,Math.floor(Number(p.bricks)||0))+amount;phaseTwoUpdate(p);
+ if(p===state){if(screen==='camp'&&$('houseMarkers'))refreshSettlement();else save();}
+ return true;
+}
+function phaseTwoBrickMarkup(p){
+ if(!p.homePhaseTwo||p.homePhaseTwo.stage==='building'&&!(p.homeBuild?.elapsed>=p.homeBuild.duration-3))return '';
+ return '<span class="settlement-wood'+(p.bricks?'':' empty')+'"><span aria-hidden="true">🧱</span> <b>'+Math.max(0,p.bricks||0)+'</b> bricks</span>';
+}
+function phaseTwoHomeMarkup(p){
+ const f=p.homePhaseTwo;if(!f)return null;
+ const status=f.stage==='building'?'Your villagers are upgrading your residence.':f.stage==='waiting'?'Find the right resource to resume construction of your home.':f.stage==='finishing'?'Your villagers have the materials and are completing construction.':'Your residence has been upgraded.';
+ return '<div class="house-detail stack"><div class="row spread"><div><div class="eyebrow">Your residence</div><h3>'+ (f.stage==='complete'?'Your home':'Home under construction')+'</h3></div>'+btn('×','closeHouse','small ghost')+'</div><small>'+status+'</small>'+(f.stage!=='building'?'<div class="row spread"><b>🧱 Bricks</b><b>'+f.bricks+' / 20</b></div><div class="bar xp"><i style="width:'+f.bricks*5+'%"></i></div><small>Bricks are transferred automatically as you receive them.</small>':'')+'</div>';
+}
+function phaseTwoHomeDraw(c,x,y,p){
+ playerHomeDraw(c,x,y);
+ const f=p.homePhaseTwo,b=p.homeBuild,q=b?clamp(b.elapsed/b.duration,0,1):1;
+ const completion=f.stage==='complete'?1:f.stage==='finishing'?.55+.45*q:f.stage==='building'?.55*q:.55;
+ c.save();c.translate(x+29,y-4);
+ const h=20+completion*44;rect(c,-13,-h,26,h+8,'#8f8f82');for(let k=0;k<Math.floor(h/6);k++){rect(c,-13,-k*6,26,1,'#595a53');rect(c,k%2?-1:5,-k*6,1,6,'#686962');}
+ rect(c,-16,-h-3,32,5,'#b29b79');rect(c,-9,-15,9,17,'#543d32');rect(c,4,-h+9,5,9,'#9fc0bb');
+ if(completion<.999){for(const xx of [-19,19])line(c,[[xx,9],[xx,-h-12]],'#b79a6b',2.5);line(c,[[-21,-h+7],[21,-h+7]],'#ad8a60',2);line(c,[[-21,-h-12],[21,-h-12]],'#ad8a60',2);line(c,[[-17,-h-11],[18,7]],'#8c714e',1.5);}
+ else {poly(c,[[-20,-h-1],[0,-h-19],[20,-h-1]],'#735442','#493f38');winterRoof(c,[[-20,-h-1],[0,-h-19],[20,-h-1]],true);}
+ c.restore();
+}
+function phaseTwoBrickBubble(c,x,y){
+ c.save();ellipse(c,x,y-5,10,8,'#f4e0bd');rect(c,x-6,y-9,7,4,'#a9583d');rect(c,x+2,y-9,5,4,'#a9583d');rect(c,x-5,y-4,10,4,'#b86646');c.restore();
+}
+function templeAddChampionButton(dead){
+ const panel=app.querySelector('.hero .panel');if(!panel||screen!=='gameover'||!dead.finalRankConfirmed||dead.finalRank!==1||dead.owner!==accountId||panel.querySelector('#templeDesignChampion'))return;
+ const button=document.createElement('button');button.className='primary';button.id='templeDesignChampion';button.textContent="You're #1 – Design Your Temple!";button.addEventListener('click',()=>templeOpenDesigner(dead));panel.insertBefore(button,panel.querySelector('[data-act="new"]'));
+}
+function templeOpenDesigner(dead){
+ if(!dead?.finalRankConfirmed||dead.finalRank!==1||dead.owner!==accountId||accountMode!=='account'||screen!=='gameover')return;
+ const entry=readGraveyard().find(e=>graveyardPublicId(accountId,e.id)===dead.publicId);if(!entry)return;
+ const inventory=templeInventory(entry),parts=[];
+ let selected=null,rotation=0,moving=-1,drag=null,saving=false;
+ const dialog=document.createElement('dialog');dialog.className='game-dialog temple-editor';dialog.setAttribute('aria-label','Design your temple');
+ dialog.innerHTML='<div class="stack"><div class="row spread"><h2>Temple of '+esc(entry.name)+'</h2><button type="button" data-temple="close">×</button></div><small>Drag parts onto the grid, or choose a part and tap a cell. Tap an existing piece to move, rotate or remove it. Limited copies; build at most '+templeMaxParts+' pieces.</small><div class="temple-editor-layout"><div><canvas class="temple-grid" width="600" height="500" aria-label="Temple design grid"></canvas><div class="row"><button data-temple="rotate">Rotate</button><button data-temple="remove">Remove</button><button data-temple="clear">Clear</button></div><small class="temple-status" role="status"></small></div><div class="temple-parts"></div></div><button class="primary" data-temple="publish">Publish Temple</button><small>Publishing makes your design visible to everyone when the ranking refreshes.</small></div>';
+ document.body.appendChild(dialog);const canvas=dialog.querySelector('canvas'),c=canvas.getContext('2d'),palette=dialog.querySelector('.temple-parts'),status=dialog.querySelector('.temple-status'),cell=50;
+ const count=id=>parts.filter((p,i)=>p.id===id&&i!==moving).length;
+ function redraw(){
+  c.clearRect(0,0,600,500);c.fillStyle='#25332e';c.fillRect(0,0,600,500);
+  c.strokeStyle='#718277';c.lineWidth=1;c.globalAlpha=.38;for(let x=0;x<=12;x++){c.beginPath();c.moveTo(x*cell,0);c.lineTo(x*cell,500);c.stroke()}for(let y=0;y<=10;y++){c.beginPath();c.moveTo(0,y*cell);c.lineTo(600,y*cell);c.stroke()}c.globalAlpha=1;
+  templePaintDesign(c,parts,cell);
+  if(moving>=0&&parts[moving]){const p=parts[moving],z=templePartSize(p);c.strokeStyle='#f4e3a5';c.lineWidth=4;c.strokeRect(p.x*cell+2,p.y*cell+2,z.w*cell-4,z.h*cell-4);}
+  status.textContent=parts.length+' / '+templeMaxParts+' placed'+(selected!==null?' · '+templePart(selected).name+' selected':'');
+  for(const el of palette.querySelectorAll('button')){const id=Number(el.dataset.part);el.querySelector('small').textContent=(inventory.get(id)-count(id))+' left';el.classList.toggle('selected',selected===id);el.disabled=count(id)>=inventory.get(id)&&selected!==id;}
+  dialog.querySelector('[data-temple="publish"]').disabled=saving||!templeCompleteDesign(parts)||!templeValidDesign(parts,entry);
+ }
+ for(const [id,n] of inventory){const d=templePart(id),b=document.createElement('button');b.type='button';b.dataset.part=id;b.draggable=true;b.innerHTML='<canvas width="64" height="64" aria-hidden="true"></canvas><span>'+esc(d.name)+'</span><small>'+n+' left</small>';const pc=b.querySelector('canvas').getContext('2d'),size=Math.min(58/d.w,58/d.h);pc.translate((64-size*d.w)/2,(64-size*d.h)/2);templePaintPart(pc,{id,x:0,y:0,r:0},size);b.addEventListener('click',()=>{selected=id;moving=-1;rotation=0;redraw()});b.addEventListener('dragstart',e=>{selected=id;moving=-1;rotation=0;e.dataTransfer.setData('text/plain',String(id));redraw()});palette.appendChild(b);}
+ function point(e){const b=canvas.getBoundingClientRect();return {x:Math.floor((e.clientX-b.left)/b.width*12),y:Math.floor((e.clientY-b.top)/b.height*10)};}
+ function place(q){if(selected===null)return false;const p={id:selected,x:q.x,y:q.y,r:rotation},next=parts.slice();if(moving>=0)next[moving]=p;else next.push(p);if(!templeValidDesign(next,entry))return false;parts.splice(0,parts.length,...next);moving=-1;if(count(selected)>=inventory.get(selected))selected=null;redraw();return true;}
+ function hit(q){const order=parts.map((p,i)=>({p,i})).sort((a,b)=>templePart(b.p.id).layer-templePart(a.p.id).layer||b.i-a.i);return order.find(({p})=>{const z=templePartSize(p);return q.x>=p.x&&q.x<p.x+z.w&&q.y>=p.y&&q.y<p.y+z.h;})?.i??-1;}
+ canvas.addEventListener('dragover',e=>e.preventDefault());canvas.addEventListener('drop',e=>{e.preventDefault();place(point(e))});
+ canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;const q=point(e);drag={q,x:e.clientX,y:e.clientY,hit:hit(q)};canvas.setPointerCapture(e.pointerId)});
+ canvas.addEventListener('pointerup',e=>{if(!drag)return;const q=point(e),m=Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8;if(m&&drag.hit>=0&&selected===null){moving=drag.hit;const p=parts[moving];selected=p.id;rotation=p.r;place(q)}else if(selected!==null){place(q)}else if(drag.hit>=0){moving=drag.hit;selected=parts[moving].id;rotation=parts[moving].r;redraw()}drag=null});
+ canvas.addEventListener('pointercancel',()=>{drag=null});
+ dialog.addEventListener('click',async e=>{
+  const a=e.target.closest('[data-temple]')?.dataset.temple;if(!a||saving)return;
+  if(a==='close'){dialog.close();return;}
+  if(a==='rotate'&&selected!==null){const r=(rotation+1)%4;if(moving>=0){const next=parts.slice();next[moving]={...next[moving],r};if(templeValidDesign(next,entry)){parts[moving]=next[moving];rotation=r;}}else rotation=r;}
+  if(a==='remove'){if(moving>=0)parts.splice(moving,1);moving=-1;selected=null;}
+  if(a==='clear'){parts.length=0;moving=-1;selected=null;}
+  if(a==='publish'){
+   if(!templeCompleteDesign(parts)||!templeValidDesign(parts,entry))return;
+   saving=true;redraw();status.textContent='Checking champion and publishing…';
+   try{await syncGraveyardWrites(accountId);const {error}=await authClient.rpc('publish_temple_design',{p_life_id:entry.id,p_parts:parts}).abortSignal(requestTimeout(9000));if(error)throw error;saving=false;dialog.close();const b=$('templeDesignChampion');if(b){b.disabled=true;b.textContent='Temple published';}notify('Your temple has been published.');void fetchSharedGraveyard().catch(()=>{});return;}
+   catch(err){saving=false;redraw();status.textContent='Could not publish. You must still be the confirmed #1 champion, and the design must be valid.';return;}
+  }
+  redraw();
+ });
+ dialog.addEventListener('cancel',e=>{if(saving)e.preventDefault()});
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ dialog.showModal();redraw();
+}
