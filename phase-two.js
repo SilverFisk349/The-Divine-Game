@@ -155,6 +155,12 @@ function templeSkillSquare(id,active){
  const d=passiveSkillDef(id),label=active?'Active Skill':'Offer Skill',action=active?'templeActive':'templeOffer';
  return '<div class="temple-skill-column"><b>'+label+'</b><button type="button" class="skill-tile passive-tile temple-skill-square '+(d?'on':'empty')+'" data-act="'+action+'" aria-label="'+esc(label+': '+(d?d.name:'Empty'))+'"'+(active&&!d?' disabled':'')+'>'+(active&&d?'<span class="temple-slot-lock" aria-hidden="true">🔒</span>':'')+'<span class="skill-symbol magic" aria-hidden="true">'+(d?esc(d.icon||'✧'):active?'✧':'+')+'</span><b>'+(d?esc(d.name):'Empty')+'</b></button></div>';
 }
+function templeRefreshHomeButton(){
+ if(screen!=='home')return;
+ const root=document.getElementById('pendingTempleHome');if(!root)return;
+ const champ=templePendingChampion();root.innerHTML=champ?btn("You're #1 – Design Your Temple!",'templeFinishChampion','primary'):'';
+ root.hidden=!champ;
+}
 function templeMarkup(p){
  return '<div class="house-detail stack"><div class="row spread">'+templeResidentMarkup(p)+btn('×','closeHouse','small ghost')+'</div>'+
  '<div class="temple-skill-slots">'+templeSkillSquare(p.templeOffered,false)+templeSkillSquare(templeInherited(p),true)+'</div>'+
@@ -388,17 +394,17 @@ function templeAddChampionButton(dead){
  const button=document.createElement('button');button.className='primary';button.id='templeDesignChampion';button.textContent="You're #1 – Design Your Temple!";button.addEventListener('click',()=>templeOpenDesigner(dead));panel.insertBefore(button,panel.querySelector('[data-act="new"]'));
 }
 function templeOpenDesigner(dead){
- if(!dead?.finalRankConfirmed||dead.finalRank!==1||dead.owner!==accountId||accountMode!=='account'||!['gameover','camp'].includes(screen)||state?.run)return;
+ if(!dead?.finalRankConfirmed||dead.finalRank!==1||dead.owner!==accountId||accountMode!=='account'||!['gameover','camp','home'].includes(screen)||state?.run)return;
  if(document.querySelector('.temple-editor[open]'))return;
  const entry=readGraveyard().find(e=>graveyardPublicId(accountId,e.id)===dead.publicId);if(!entry)return;
  const champ=currentSharedGraveyard()?.[0];if(champ?.id!==dead.publicId||champ.templeDecisionReady!==false){notify('Champion ranking unavailable.');return;}
  const base=templeEditorBase(champ.templeActive),inventory=templeInventory(entry,base),parts=base.map(p=>({...p}));
- const standard=templeStandardParts(),draftKey='temple-design-draft-v2:'+entry.id+':'+(champ.templeActive?.id||'standard');
- try{const raw=gameStorage.getItem(draftKey);if(raw!==null){const draft=JSON.parse(raw);if(templeValidDesign(draft,entry,base))parts.splice(0,parts.length,...draft);}}catch{}
+ const draftKey='temple-design-draft-v2:'+entry.id+':'+(champ.templeActive?.id||'standard');
+ try{const raw=gameStorage.getItem(draftKey);if(raw!==null){const draft=JSON.parse(raw);if(Array.isArray(draft)&&draft.length>0&&templeValidDesign(draft,entry,base))parts.splice(0,parts.length,...draft);}}catch{}
  let page=0;const paletteIds=[...inventory.keys()].sort((a,b)=>Number(!base.some(p=>p.id===a))-Number(!base.some(p=>p.id===b))||a-b);
  let selected=null,rotation=0,moving=-1,drag=null,saving=false;
  const dialog=document.createElement('dialog');dialog.className='game-dialog temple-editor';dialog.setAttribute('aria-label','Design your temple');
- dialog.innerHTML='<div class="temple-desk"><header class="temple-desk-heading"><h2>Temple of '+esc(entry.name)+'</h2><button type="button" class="temple-palette-page" data-temple="page" aria-label="Next building parts"></button><button type="button" data-temple="close" aria-label="Close and save draft">×</button></header><div class="temple-editor-layout"><canvas class="temple-grid" width="600" height="500" aria-label="Temple design grid"></canvas><div class="temple-parts"></div></div><div class="temple-desk-controls"><small class="temple-status" role="status"></small><div class="temple-tools"><button data-temple="rotate">Rotate</button><button data-temple="remove">Remove</button><button data-temple="deselect">Move</button><button data-temple="clear">Reset</button></div><div class="temple-finish"><button class="primary" data-temple="publish">Publish Temple</button><button data-temple="standard">Use standard temple</button></div><small class="temple-hint">At least 8 connected pieces, touching the ground.</small><small class="temple-conduct">Keep your design respectful. Offensive, hateful or sexually explicit designs are prohibited and may result in account suspension or a permanent ban.</small></div></div>';
+ dialog.innerHTML='<div class="temple-desk"><header class="temple-desk-heading"><h2>Temple of '+esc(entry.name)+'</h2><button type="button" class="temple-palette-page" data-temple="page" aria-label="Next building parts"></button><button type="button" data-temple="close" aria-label="Close and save draft">×</button></header><div class="temple-editor-layout"><canvas class="temple-grid" width="600" height="500" aria-label="Temple design grid"></canvas><div class="temple-parts"></div></div><div class="temple-desk-controls"><small class="temple-status" role="status"></small><div class="temple-tools"><button data-temple="rotate">Rotate</button><button data-temple="remove">Remove</button><button data-temple="deselect">Move</button><button data-temple="clear">Reset</button></div><div class="temple-finish"><button class="primary" data-temple="publish">Publish Temple</button></div><small class="temple-hint">At least 8 connected pieces, touching the ground.</small><small class="temple-conduct">Keep your design respectful. Offensive, hateful or sexually explicit designs are prohibited and may result in account suspension or a permanent ban.</small></div></div>';
  document.body.appendChild(dialog);const canvas=dialog.querySelector('canvas'),c=canvas.getContext('2d'),palette=dialog.querySelector('.temple-parts'),status=dialog.querySelector('.temple-status'),cell=50;
  const count=id=>parts.filter((p,i)=>p.id===id&&i!==moving).length;
  function redraw(){
@@ -429,11 +435,10 @@ function templeOpenDesigner(dead){
   if(a==='deselect'){moving=-1;selected=null;}
   if(a==='page'){page=(page+1)%Math.ceil(paletteIds.length/20);drawPalette();redraw();return;}
   if(a==='clear'){parts.splice(0,parts.length,...base.map(p=>({...p})));moving=-1;selected=null;}
-  if(a==='publish'||a==='standard'){
-   if(a==='publish'&&(!templeCompleteDesign(parts)||!templeValidDesign(parts,entry,base)))return;
-   if(a==='standard'&&!confirm('Use the standard temple? This finalizes your choice for this character.'))return;
+  if(a==='publish'){
+   if(!templeCompleteDesign(parts)||!templeValidDesign(parts,entry,base))return;
    saving=true;redraw();status.textContent='Checking champion and publishing…';
-   try{await syncGraveyardWrites(accountId);const {error}=await authClient.rpc('publish_temple_design',{p_life_id:entry.id,p_parts:a==='standard'?[]:parts,p_tab:tabOwner}).abortSignal(requestTimeout(9000));if(error)throw error;try{gameStorage.removeItem(draftKey)}catch{}saving=false;dialog.close();const b=$('templeDesignChampion');if(b){b.disabled=true;b.textContent='Temple published';}notify('Your temple has been published.');void fetchSharedGraveyard().catch(()=>{});return;}
+   try{await syncGraveyardWrites(accountId);const {error}=await authClient.rpc('publish_temple_design',{p_life_id:entry.id,p_parts:parts,p_tab:tabOwner}).abortSignal(requestTimeout(9000));if(error)throw error;try{gameStorage.removeItem(draftKey)}catch{}saving=false;dialog.close();const b=$('templeDesignChampion');if(b){b.disabled=true;b.textContent='Temple published';}notify('Your temple has been published.');void fetchSharedGraveyard().catch(()=>{});return;}
    catch(err){saving=false;redraw();status.textContent='Could not publish. You must still be the confirmed #1 champion, and the design must be valid.';return;}
   }
   redraw();
