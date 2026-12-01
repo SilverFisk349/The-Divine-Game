@@ -132,14 +132,14 @@ function templeOfferAction(a){
  if(tab==='skills'&&$('sideContent'))$('sideContent').innerHTML=skillPanel();
 }
 function templeDraw(c,scene,h,x,y,t){
- const p=scene.owner,ren=p.templeRenovation,parts=p.templeAppearance?.parts||templeStandardParts();
+ const p=scene.owner,ren=!p.homeBuild&&scene.homeBuild?.id===p.templeRenovation?.id&&p.templeRenovation,parts=p.templeAppearance?.parts||templeStandardParts();
  c.save();ellipse(c,x,y+10,38,7,'#172e3480');c.translate(x-36,y-52);templePaintDesign(c,parts,6);c.restore();
  if(ren){c.save();const q=clamp(ren.elapsed/ren.duration,0,1);for(const xx of [x-39,x+39])line(c,[[xx,y+9],[xx,y-47]],'#b99a69',2);line(c,[[x-42,y-16],[x+42,y-16]],'#b99a69',2);rect(c,x-34,y-58,68,4,'#25352f');rect(c,x-34,y-58,68*q,4,'#d8bc83');c.restore();}
 }
 function phaseTwoRequirements(p){return ['temple','woodcutter','orbHandler'].every(k=>!!specialHouse(p,k));}
 function phaseTwoUpdate(p){
  if(!p)return;
- if(Array.isArray(p.houses)&&!specialHouse(p,'temple')){p.templeOffered=null;p.templeRenovation=null;}
+ if(Array.isArray(p.houses)&&!specialHouse(p,'temple')){p.templeOffered=null;if(p.templeRenovation)templeCancelRenovation(p);p.templeAppearance=null;}
  if(!p.homePhaseTwo&&p.homeUpgraded&&!p.homeBuild&&!p.run&&phaseTwoRequirements(p)){
   p.homePhaseTwo={stage:'building',bricks:0};
   p.homeBuild={id:uid(),kind:'phase2',elapsed:0,duration:10};
@@ -148,28 +148,28 @@ function phaseTwoUpdate(p){
  const f=p.homePhaseTwo;
  if(!['building','waiting','finishing','complete'].includes(f.stage))return;
  f.bricks=Math.max(0,Math.min(20,Math.floor(Number(f.bricks)||0)));
- if(f.stage==='waiting'||f.stage==='finishing'||f.stage==='complete'){
+ if(f.stage==='waiting'||f.stage==='finishing'||f.stage==='complete'||(f.stage==='building'&&p.homeBuild?.bricksShown)){
   p.bricks=Math.max(0,Math.floor(Number(p.bricks)||0));
-  if(f.stage==='waiting'){
+  if(f.stage==='waiting'||(f.stage==='building'&&p.homeBuild?.bricksShown)){
    const take=Math.min(20-f.bricks,p.bricks);p.bricks-=take;f.bricks+=take;
    if(f.bricks>=20&&!p.homeBuild){f.stage='finishing';p.homeBuild={id:uid(),kind:'phase2finish',elapsed:0,duration:10};}
   }
  }
 }
 function addTownBricks(p,amount){
- if(!p?.homePhaseTwo||p.homePhaseTwo.stage==='building'||!Number.isSafeInteger(amount)||amount<=0)return false;
+ if(!p?.homePhaseTwo||(p.homePhaseTwo.stage==='building'&&!p.homeBuild?.bricksShown)||!Number.isSafeInteger(amount)||amount<=0)return false;
  p.bricks=Math.max(0,Math.floor(Number(p.bricks)||0))+amount;phaseTwoUpdate(p);
  if(p===state){if(screen==='camp'&&$('houseMarkers'))refreshSettlement();else save();}
  return true;
 }
 function phaseTwoBrickMarkup(p){
- if(!p.homePhaseTwo||p.homePhaseTwo.stage==='building'&&!(p.homeBuild?.elapsed>=p.homeBuild.duration-3))return '';
+ if(!p.homePhaseTwo||p.homePhaseTwo.stage==='building'&&!p.homeBuild?.bricksShown)return '';
  return '<span class="settlement-wood'+(p.bricks?'':' empty')+'"><span aria-hidden="true">🧱</span> <b>'+Math.max(0,p.bricks||0)+'</b> bricks</span>';
 }
 function phaseTwoHomeMarkup(p){
  const f=p.homePhaseTwo;if(!f)return null;
  const status=f.stage==='building'?'Your villagers are upgrading your residence.':f.stage==='waiting'?'Find the right resource to resume construction of your home.':f.stage==='finishing'?'Your villagers have the materials and are completing construction.':'Your residence has been upgraded.';
- return '<div class="house-detail stack"><div class="row spread"><div><div class="eyebrow">Your residence</div><h3>'+ (f.stage==='complete'?'Your home':'Home under construction')+'</h3></div>'+btn('×','closeHouse','small ghost')+'</div><small>'+status+'</small>'+(f.stage!=='building'?'<div class="row spread"><b>🧱 Bricks</b><b>'+f.bricks+' / 20</b></div><div class="bar xp"><i style="width:'+f.bricks*5+'%"></i></div><small>Bricks are transferred automatically as you receive them.</small>':'')+'</div>';
+ return '<div class="house-detail stack"><div class="row spread"><div><div class="eyebrow">Your residence</div><h3>'+ (f.stage==='complete'?'Your home':'Home under construction')+'</h3></div>'+btn('×','closeHouse','small ghost')+'</div><small>'+status+'</small>'+(f.stage!=='building'||p.homeBuild?.bricksShown?'<div class="row spread"><b>🧱 Bricks</b><b>'+f.bricks+' / 20</b></div><div class="bar xp"><i style="width:'+f.bricks*5+'%"></i></div><small>Bricks are transferred automatically as you receive them.</small>':'')+'</div>';
 }
 function phaseTwoHomeDraw(c,x,y,p){
  playerHomeDraw(c,x,y);
