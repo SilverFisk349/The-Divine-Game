@@ -198,11 +198,11 @@ function templeOpenSkillDialog(active){
  if(active&&!d)return;
  const dialog=document.createElement('dialog');
  dialog.className='game-dialog skill-detail-dialog temple-skill-dialog';
- dialog.setAttribute('aria-label',active?'Active Skill':'Offer Skill');
+ dialog.setAttribute('aria-label',active?'Passive Skill':'Offer Skill');
  const close='<button type="button" data-temple-close class="ghost close-dialog" aria-label="Close">×</button>';
  if(active){
   const details=passiveSkillDetailsBody(id),summary=d.summary||d.description||'';
-  dialog.innerHTML='<div class="stack"><div class="skill-detail-header"><span class="skill-symbol magic">'+esc(d.icon||'✧')+'</span><div><div class="eyebrow">Active Skill</div><h2>'+esc(d.name)+'</h2>'+destinySkillTag(id)+'</div>'+close+'</div>'+skillFlavorMarkup(id)+(summary&&!details.includes(esc(summary))?'<p>'+esc(summary)+'</p>':'')+details+'</div>';
+  dialog.innerHTML='<div class="stack"><div class="skill-detail-header"><span class="skill-symbol magic">'+esc(d.icon||'✧')+'</span><div><div class="eyebrow">Passive Skill</div><h2>'+esc(d.name)+'</h2>'+destinySkillTag(id)+'</div>'+close+'</div>'+skillFlavorMarkup(id)+(summary&&!details.includes(esc(summary))?'<p>'+esc(summary)+'</p>':'')+details+'</div>';
  }else{
   const ids=templeOfferOptions(p);
   dialog.innerHTML='<div class="stack"><div class="row spread"><h2>Offer Skill</h2>'+close+'</div><div class="temple-offer-list">'+
