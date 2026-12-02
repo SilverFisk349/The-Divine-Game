@@ -183,7 +183,7 @@ function templeOpenInfoDialog(){
  const dialog=document.createElement('dialog');
  dialog.className='game-dialog temple-info-dialog';
  dialog.setAttribute('aria-label','How the temple works');
- dialog.innerHTML='<div class="stack"><div class="row spread"><h2>The Temple</h2><button type="button" data-temple-close class="ghost close-dialog" aria-label="Close">×</button></div><p>With a villager working here, your previous character’s offered passive skill is active without using a skill slot.</p><p>Offer an unused passive skill to pass it on to your next character. You cannot use it yourself while it is offered.</p></div>';
+ dialog.innerHTML='<div class="stack"><div class="row spread"><h2>The Temple</h2><button type="button" data-temple-close class="ghost close-dialog" aria-label="Close">×</button></div><p>With three villagers working here, your previous character’s offered passive skill is active without using a skill slot.</p><p>Offer an unused passive skill to pass it on to your next character. You cannot use it yourself while it is offered.</p></div>';
  dialog.addEventListener('click',e=>{
   if(e.target.closest('[data-temple-close]')){dialog.close();return;}
   if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}
