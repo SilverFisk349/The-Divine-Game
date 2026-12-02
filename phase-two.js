@@ -124,14 +124,16 @@ function templeName(p){
  const a=p?.templeAppearance;
  return a?.name?'Temple of '+a.name:'Temple';
 }
+function templeStructure(p){return p?.houses?.find(h=>h.job==='temple')||null;}
 function templeSyncChampion(p,entries){
- if(!p||!specialHouse(p,'temple')||!Array.isArray(entries))return;
+ const h=templeStructure(p);if(!h||!Array.isArray(entries))return;
  const champ=entries[0];
  // A ranking change is not a publication. Only the server's last finalized temple can trigger construction.
  if(champ&&!Object.hasOwn(champ,'templeActive'))return false;
  const ready=champ?.templeActive;
  const a=ready&&typeof ready.id==='string'&&typeof ready.name==='string'?{id:ready.id,name:ready.name,parts:templeValidDesign(ready.parts)&&ready.parts.length?ready.parts:null}:{id:'',name:'',parts:null};
  const equal=(x,y)=>x?.id===y.id&&x?.name===y.name&&JSON.stringify(x?.parts||null)===JSON.stringify(y.parts);
+ if(h.ready){const changed=!equal(p.templeAppearance,a)||!!p.templeRenovation;if(p.templeRenovation)templeCancelRenovation(p);if(changed)p.templeAppearance=a;return changed;}
  if(equal(p.templeRenovation?.appearance,a))return false;
  if(equal(p.templeAppearance,a)){if(p.templeRenovation){templeCancelRenovation(p);return true;}return false;}
  if(!p.templeAppearance){p.templeAppearance=a;return true;}
@@ -222,7 +224,7 @@ const phaseTwoBricksRequired=200;
 function phaseTwoRequirements(p){return ['temple','woodcutter','orbHandler'].every(k=>!!specialHouse(p,k));}
 function phaseTwoUpdate(p){
  if(!p)return;
- if(Array.isArray(p.houses)&&!specialHouse(p,'temple')){p.templeOffered=null;if(p.templeRenovation)templeCancelRenovation(p);p.templeAppearance=null;}
+ if(Array.isArray(p.houses)&&!templeStructure(p)){p.templeOffered=null;if(p.templeRenovation)templeCancelRenovation(p);p.templeAppearance=null;}
  if(!p.homePhaseTwo&&p.homeUpgraded&&!p.homeBuild&&!p.run&&phaseTwoRequirements(p)){
   p.homePhaseTwo={stage:'building',bricks:0};
   p.homeBuild={id:uid(),kind:'phase2',elapsed:0,duration:14};
