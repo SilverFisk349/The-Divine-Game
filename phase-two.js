@@ -36,9 +36,11 @@ function templeInventory(entry,base=templeStandardParts()){
  return result;
 }
 function templePartSize(p){const d=templePart(p.id);return !d?null:p.r%2?{w:d.h,h:d.w}:{w:d.w,h:d.h};}
+function templeDepth(p){return p.z??Math.min(2,Math.max(0,templePart(p.id).layer-1));}
+function templePaintOrder(a,b){return templeDepth(a)-templeDepth(b)||templePart(a.id).layer-templePart(b.id).layer;}
 function templeValidPlacement(p){
  const d=templePart(p?.id);
- if(!d||!Number.isInteger(p.x)||!Number.isInteger(p.y)||!Number.isInteger(p.r)||p.r<0||p.r>3)return false;
+ if(!d||(Object.hasOwn(p,'z')&&(!Number.isInteger(p.z)||p.z<0||p.z>2))||!Number.isInteger(p.x)||!Number.isInteger(p.y)||!Number.isInteger(p.r)||p.r<0||p.r>3)return false;
  const z=templePartSize(p);
  return p.x>=0&&p.y>=0&&p.x+z.w<=templeGridW&&p.y+z.h<=templeGridH;
 }
@@ -48,7 +50,7 @@ function templeValidDesign(parts,entry=null,base=templeStandardParts()){
  for(const p of parts){
   used.set(p.id,(used.get(p.id)||0)+1);
   if(inventory&&used.get(p.id)>(inventory.get(p.id)||0))return false;
-  const key=[p.id,p.x,p.y,p.r].join(':');if(spots.has(key))return false;spots.add(key);
+  const key=[p.id,p.x,p.y,p.r,templeDepth(p)].join(':');if(spots.has(key))return false;spots.add(key);
  }
  return true;
 }
@@ -103,9 +105,9 @@ function templePaintPart(c,p,cell){
  else {box(w*.03,0,w*.09,hh,b);shape([[w*.12,hh*.06],[w,hh*.06],[w,hh*.7],[w*.56,hh*.51],[w*.12,hh*.72]],a);shape([[w*.56,hh*.12],[w*.68,hh*.29],[w*.56,hh*.48],[w*.44,hh*.29]],h);}
  c.restore();
 }
-function templePaintDesign(c,parts,cell){
- const ordered=parts.slice().sort((a,b)=>templePart(a.id).layer-templePart(b.id).layer);
- for(const p of ordered)templePaintPart(c,p,cell);
+function templePaintDesign(c,parts,cell,editDepth=null){
+ const ordered=parts.slice().sort(templePaintOrder);
+ for(const p of ordered){c.save();if(editDepth!==null&&templeDepth(p)>editDepth)c.globalAlpha*=.28;templePaintPart(c,p,cell);c.restore();}
 }
 function templeLatestFallen(){
  if(accountMode!=='account')return null;
@@ -437,16 +439,17 @@ function templeOpenDesigner(dead){
  const draftKey='temple-design-draft-v2:'+entry.id+':'+(champ.templeActive?.id||'standard');
  try{const raw=gameStorage.getItem(draftKey);if(raw!==null){const draft=JSON.parse(raw);if(Array.isArray(draft)&&draft.length>0&&templeValidDesign(draft,entry,base))parts.splice(0,parts.length,...draft);}}catch{}
  let page=0;const paletteIds=[...inventory.keys()].sort((a,b)=>Number(!base.some(p=>p.id===a))-Number(!base.some(p=>p.id===b))||templePart(b).w*templePart(b).h-templePart(a).w*templePart(a).h||a-b),palettePages=templePalettePages(paletteIds);
- let selected=null,rotation=0,moving=-1,drag=null,saving=false;
+ let selected=null,rotation=0,moving=-1,drag=null,saving=false,depth=1;
  const dialog=document.createElement('dialog');dialog.className='game-dialog temple-editor';dialog.setAttribute('aria-label','Design your temple');
- dialog.innerHTML='<div class="temple-desk"><header class="temple-desk-heading"><h2>Temple of '+esc(entry.name)+'</h2><button type="button" class="temple-palette-page" data-temple="page" aria-label="Next building parts"></button><button type="button" data-temple="close" aria-label="Close and save draft">×</button></header><div class="temple-editor-layout"><canvas class="temple-grid" width="600" height="500" aria-label="Temple design grid"></canvas><div class="temple-parts"></div></div><div class="temple-desk-controls"><small class="temple-status" role="status"></small><div class="temple-tools"><button data-temple="rotate">Rotate</button><button data-temple="remove">Remove</button><button data-temple="deselect">Move</button><button data-temple="clear">Reset</button></div><div class="temple-finish"><button class="primary" data-temple="publish">Publish Temple</button></div><small class="temple-hint">At least 8 connected pieces, touching the ground.</small><small class="temple-conduct">Keep your design respectful. Offensive, hateful or sexually explicit designs are prohibited and may result in account suspension or a permanent ban.</small></div></div>';
+ dialog.innerHTML='<div class="temple-desk"><header class="temple-desk-heading"><h2>Temple of '+esc(entry.name)+'</h2><button type="button" class="temple-palette-page" data-temple="page" aria-label="Next building parts"></button><button type="button" data-temple="close" aria-label="Close and save draft">×</button></header><div class="temple-editor-layout"><canvas class="temple-grid" width="600" height="500" aria-label="Temple design grid"></canvas><div class="temple-parts"></div></div><div class="temple-desk-controls"><small class="temple-status" role="status"></small><div class="temple-layer-tools" role="group" aria-label="Building layer" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px"><button type="button" data-temple="layer0" aria-pressed="false" title="Back layer">Back</button><button type="button" data-temple="layer1" aria-pressed="true" title="Middle layer">Middle</button><button type="button" data-temple="layer2" aria-pressed="false" title="Front layer">Front</button></div><div class="temple-tools"><button data-temple="rotate">Rotate</button><button data-temple="remove">Remove</button><button data-temple="deselect">Move</button><button data-temple="clear">Reset</button></div><div class="temple-finish"><button class="primary" data-temple="publish">Publish Temple</button></div><small class="temple-hint">At least 8 connected pieces, touching the ground.</small><small class="temple-conduct">Keep your design respectful. Offensive, hateful or sexually explicit designs are prohibited and may result in account suspension or a permanent ban.</small></div></div>';
  document.body.appendChild(dialog);const canvas=dialog.querySelector('canvas'),c=canvas.getContext('2d'),palette=dialog.querySelector('.temple-parts'),status=dialog.querySelector('.temple-status'),cell=50;
  const count=id=>parts.filter((p,i)=>p.id===id&&i!==moving).length;
  function redraw(){
   c.clearRect(0,0,600,500);c.fillStyle='#25332e';c.fillRect(0,0,600,500);
   c.strokeStyle='#718277';c.lineWidth=1;c.globalAlpha=.38;for(let x=0;x<=12;x++){c.beginPath();c.moveTo(x*cell,0);c.lineTo(x*cell,500);c.stroke()}for(let y=0;y<=10;y++){c.beginPath();c.moveTo(0,y*cell);c.lineTo(600,y*cell);c.stroke()}c.globalAlpha=1;
   c.strokeStyle='#d5bc83';c.lineWidth=4;c.beginPath();c.moveTo(0,498);c.lineTo(600,498);c.stroke();
-  templePaintDesign(c,parts,cell);
+  templePaintDesign(c,parts,cell,depth);
+   for(const button of dialog.querySelectorAll('.temple-layer-tools button')){const active=Number(button.dataset.temple.slice(-1))===depth;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));button.style.background=active?'#514833':'';button.disabled=saving;}
   if(moving>=0&&parts[moving]){const p=parts[moving],z=templePartSize(p);c.strokeStyle='#f4e3a5';c.lineWidth=4;c.strokeRect(p.x*cell+2,p.y*cell+2,z.w*cell-4,z.h*cell-4);}
   try{gameStorage.setItem(draftKey,JSON.stringify(parts));}catch{}
   status.textContent=parts.length+' / '+templeMaxParts+' placed'+(!templeCompleteDesign(parts)?' · Connect 8+ pieces to ground':'')+(selected!==null?' · '+templePart(selected).name+' selected':'');
@@ -456,8 +459,8 @@ function templeOpenDesigner(dead){
  function drawPalette(){palette.replaceChildren();const pageButton=dialog.querySelector('[data-temple="page"]');pageButton.hidden=palettePages.length<=1;pageButton.textContent='Parts '+(page+1)+'/'+palettePages.length+' ›';for(const {id,x,y} of palettePages[page]){const n=inventory.get(id),d=templePart(id),b=document.createElement('button');b.type='button';b.dataset.part=id;b.title=d.name;b.setAttribute('aria-label',d.name+' · '+n+' available');b.draggable=true;b.style.gridArea=(y+1)+' / '+(x+1)+' / span '+d.h+' / span '+d.w;b.innerHTML='<canvas width="'+(d.w*cell)+'" height="'+(d.h*cell)+'" aria-hidden="true"></canvas><span>'+esc(d.name)+'</span><small>'+n+'</small>';const pc=b.querySelector('canvas').getContext('2d');templePaintPart(pc,{id,x:0,y:0,r:0},cell);b.addEventListener('click',()=>{selected=selected===id&&moving<0?null:id;moving=-1;rotation=0;redraw()});let touchDrag=null;b.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;touchDrag={x:e.clientX,y:e.clientY};b.setPointerCapture(e.pointerId);});b.addEventListener('pointerup',e=>{if(!touchDrag)return;const dist=Math.hypot(e.clientX-touchDrag.x,e.clientY-touchDrag.y),bounds=canvas.getBoundingClientRect();touchDrag=null;if(dist>8&&e.clientX>=bounds.left&&e.clientX<=bounds.right&&e.clientY>=bounds.top&&e.clientY<=bounds.bottom){selected=id;moving=-1;rotation=0;place(point(e));e.preventDefault();}});b.addEventListener('pointercancel',()=>{touchDrag=null});b.addEventListener('dragstart',e=>{selected=id;moving=-1;rotation=0;e.dataTransfer.setData('text/plain',String(id));redraw()});palette.appendChild(b);}}
  drawPalette();
  function point(e){const b=canvas.getBoundingClientRect();return {x:Math.floor((e.clientX-b.left)/b.width*12),y:Math.floor((e.clientY-b.top)/b.height*10)};}
- function place(q){if(selected===null)return false;const p={id:selected,x:q.x,y:q.y,r:rotation},next=parts.slice();if(moving>=0)next[moving]=p;else next.push(p);if(!templeValidDesign(next,entry,base))return false;parts.splice(0,parts.length,...next);moving=-1;if(count(selected)>=inventory.get(selected))selected=null;redraw();return true;}
- function hit(q){const order=parts.map((p,i)=>({p,i})).sort((a,b)=>templePart(b.p.id).layer-templePart(a.p.id).layer||b.i-a.i);return order.find(({p})=>{const z=templePartSize(p);return q.x>=p.x&&q.x<p.x+z.w&&q.y>=p.y&&q.y<p.y+z.h;})?.i??-1;}
+ function place(q){if(selected===null)return false;const p={id:selected,x:q.x,y:q.y,r:rotation,z:depth},next=parts.slice();if(moving>=0)next[moving]=p;else next.push(p);if(!templeValidDesign(next,entry,base))return false;parts.splice(0,parts.length,...next);moving=-1;if(count(selected)>=inventory.get(selected))selected=null;redraw();return true;}
+ function hit(q){const order=parts.map((p,i)=>({p,i})).filter(({p})=>templeDepth(p)===depth).sort((a,b)=>templePaintOrder(b.p,a.p)||b.i-a.i);return order.find(({p})=>{const z=templePartSize(p);return q.x>=p.x&&q.x<p.x+z.w&&q.y>=p.y&&q.y<p.y+z.h;})?.i??-1;}
  canvas.addEventListener('dragover',e=>e.preventDefault());canvas.addEventListener('drop',e=>{e.preventDefault();place(point(e))});
  canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;const q=point(e);drag={q,x:e.clientX,y:e.clientY,hit:hit(q)};canvas.setPointerCapture(e.pointerId)});
  canvas.addEventListener('pointerup',e=>{if(!drag)return;const q=point(e),m=Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8;if(m&&drag.hit>=0&&selected===null){moving=drag.hit;const p=parts[moving];selected=p.id;rotation=p.r;place(q)}else if(selected!==null){place(q)}else if(drag.hit>=0){moving=drag.hit;selected=parts[moving].id;rotation=parts[moving].r;redraw()}drag=null});
@@ -465,11 +468,12 @@ function templeOpenDesigner(dead){
  dialog.addEventListener('click',async e=>{
   const a=e.target.closest('[data-temple]')?.dataset.temple;if(!a||saving)return;
   if(a==='close'){dialog.close();return;}
+   if(/^layer[0-2]$/.test(a)){const nextDepth=Number(a.slice(-1));if(nextDepth!==depth){if(moving>=0){const next=parts.slice();next[moving]={...next[moving],z:nextDepth};if(!templeValidDesign(next,entry,base)){status.textContent='That piece already exists in this layer.';return;}parts[moving]=next[moving];}depth=nextDepth;drag=null;}redraw();return;}
   if(a==='rotate'&&selected!==null){const r=(rotation+1)%4;if(moving>=0){const next=parts.slice();next[moving]={...next[moving],r};if(templeValidDesign(next,entry,base)){parts[moving]=next[moving];rotation=r;}}else rotation=r;}
   if(a==='remove'){if(moving>=0)parts.splice(moving,1);moving=-1;selected=null;}
   if(a==='deselect'){moving=-1;selected=null;}
   if(a==='page'){page=(page+1)%palettePages.length;drawPalette();redraw();return;}
-  if(a==='clear'){parts.splice(0,parts.length,...base.map(p=>({...p})));moving=-1;selected=null;}
+  if(a==='clear'){parts.splice(0,parts.length,...base.map(p=>({...p})));moving=-1;selected=null;depth=1;}
   if(a==='publish'){
    if(!templeCompleteDesign(parts)||!templeValidDesign(parts,entry,base))return;
    saving=true;redraw();status.textContent='Checking champion and publishing…';
