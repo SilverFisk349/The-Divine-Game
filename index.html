@@ -4665,7 +4665,7 @@ function drawOrbCrack(c,v,now){
   for(let [i,target] of session.targets.entries()){
    let a=target.center-target.width/2,b=target.center+target.width/2,hit=target.hit&&i!==hitIndex;
    if(!hit){orbCrackZone(c,target,r,reduced.matches?0:now/1000,i)}
-   else{let a=target.center,points=[[20,-2],[39,3],[50,-5],[65,2],[80,0]].map(([x,y])=>[Math.cos(a)*x-Math.sin(a)*y,Math.sin(a)*x+Math.cos(a)*y]);line(c,points,'#171d2b',3);line(c,points,'#f5ebcf',1.15);line(c,[points[2],[Math.cos(a+.22)*65,Math.sin(a+.22)*65]],'#f5ebcf',1.1)}
+   else{let strike=session.stuck.find((s,j)=>j!==pending&&s.hit&&orbAngularDistance(target.center,s.angle)<=target.width/2),a=strike?.angle??target.center,points=[[20,-2],[39,3],[50,-5],[65,2],[r-1,0]].map(([x,y])=>[Math.cos(a)*x-Math.sin(a)*y,Math.sin(a)*x+Math.cos(a)*y]);line(c,points,'#171d2b',3);line(c,points,'#f5ebcf',1.15);line(c,[points[2],[Math.cos(a+.22)*65,Math.sin(a+.22)*65]],'#f5ebcf',1.1)}
   }
   for(let [i,hit] of session.stuck.entries()){if(i===pending)continue;let a=hit.angle;orbCrackBlade(c,Math.cos(a)*(r+9),Math.sin(a)*(r+9),a-Math.PI/2,.84)}
   c.restore()
