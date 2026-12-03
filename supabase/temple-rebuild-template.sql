@@ -6,7 +6,7 @@ declare part jsonb; i int;k int;v int;x int;y int;r int;w int;h int;q int;streng
 ws int[]:=array[3,2,3,1,2,1,1,2,1,1];hs int[]:=array[1,2,2,3,4,2,1,1,2,2];qs int[]:=array[5,8,4,4,2,2,3,2,2,2];
 ew int[]:=array[10,1,2,5,4,1];eh int[]:=array[3,4,3,1,1,2];
 palette int[]:=array[5];counts int[]:=array_fill(0,array[106]); inherited int[]:=array_fill(0,array[106]); seen text[]:=array[]::text[];
-xs int[]:=array[]::int[];ys int[]:=array[]::int[];rs int[]:=array[]::int[];bs int[]:=array[]::int[]; connected boolean[]; position_key text; ground int:=0;
+xs int[]:=array[]::int[];ys int[]:=array[]::int[];rs int[]:=array[]::int[];bs int[]:=array[]::int[]; connected boolean[]; position_key text; ground int:=0; z int;
 begin
  if p_parts is null or jsonb_typeof(p_parts)<>'array' then return false;end if;
  n:=jsonb_array_length(p_parts);if n<8 or n>46 then return false;end if;
@@ -16,7 +16,7 @@ begin
   i:=(part->>'id')::int;if i between 0 and 105 then inherited[i+1]:=inherited[i+1]+1;end if;
  end loop;
  for part in select value from jsonb_array_elements(p_parts) loop
- if jsonb_typeof(part)<>'object' or part-array['id','x','y','r']<>'{}'::jsonb then return false;end if;
+ if jsonb_typeof(part)<>'object' or part-array['id','x','y','r','z']<>'{}'::jsonb then return false;end if;
  if not coalesce(jsonb_typeof(part->'id')='number' and (part->>'id')~'^[0-9]{1,3}$' and jsonb_typeof(part->'x')='number' and (part->>'x')~'^[0-9]{1,2}$' and jsonb_typeof(part->'y')='number' and (part->>'y')~'^[0-9]{1,2}$' and jsonb_typeof(part->'r')='number' and (part->>'r')~'^[0-3]$',false) then return false;end if;
  i:=(part->>'id')::int;x:=(part->>'x')::int;y:=(part->>'y')::int;r:=(part->>'r')::int;if i>105 then return false;end if;
  q:=0;
@@ -26,7 +26,13 @@ begin
  w:=ws[k+1];h:=hs[k+1];if r%2=1 then w:=hs[k+1];h:=ws[k+1];end if;
  else w:=ew[i-99];h:=eh[i-99];if r%2=1 then w:=eh[i-99];h:=ew[i-99];end if;end if;
  counts[i+1]:=counts[i+1]+1;if counts[i+1]>greatest(q,inherited[i+1]) or x+w>12 or y+h>10 then return false;end if;
- position_key:=i||':'||x||':'||y||':'||r;if position_key=any(seen) then return false;end if;seen:=array_append(seen,position_key);
+ if part ? 'z' then
+  if not coalesce(jsonb_typeof(part->'z')='number' and (part->>'z')~'^[0-2]$',false) then return false;end if;
+  z:=(part->>'z')::int;
+ else
+  z:=case when (i<100 and i/10 in (0,1,4,7)) or i=103 then 0 when (i<100 and i/10 in (3,5,6)) or i in (101,102,105) then 1 else 2 end;
+ end if;
+ position_key:=i||':'||x||':'||y||':'||r||':'||z;if position_key=any(seen) then return false;end if;seen:=array_append(seen,position_key);
  xs:=array_append(xs,x);ys:=array_append(ys,y);rs:=array_append(rs,x+w);bs:=array_append(bs,y+h);if y+h=10 then ground:=array_length(xs,1);end if;
  end loop;
  if ground=0 then return false;end if;
