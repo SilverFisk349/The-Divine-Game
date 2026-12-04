@@ -9629,11 +9629,10 @@ function crossroadsLab(){
    for(let i=0;i<6;i++)ellipse(c,80+i*85,115+Math.sin(i+time*.3)*7,100,14,'#a4b99a0c');
    rect(c,0,156,480,84,grad(c,0,156,0,240,'#35442b','#172a20'));for(let i=Math.floor(distance/13)-2;i<Math.floor(distance/13)+40;i++){let x=i*13-distance;grass(x,183+rng(i+800)*23,22+rng(i+900)*30,i+800)}
    for(let i=0;i<34;i++){let x=((i*43-distance)%1462+1462)%1462-25;if(x<510)ellipse(c,x,181+rng(i)*17,3+rng(i+7)*4,1,'#394d2d55')}
-   let active=-1,blocking=[];
-   for(let k=0;k<names.length;k++){let x=390+k*430-distance*.87;if(x>-160&&x<640){giant(x,204,k);let foot=x-65;blocking.push({x:foot,y:184,k,body:x});if(x>50&&x<430)active=k}}
+   let active=-1;
+   for(let k=0;k<names.length;k++){let x=390+k*430-distance*.87;if(x>-160&&x<640){giant(x,204,k);if(x>50&&x<430)active=k}}
    for(let i=Math.floor(distance/19)-2;i<Math.floor(distance/19)+28;i++){let x=i*19-distance;grass(x,175,26+rng(i)*27,i)}
    sprite(c,113,177,1.15,hero,time*16);
-   for(const b of blocking){let d=Math.abs(b.x-113),lift=Math.max(0,1-d/65)*23,foot=b.x,y=b.y-lift,base=b.body-profiles[b.k].w*.4;c.save();c.lineCap='round';c.beginPath();c.moveTo(base,151);c.bezierCurveTo(base-12,168,foot+18,172,foot,y);c.strokeStyle='#383528';c.lineWidth=16;c.stroke();c.strokeStyle=grad(c,foot-10,0,foot+10,0,'#a39475','#60523c');c.lineWidth=12;c.stroke();for(let j=0;j<3;j++){c.beginPath();c.moveTo(foot,y-3);c.quadraticCurveTo(foot-8+j*8,y+5,foot-18+j*10,y+7);c.strokeStyle='#78694e';c.lineWidth=4-j*.4;c.stroke()}c.restore()}
    for(let i=Math.floor(distance/17)-2;i<Math.floor(distance/17)+31;i++){let x=i*17-distance;grass(x,224+rng(i+33)*16,29+rng(i+40)*31,i+300)}
    for(let i=0;i<18;i++){let x=(rng(i+500)*480+time*(2+i%3))%480;ellipse(c,x,35+rng(i+650)*135,.7,.7,'#d9d4a47a')}
    status.textContent=distance>=3000?'Walkthrough complete · Restart to explore again':(paused?'Paused':'Walking · 200% speed')+(active>=0?' · '+names[active]:' · No combat')+' · '+Math.floor(distance/30)+'%';
