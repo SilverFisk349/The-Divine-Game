@@ -9563,7 +9563,13 @@ function crossroadsLab(){
   return '<div class="atlas-map cr-map cr-map-rank-'+session.tier+'">'+art()+nodes+'<button type="button" class="atlas-node cr-atlas-node cr-brick cr-boss-figure '+(session.complete?'cr-done':bossOpen?'cr-ready':'cr-future')+'" style="left:91.67%;top:50%" data-cr="boss" '+(!bossOpen&&!session.complete?'disabled ':'')+'aria-label="The Brickwarden'+(session.complete?' · Completed':bossOpen?' · Available':' · Locked')+'"><svg class="cr-brick-monster" viewBox="-51 -108 102 121" aria-hidden="true" focusable="false">'+brickMonster(session.tier,true)+'</svg>'+(session.complete?'<span class="atlas-repeat-mark">✓</span>':'')+'</button></div>';
  }
 
- let forestFrame=0;
+ let forestFrame=0,forestSelection=null;
+ const forestBestiary=[['Root Colossus','A thick-rooted brute with crushing strength.'],['Banyan Strider','A tall, agile tree creature with long roots.'],['Gnarled Guardian','A broad, bark-armored guardian.'],['Hollow Elder','An ancient twisted tree with a hollow trunk.'],['Ancient Rootbeast','A many-legged creature with a massive root base.'],['Crown of the Deep','A towering elder with a dense crown of leaves.']];
+ function forestIntro(n){
+  stopForest();forestSelection=n;
+  detail.innerHTML='<div class="stack atlas-detail"><div class="row spread"><span class="eyebrow">Expedition · Admin test</span><button class="small ghost" data-cr="detailClose" aria-label="Close">×</button></div><div class="atlas-preview cr-detail-art">'+sceneArt(n,false)+'</div><h2 id="crDetailTitle">Dark Forest</h2><p>Beyond the last trace of a trail, dense undergrowth hides ancient living trees. Their roots stir beneath the leaves, and the canopy swallows the sky.</p><div class="cr-hints">'+n.b[5].map(k=>'<span title="'+esc(hints[k])+'" aria-label="'+esc(hints[k])+'">'+clueIcon(k)+'</span>').join('')+'</div><div class="atlas-objective"><small>Enemies you may encounter</small>'+forestBestiary.map(([name,desc])=>'<div style="margin:7px 0"><b>'+esc(name)+'</b><small style="display:block">'+esc(desc)+'</small></div>').join('')+'</div><p>Living trees gather in groups, usually three or four, occasionally two. Lone creatures are exceptionally rare.</p><small>Visual walkthrough · 200% movement speed · No combat or rewards</small><button class="primary" data-cr="forestStart">Start</button></div>';
+  if(!detail.open)detail.showModal();
+ }
  function stopForest(){cancelAnimationFrame(forestFrame);forestFrame=0}
  function forestPreview(n){
   stopForest();
@@ -9571,6 +9577,7 @@ function crossroadsLab(){
   if(!detail.open)detail.showModal();
   const cv=detail.querySelector('canvas'),c=cv.getContext('2d'),status=detail.querySelector('[data-forest-status]'),hero={gear:{},skin:0,hair:0,outfit:0,body:0,facial:0,destiny:{}},names=['Root Colossus','Banyan Strider','Gnarled Guardian','Hollow Elder','Ancient Rootbeast','Crown of the Deep'];
   let distance=0,time=0,last=0,paused=false;
+  const groupRandom=prng(n.seed||1),groups=Array.from({length:6},(_,i)=>{let roll=groupRandom(),count=i===0?3:i===1?4:roll<.02?1:roll<.15?2:roll<.72?3:4;return Array.from({length:count},(_,j)=>({k:(i+j*2+Math.floor(groupRandom()*3))%names.length,scale:j===0?1:.66+groupRandom()*.13}))});
   detail.querySelector('[data-cr="forestPause"]').onclick=e=>{paused=!paused;e.currentTarget.textContent=paused?'Resume':'Pause'};
   detail.querySelector('[data-cr="forestRestart"]').onclick=()=>{distance=0;time=0;paused=false;detail.querySelector('[data-cr="forestPause"]').textContent='Pause'};
   const rng=i=>{let v=Math.sin(i*127.1+Number(n.seed||1)*.0001)*43758.5453;return v-Math.floor(v)};
@@ -9629,18 +9636,18 @@ function crossroadsLab(){
    for(let i=0;i<6;i++)ellipse(c,80+i*85,115+Math.sin(i+time*.3)*7,100,14,'#a4b99a0c');
    rect(c,0,156,480,84,grad(c,0,156,0,240,'#35442b','#172a20'));for(let i=Math.floor(distance/13)-2;i<Math.floor(distance/13)+40;i++){let x=i*13-distance;grass(x,183+rng(i+800)*23,22+rng(i+900)*30,i+800)}
    for(let i=0;i<34;i++){let x=((i*43-distance)%1462+1462)%1462-25;if(x<510)ellipse(c,x,181+rng(i)*17,3+rng(i+7)*4,1,'#394d2d55')}
-   let active=-1;
-   for(let k=0;k<names.length;k++){let x=390+k*430-distance*.87;if(x>-160&&x<640){giant(x,204,k);if(x>50&&x<430)active=k}}
+   let active=null;
+   for(let g=0;g<groups.length;g++){let center=390+g*470-distance*.92;if(center<-190||center>670)continue;let group=groups[g],members=group.map((m,j)=>({...m,x:center+(j-(group.length-1)/2)*91,y:j===0?204:166+(j%2)*13}));members.sort((a,b)=>a.y-b.y);for(let m of members){c.save();c.translate(m.x,m.y);c.scale(m.scale,m.scale);giant(0,0,m.k);c.restore()}if(center>40&&center<440)active=group}
    for(let i=Math.floor(distance/19)-2;i<Math.floor(distance/19)+28;i++){let x=i*19-distance;grass(x,175,26+rng(i)*27,i)}
    sprite(c,113,177,1.15,hero,time*16);
    for(let i=Math.floor(distance/17)-2;i<Math.floor(distance/17)+31;i++){let x=i*17-distance;grass(x,224+rng(i+33)*16,29+rng(i+40)*31,i+300)}
    for(let i=0;i<18;i++){let x=(rng(i+500)*480+time*(2+i%3))%480;ellipse(c,x,35+rng(i+650)*135,.7,.7,'#d9d4a47a')}
-   status.textContent=distance>=3000?'Walkthrough complete · Restart to explore again':(paused?'Paused':'Walking · 200% speed')+(active>=0?' · '+names[active]:' · No combat')+' · '+Math.floor(distance/30)+'%';
+   status.textContent=distance>=3000?'Walkthrough complete · Restart to explore again':(paused?'Paused':'Walking · 200% speed')+(active?' · '+active.length+' enemies: '+[...new Set(active.map(m=>names[m.k]))].join(', '):' · No combat')+' · '+Math.floor(distance/30)+'%';
    forestFrame=requestAnimationFrame(frame);
   }
   forestFrame=requestAnimationFrame(frame);
  }
- function closeDetail(){stopForest();if(detail.open)detail.close();choice=null}
+ function closeDetail(){stopForest();forestSelection=null;if(detail.open)detail.close();choice=null}
  function paintMenu(){root().innerHTML='<div class="da-panel stack"><h3>Adventure worlds</h3><div class="atlas-places"><button type="button" class="atlas-place" data-cr="world"><span class="atlas-thumbnail">'+art(true)+'</span><span><b>The Crossroads</b><small>Many roads. One forgotten destination.</small></span><span>›</span></button></div></div><div class="da-panel stack"><h3>Minigames</h3><button type="button" class="ghost" data-cr="minigames">✦ Minigame testing</button></div><div class="da-panel stack"><h3>Skill testing</h3><button type="button" class="ghost" data-cr="adaptiveTest">'+adaptiveInstinctArt()+' Adaptive Instinct</button></div>'}
  function paint(){
   if(!allowed()||!session)return;
@@ -9759,7 +9766,8 @@ function crossroadsLab(){
   if(a==='detailClose'){closeDetail();return}if(a==='close'){closeDetail();d.close();return}
   pending=true;let serial=daEpoch,id=owner,stamp=epoch;
   try{let access=await daRpc('access');if(!allowed()||id!==owner||!daCurrent(serial,id)||stamp!==epoch)return;if(access?.allowed!==true){clear();$('divineAdminDialog').close();return}
-   if(a==='forestPreview'){forestPreview({seed:session.seed});return}
+   if(a==='forestPreview'){choice=null;forestIntro({seed:session.seed,b:biomes.find(b=>b[3]==='trees')});return}
+   if(a==='forestStart'&&forestSelection&&detail.open){const n=forestSelection;if(choice&&reachable(choice.r,choice.i)){session.path.push(choice.i);paint()}forestPreview(n);return}
    if(a==='forestPause'||a==='forestRestart')return;
    if(a==='adaptiveTest'){detail.innerHTML=adaptivePreviewMarkup();if(!detail.open)detail.showModal();return}
    if(a==='minigames'){await woodLabOpen();return}
@@ -9770,14 +9778,14 @@ function crossroadsLab(){
    if(a==='trials'&&session.unlocked){if(!session.tier){if(session.path.length&&!session.complete&&!confirm('Leave this expedition?'))return;session=newMap(1,session)}view='trials';paint();return}
    if(a==='tier'&&view==='trials'&&i>=1&&i<=session.unlocked){if(session.tier===i&&!session.complete)return;if(session.path.length&&!session.complete&&!confirm('Leave this expedition?'))return;session=newMap(i,session);paint();return}
    if(a==='new'){closeDetail();session=newMap(view==='trials'?(session.tier||1):0,session);paint();paintMenu();return}
-   if(a==='node'&&session.rows[r]?.[i]){let n=session.rows[r][i],ok=reachable(r,i);if(!ok&&session.path[r]!==i)return;choice={r,i};if(ok){session.path.push(i);paint()}if(n.b[3]==='trees'){forestPreview(n);return}showDetail(n,false,ok);return}
+   if(a==='node'&&session.rows[r]?.[i]){let n=session.rows[r][i],ok=reachable(r,i);if(!ok&&session.path[r]!==i)return;choice={r,i};if(n.b[3]==='trees'){forestIntro(n);return}if(ok){session.path.push(i);paint()}showDetail(n,false,ok);return}
    if(a==='boss'){let ok=session.path.length===5&&!session.complete;if(!ok&&!session.complete)return;if(ok){session.complete=true;session.bricks+=levels[session.tier][1];session.unlocked=Math.max(session.unlocked,Math.min(3,session.tier+1));paint()}showDetail(null,true,ok)}
   }catch{if(allowed())$('daStatus').textContent='Admin verification unavailable.'}finally{if(stamp===epoch)pending=false}
  }
  function clear(){epoch++;owner=null;session=null;pending=false;view='places';closeDetail();if(d.open)d.close();d.replaceChildren();detail.replaceChildren()}
  async function open(serial,id){let a=await daRpc('access');if(!daCurrent(serial,id)||daTab!=='testing')return;if(a?.allowed!==true)throw Object.assign(Error('Access denied'),{code:'42501'});if(owner!==id||!session){owner=id;session=newMap(0);view='places'}paintMenu();$('daStatus').textContent='Server-verified operator access'}
  for(let el of [root(),d,detail])el.addEventListener('click',click);
- d.addEventListener('close',()=>{if(!d.open)closeDetail()});detail.addEventListener('close',()=>{if(!detail.open){stopForest();choice=null}});
+ d.addEventListener('close',()=>{if(!d.open)closeDetail()});detail.addEventListener('close',()=>{if(!detail.open){stopForest();forestSelection=null;choice=null}});
  return {open,clear};
 }
 const crossroadsPreview=crossroadsLab();
