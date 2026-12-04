@@ -9109,7 +9109,7 @@ function crossroadsLab(){
   const biomes=[
  ['Ashlands','Fire','The mountain breathes beneath a veil of ash.','flame','#dc8054',['Fire'],['Ember Guardian','Ash Hound','Molten Golem']],
  ['Poison Marsh','Poison','Something stirs beneath the still green waters.','marsh','#8fb55c',['Poison','CON'],['Bog Troll','Mire Serpent','Giant Leech']],
- ['Dark Forest','Physical','The trees close around a trail that few remember.','trees','#82ad77',['AC','DEX','AGI'],['Forest Wolf','Brambleclaw','Goblin Scout']],
+ ['Dark Forest','Physical','Beneath a canopy that hides the sky, ancient roots awaken.','trees','#82ad77',['AC','DEX','AGI'],['Root Colossus','Banyan Strider','Gnarled Guardian','Hollow Elder','Ancient Rootbeast','Crown of the Deep']],
  ['Frozen Pass','Cold','A pale wind whistles through the frozen stones.','snow','#91c9db',['Cold','AGI'],['Frost Wolf','Ice Guardian','Frozen Knight']],
  ['Haunted Ruins','Dark','The old stones whisper names no living soul recalls.','ruin','#b29acb',['Dark','WIS'],['Lost Soul','Fallen Knight','Ruined Guardian']],
  ['Storm Highlands','Lightning','Thunder rolls across a sky split by silver light.','storm','#c4b969',['Lightning','DEX'],['Storm Hound','Thunder Wisp','Storm Guardian']],
@@ -9562,12 +9562,60 @@ function crossroadsLab(){
   let bossOpen=session.path.length===5&&!session.complete;
   return '<div class="atlas-map cr-map cr-map-rank-'+session.tier+'">'+art()+nodes+'<button type="button" class="atlas-node cr-atlas-node cr-brick cr-boss-figure '+(session.complete?'cr-done':bossOpen?'cr-ready':'cr-future')+'" style="left:91.67%;top:50%" data-cr="boss" '+(!bossOpen&&!session.complete?'disabled ':'')+'aria-label="The Brickwarden'+(session.complete?' · Completed':bossOpen?' · Available':' · Locked')+'"><svg class="cr-brick-monster" viewBox="-51 -108 102 121" aria-hidden="true" focusable="false">'+brickMonster(session.tier,true)+'</svg>'+(session.complete?'<span class="atlas-repeat-mark">✓</span>':'')+'</button></div>';
  }
- function closeDetail(){if(detail.open)detail.close();choice=null}
+
+ let forestFrame=0;
+ function stopForest(){cancelAnimationFrame(forestFrame);forestFrame=0}
+ function forestPreview(n){
+  stopForest();
+  detail.innerHTML='<div class="stack atlas-detail"><div class="row spread"><span class="eyebrow">Admin · Visual walkthrough</span><button class="small ghost" data-cr="detailClose">×</button></div><h2 id="crDetailTitle">Dark Forest</h2><canvas width="960" height="480" style="width:100%;height:auto;border-radius:8px" aria-label="Dark Forest walkthrough"></canvas><small data-forest-status>Walking · 200% speed · No combat</small><div class="row"><button class="ghost" data-cr="forestPause">Pause</button><button class="ghost" data-cr="forestRestart">Restart</button><button class="primary" data-cr="detailClose">Close</button></div></div>';
+  if(!detail.open)detail.showModal();
+  const cv=detail.querySelector('canvas'),c=cv.getContext('2d'),status=detail.querySelector('[data-forest-status]'),hero={gear:{},skin:0,hair:0,outfit:0,body:0,facial:0,destiny:{}},names=['Root Colossus','Banyan Strider','Gnarled Guardian','Hollow Elder','Ancient Rootbeast','Crown of the Deep'];
+  let distance=0,time=0,last=0,paused=false;
+  detail.querySelector('[data-cr="forestPause"]').onclick=e=>{paused=!paused;e.currentTarget.textContent=paused?'Resume':'Pause'};
+  detail.querySelector('[data-cr="forestRestart"]').onclick=()=>{distance=0;time=0;paused=false;detail.querySelector('[data-cr="forestPause"]').textContent='Pause'};
+  const rng=i=>{let v=Math.sin(i*127.1+Number(n.seed||1)*.0001)*43758.5453;return v-Math.floor(v)};
+  function trunk(x,y,w,h,k){
+   c.fillStyle=['#192e26','#263a29','#394638'][k];c.beginPath();c.moveTo(x-w,y);c.bezierCurveTo(x-w*.35,y-30,x-w*.45,y-h*.6,x-w*.6,y-h);c.lineTo(x+w*.6,y-h);c.bezierCurveTo(x+w*.3,y-h*.5,x+w*.4,y-22,x+w*1.35,y);c.closePath();c.fill();
+   for(let j=0;j<5;j++)line(c,[[x-w*.4+j*w*.2,y-8],[x-w*.25+j*w*.15,y-h*.5],[x-w*.5+j*w*.18,y-h]],k===2?'#56604a':'#314638',1);
+  }
+  function giant(x,y,k){
+   const h=[137,175,124,158,150,185][k],w=[34,18,47,30,40,38][k],sway=Math.sin(time*1.4+k)*3;
+   c.save();c.translate(x,y);ellipse(c,0,2,w*1.7,7,'#101c16aa');
+   for(let j=0;j<3+k%2;j++){let a=(j-(2+k%2)/2)*w*.83,foot=a*1.8+Math.sin(time*1.5+j+k)*3;c.lineCap='round';c.beginPath();c.moveTo(a*.45,-h*.55);c.bezierCurveTo(a*1.1,-h*.35,a*.65,-22,foot,0);c.strokeStyle='#302b20';c.lineWidth=w*.65;c.stroke();c.strokeStyle='#777052';c.lineWidth=w*.45;c.stroke();c.strokeStyle='#a09671';c.lineWidth=1.5;c.stroke()}
+   let g=grad(c,-w,-h*.5,w,-h*.5,'#8e8060','#403c2d');ellipse(c,0,-h*.48,w,h*.36,g);ellipse(c,sway,-h*.73,w*.54,h*.28,g);
+   if(k===2||k===4)ellipse(c,w*.48,-h*.49,w*.52,h*.23,'#716448');
+   for(let j=0;j<2;j++){let sign=j?1:-1;c.beginPath();c.moveTo(sign*w*.35,-h*.7);c.bezierCurveTo(sign*w*1.6,-h*.64,sign*w*1.5,-h*.23,sign*w*2,-h*.16);c.strokeStyle='#514a34';c.lineWidth=w*.28;c.stroke()}
+   for(let j=0;j<14;j++){let a=(j/13-.5)*w*2.7,b=-h+Math.sin(j*2.2)*12;ellipse(c,a+sway,b,12+w*.25,10+(j%3)*3,['#243f24','#37582a','#506c35','#71834a'][j%4]);for(let m=0;m<3;m++)ellipse(c,a+sway+(m-1)*7,b-4+m*2,5,2.4,'#819453')}
+   for(let j=0;j<7;j++)line(c,[[(-.7+j*.23)*w,-h*.66],[(-.5+j*.17)*w,-h*.42],[(-.6+j*.2)*w,-h*.22]],'#39372988',1.2);
+   ellipse(c,sway-7,-h*.71,3.2,2.2,'#e7c56e');ellipse(c,sway+7,-h*.71,3.2,2.2,'#e7c56e');c.restore();
+  }
+  function grass(x,y,h,i){let bend=Math.sin(time*1.8+i)*3;for(let j=0;j<4;j++){let a=(j-1.5)*4;c.beginPath();c.moveTo(x+a,y);c.quadraticCurveTo(x+a+bend,y-h*.55,x+a*2+bend,y-h*(.55+rng(i+j)*.45));c.lineTo(x+a+3,y);c.fillStyle=['#314b2b','#496438','#607644','#233d29'][j];c.fill()}}
+  function frame(now){
+   if(!allowed()||!detail.open||!cv.isConnected){stopForest();return}
+   let dt=last?Math.min(.05,(now-last)/1000):0;last=now;
+   if(!paused){distance=Math.min(3000,distance+dt*116);time+=dt}
+   c.setTransform(2,0,0,2,0,0);rect(c,0,0,480,240,grad(c,0,0,0,240,'#101e17','#52634b'));
+   for(let layer=0;layer<3;layer++){let speed=[.19,.4,.7][layer],spacing=[39,69,105][layer],offset=distance*speed;for(let i=Math.floor(offset/spacing)-2;i<Math.floor(offset/spacing)+Math.ceil(480/spacing)+3;i++){let x=i*spacing-offset+rng(i+layer*90)*22;trunk(x,125+layer*13,8+layer*9+rng(i+77)*12,190,layer);for(let j=0;j<5;j++)ellipse(c,x+(j-2)*19,8+rng(i+j*8)*38,37,22,['#192e23','#233b29','#182e20'][layer])}}
+   for(let i=0;i<6;i++)ellipse(c,80+i*85,115+Math.sin(i+time*.3)*7,100,14,'#a4b99a0c');
+   rect(c,0,156,480,84,grad(c,0,156,0,240,'#35442b','#172a20'));rect(c,0,174,480,27,grad(c,0,174,0,201,'#75664a','#494633'));
+   for(let i=0;i<34;i++){let x=((i*43-distance)%1462+1462)%1462-25;if(x<510)ellipse(c,x,181+rng(i)*17,3+rng(i+7)*4,1,'#aaa07c55')}
+   let active=-1;
+   for(let k=0;k<names.length;k++){let x=380+k*430-distance*.87;if(x>-140&&x<620){giant(x,155+(k%2)*8,k);if(x>50&&x<420)active=k}}
+   for(let i=Math.floor(distance/19)-2;i<Math.floor(distance/19)+28;i++){let x=i*19-distance;grass(x,170,24+rng(i)*25,i)}
+   sprite(c,113,177,1.55,hero,time*16);
+   for(let i=Math.floor(distance/17)-2;i<Math.floor(distance/17)+31;i++){let x=i*17-distance;grass(x,228+rng(i+33)*13,30+rng(i+40)*34,i+300)}
+   for(let i=0;i<18;i++){let x=(rng(i+500)*480+time*(2+i%3))%480;ellipse(c,x,35+rng(i+650)*135,.7,.7,'#d9d4a47a')}
+   status.textContent=distance>=3000?'Walkthrough complete · Restart to explore again':(paused?'Paused':'Walking · 200% speed')+(active>=0?' · '+names[active]:' · No combat')+' · '+Math.floor(distance/30)+'%';
+   forestFrame=requestAnimationFrame(frame);
+  }
+  forestFrame=requestAnimationFrame(frame);
+ }
+ function closeDetail(){stopForest();if(detail.open)detail.close();choice=null}
  function paintMenu(){root().innerHTML='<div class="da-panel stack"><h3>Adventure worlds</h3><div class="atlas-places"><button type="button" class="atlas-place" data-cr="world"><span class="atlas-thumbnail">'+art(true)+'</span><span><b>The Crossroads</b><small>Many roads. One forgotten destination.</small></span><span>›</span></button></div></div><div class="da-panel stack"><h3>Minigames</h3><button type="button" class="ghost" data-cr="minigames">✦ Minigame testing</button></div><div class="da-panel stack"><h3>Skill testing</h3><button type="button" class="ghost" data-cr="adaptiveTest">'+adaptiveInstinctArt()+' Adaptive Instinct</button></div>'}
  function paint(){
   if(!allowed()||!session)return;
   if(view==='places'){d.innerHTML='<div class="atlas-heading"><button class="small ghost atlas-back" data-cr="close">‹ Testing</button><h2 id="crMapTitle">Places</h2><div class="atlas-day-close"><button class="small ghost atlas-close-map" data-cr="close" aria-label="Close">×</button></div></div><div class="atlas-places">'+atlasAreas.map((a,i)=>'<div class="atlas-place cr-reference"><span class="atlas-thumbnail">'+atlasMapArt(i,true,true)+'</span><span><b>'+esc(a.title)+'</b><small>'+esc(a.description)+'</small></span><span>›</span></div>').join('')+'<button class="atlas-place" data-cr="map"><span class="atlas-thumbnail">'+art(true)+'</span><span><b>The Crossroads</b><small>Many roads. One forgotten destination.</small></span><span>›</span></button></div>';return}
-  let h='<div class="atlas-heading"><button class="small ghost atlas-back" data-cr="places">‹ Places</button><h2 id="crMapTitle">The Crossroads</h2><div class="atlas-day-close"><button class="small ghost atlas-close-map" data-cr="close" aria-label="Close">×</button></div></div><div class="cr-tabs"><button class="'+(view==='map'?'primary':'ghost')+'" data-cr="map">Expedition</button>'+(session.unlocked?'<button class="'+(view==='trials'?'primary':'ghost')+'" data-cr="trials">Planewalking</button>':'')+'</div>';
+  let h='<div class="atlas-heading"><button class="small ghost atlas-back" data-cr="places">‹ Places</button><h2 id="crMapTitle">The Crossroads</h2><div class="atlas-day-close"><button class="small ghost atlas-close-map" data-cr="close" aria-label="Close">×</button></div></div><div class="cr-tabs"><button class="'+(view==='map'?'primary':'ghost')+'" data-cr="map">Expedition</button><button class="ghost" data-cr="forestPreview">Dark Forest preview</button>'+(session.unlocked?'<button class="'+(view==='trials'?'primary':'ghost')+'" data-cr="trials">Planewalking</button>':'')+'</div>';
   if(view==='trials')h+='<div class="cr-trials">'+levels.slice(1).map((l,i)=>'<button data-cr="tier" data-i="'+(i+1)+'" '+(i+1>session.unlocked?'disabled':'')+' class="'+(session.tier===i+1?'primary':'ghost')+'">'+esc(l[0])+(i+1>session.unlocked?' ▣':'')+'</button>').join('')+'</div>';
   if(view!=='trials'||session.tier)h+=mapMarkup()+'<div class="row cr-footer" style="justify-content:flex-end"><button class="small ghost" data-cr="new" title="Generate a different test map">⟳ Reroll map</button></div>';
   d.innerHTML=h;
@@ -9681,6 +9729,8 @@ function crossroadsLab(){
   if(a==='detailClose'){closeDetail();return}if(a==='close'){closeDetail();d.close();return}
   pending=true;let serial=daEpoch,id=owner,stamp=epoch;
   try{let access=await daRpc('access');if(!allowed()||id!==owner||!daCurrent(serial,id)||stamp!==epoch)return;if(access?.allowed!==true){clear();$('divineAdminDialog').close();return}
+   if(a==='forestPreview'){forestPreview({seed:session.seed});return}
+   if(a==='forestPause'||a==='forestRestart')return;
    if(a==='adaptiveTest'){detail.innerHTML=adaptivePreviewMarkup();if(!detail.open)detail.showModal();return}
    if(a==='minigames'){await woodLabOpen();return}
    if(a==='world'){view='places';paint();if(!d.open)d.showModal();return}
@@ -9690,14 +9740,14 @@ function crossroadsLab(){
    if(a==='trials'&&session.unlocked){if(!session.tier){if(session.path.length&&!session.complete&&!confirm('Leave this expedition?'))return;session=newMap(1,session)}view='trials';paint();return}
    if(a==='tier'&&view==='trials'&&i>=1&&i<=session.unlocked){if(session.tier===i&&!session.complete)return;if(session.path.length&&!session.complete&&!confirm('Leave this expedition?'))return;session=newMap(i,session);paint();return}
    if(a==='new'){closeDetail();session=newMap(view==='trials'?(session.tier||1):0,session);paint();paintMenu();return}
-   if(a==='node'&&session.rows[r]?.[i]){let n=session.rows[r][i],ok=reachable(r,i);if(!ok&&session.path[r]!==i)return;choice={r,i};if(ok){session.path.push(i);paint()}showDetail(n,false,ok);return}
+   if(a==='node'&&session.rows[r]?.[i]){let n=session.rows[r][i],ok=reachable(r,i);if(!ok&&session.path[r]!==i)return;choice={r,i};if(ok){session.path.push(i);paint()}if(n.b[3]==='trees'){forestPreview(n);return}showDetail(n,false,ok);return}
    if(a==='boss'){let ok=session.path.length===5&&!session.complete;if(!ok&&!session.complete)return;if(ok){session.complete=true;session.bricks+=levels[session.tier][1];session.unlocked=Math.max(session.unlocked,Math.min(3,session.tier+1));paint()}showDetail(null,true,ok)}
   }catch{if(allowed())$('daStatus').textContent='Admin verification unavailable.'}finally{if(stamp===epoch)pending=false}
  }
  function clear(){epoch++;owner=null;session=null;pending=false;view='places';closeDetail();if(d.open)d.close();d.replaceChildren();detail.replaceChildren()}
  async function open(serial,id){let a=await daRpc('access');if(!daCurrent(serial,id)||daTab!=='testing')return;if(a?.allowed!==true)throw Object.assign(Error('Access denied'),{code:'42501'});if(owner!==id||!session){owner=id;session=newMap(0);view='places'}paintMenu();$('daStatus').textContent='Server-verified operator access'}
  for(let el of [root(),d,detail])el.addEventListener('click',click);
- d.addEventListener('close',()=>{if(!d.open)closeDetail()});detail.addEventListener('close',()=>{if(!detail.open)choice=null});
+ d.addEventListener('close',()=>{if(!d.open)closeDetail()});detail.addEventListener('close',()=>{if(!detail.open){stopForest();choice=null}});
  return {open,clear};
 }
 const crossroadsPreview=crossroadsLab();
