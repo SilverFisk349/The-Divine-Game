@@ -9556,7 +9556,7 @@ function crossroadsLab(){
   a+='<rect width="480" height="228" fill="url(#'+id+'v)"/></svg>';return a;
  }
  function showDetail(n,boss,wasAvailable){
-  const b=boss?['The Brickwarden','Fire','The ancient Brickwarden rests at the end of the road, patiently watching the approaching traveler.','rock','#d9a171',['Fire','AC','STR']]:n.b;
+  const b=boss?['The Brickwarden','Fire','The ancient Brickwarden rests at the end of the road, patiently watching the approaching traveler.','rock','#d9a171',['AC','STR']]:n.b;
   detail.innerHTML='<div class="stack atlas-detail"><div class="row spread"><span class="eyebrow">'+(boss?'Guardian':'Expedition')+'</span><button class="small ghost" data-cr="detailClose" aria-label="Close">×</button></div><div class="atlas-preview cr-detail-art">'+sceneArt(n,boss)+'</div><h2 id="crDetailTitle">'+esc(b[0])+'</h2><p>'+esc(b[2])+'</p><div class="cr-hints">'+b[5].filter(k=>k!=='Arcane').map(k=>'<span title="'+esc(hints[k])+'" aria-label="'+esc(hints[k])+'">'+clueIcon(k)+'</span>').join('')+'</div><small class="'+(wasAvailable?'atlas-cleared':'')+'">'+(wasAvailable?(boss?'✓ Guardian defeated · +'+levels[session.tier][1]+' test Bricks':'✓ Adventure completed'):boss?(session.complete?'✓ Guardian defeated':'The road is not yet complete.'):choice&&session.path[choice.r]===choice.i?'✓ Adventure completed':choice&&!possible(choice.r,choice.i)?'Path closed':'Not yet reachable')+'</small><button class="primary" data-cr="detailClose">Continue</button></div>';
   if(!detail.open)detail.showModal();
  }
