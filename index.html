@@ -9589,21 +9589,22 @@ function crossroadsLab(){
    for(let j=0;j<7;j++)line(c,[[(-.7+j*.23)*w,-h*.66],[(-.5+j*.17)*w,-h*.42],[(-.6+j*.2)*w,-h*.22]],'#39372988',1.2);
    ellipse(c,sway-7,-h*.71,3.2,2.2,'#e7c56e');ellipse(c,sway+7,-h*.71,3.2,2.2,'#e7c56e');c.restore();
   }
-  function grass(x,y,h,i){let bend=Math.sin(time*1.8+i)*3;for(let j=0;j<4;j++){let a=(j-1.5)*4;c.beginPath();c.moveTo(x+a,y);c.quadraticCurveTo(x+a+bend,y-h*.55,x+a*2+bend,y-h*(.55+rng(i+j)*.45));c.lineTo(x+a+3,y);c.fillStyle=['#314b2b','#496438','#607644','#233d29'][j];c.fill()}}
+  function grass(x,y,h,i){let proximity=Math.max(0,1-Math.abs(x-113)/39),bend=Math.sin(time*1.8+i)*3+(x>=113?1:-1)*proximity*23;for(let j=0;j<4;j++){let a=(j-1.5)*4;c.beginPath();c.moveTo(x+a,y);c.quadraticCurveTo(x+a+bend,y-h*.55,x+a*2+bend,y-h*(.55+rng(i+j)*.45));c.lineTo(x+a+3,y);c.fillStyle=['#314b2b','#496438','#607644','#233d29'][j];c.fill()}}
   function frame(now){
    if(!allowed()||!detail.open||!cv.isConnected){stopForest();return}
    let dt=last?Math.min(.05,(now-last)/1000):0;last=now;
-   if(!paused){distance=Math.min(3000,distance+dt*116);time+=dt}
+   if(!paused){distance=Math.min(3000,distance+dt*116);if(distance<3000)time+=dt}
    c.setTransform(2,0,0,2,0,0);rect(c,0,0,480,240,grad(c,0,0,0,240,'#101e17','#52634b'));
    for(let layer=0;layer<3;layer++){let speed=[.19,.4,.7][layer],spacing=[39,69,105][layer],offset=distance*speed;for(let i=Math.floor(offset/spacing)-2;i<Math.floor(offset/spacing)+Math.ceil(480/spacing)+3;i++){let x=i*spacing-offset+rng(i+layer*90)*22;trunk(x,125+layer*13,8+layer*9+rng(i+77)*12,190,layer);for(let j=0;j<5;j++)ellipse(c,x+(j-2)*19,8+rng(i+j*8)*38,37,22,['#192e23','#233b29','#182e20'][layer])}}
    for(let i=0;i<6;i++)ellipse(c,80+i*85,115+Math.sin(i+time*.3)*7,100,14,'#a4b99a0c');
-   rect(c,0,156,480,84,grad(c,0,156,0,240,'#35442b','#172a20'));rect(c,0,174,480,27,grad(c,0,174,0,201,'#75664a','#494633'));
-   for(let i=0;i<34;i++){let x=((i*43-distance)%1462+1462)%1462-25;if(x<510)ellipse(c,x,181+rng(i)*17,3+rng(i+7)*4,1,'#aaa07c55')}
-   let active=-1;
-   for(let k=0;k<names.length;k++){let x=380+k*430-distance*.87;if(x>-140&&x<620){giant(x,155+(k%2)*8,k);if(x>50&&x<420)active=k}}
-   for(let i=Math.floor(distance/19)-2;i<Math.floor(distance/19)+28;i++){let x=i*19-distance;grass(x,170,24+rng(i)*25,i)}
+   rect(c,0,156,480,84,grad(c,0,156,0,240,'#35442b','#172a20'));for(let i=0;i<42;i++){let x=i*13-(distance%13);grass(x,183+rng(i+800)*23,27+rng(i+900)*38,i+800)}
+   for(let i=0;i<34;i++){let x=((i*43-distance)%1462+1462)%1462-25;if(x<510)ellipse(c,x,181+rng(i)*17,3+rng(i+7)*4,1,'#394d2d55')}
+   let active=-1,blocking=[];
+   for(let k=0;k<names.length;k++){let x=380+k*430-distance*.87;if(x>-140&&x<620){c.save();c.translate(x,139);c.scale(1.95,1.95);giant(0,0,k);c.restore();let foot=x-65;blocking.push({x:foot,y:181,k,body:x});if(foot>65&&foot<390)active=k}}
+   for(let i=Math.floor(distance/19)-2;i<Math.floor(distance/19)+28;i++){let x=i*19-distance;grass(x,175,38+rng(i)*35,i)}
    sprite(c,113,177,1.55,hero,time*16);
-   for(let i=Math.floor(distance/17)-2;i<Math.floor(distance/17)+31;i++){let x=i*17-distance;grass(x,228+rng(i+33)*13,30+rng(i+40)*34,i+300)}
+   for(const b of blocking){let lift=Math.max(0,1-Math.abs(b.x-113)/65)*32,foot=b.x,y=b.y-lift;c.save();c.lineCap='round';c.beginPath();c.moveTo(b.body+38,18);c.bezierCurveTo(b.body-10,74,foot+38,112,foot,y-10);c.strokeStyle='#28271e';c.lineWidth=44;c.stroke();c.strokeStyle=grad(c,foot-24,0,foot+28,0,'#908064','#4a4432');c.lineWidth=36;c.stroke();for(let j=0;j<4;j++){let toe=foot-32+j*17;c.beginPath();c.moveTo(foot,y-18);c.quadraticCurveTo(toe,y-6,toe-12,y+7);c.strokeStyle='#65583f';c.lineWidth=12;c.stroke();c.strokeStyle='#a18d65';c.lineWidth=1.5;c.stroke()}for(let j=0;j<4;j++)line(c,[[foot-10+j*6,y-19],[foot+5+j*5,y-50],[b.body+j*4,50]],'#403c2d88',1.8);c.restore()}
+   for(let i=Math.floor(distance/17)-2;i<Math.floor(distance/17)+31;i++){let x=i*17-distance;grass(x,210+rng(i+33)*30,40+rng(i+40)*46,i+300)}
    for(let i=0;i<18;i++){let x=(rng(i+500)*480+time*(2+i%3))%480;ellipse(c,x,35+rng(i+650)*135,.7,.7,'#d9d4a47a')}
    status.textContent=distance>=3000?'Walkthrough complete · Restart to explore again':(paused?'Paused':'Walking · 200% speed')+(active>=0?' · '+names[active]:' · No combat')+' · '+Math.floor(distance/30)+'%';
    forestFrame=requestAnimationFrame(frame);
