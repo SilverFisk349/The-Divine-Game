@@ -5632,37 +5632,94 @@ function showGameOver(dead){playerDeathVisual=null;screen='gameover';if(accountM
 function enemyLesserDebuff(e,id){e.lesserDebuffs||={};if(e.lesserDebuffs[id])return false;e.lesserDebuffs[id]=true;let stats=e.stats||={};const change=(k,n)=>{stats[k]=(stats[k]??10)+n};if(id==='uglyHat'){for(let k of Object.keys(statNames))change(k,-3);e.attackPower=Math.max(1,(e.attackPower??e.atk)*.94);e.magicDamage=Math.max(0,(e.magicDamage||0)*.895);e.armorClass=Math.max(5,(e.armorClass??10)-1);e.physicalResist=Math.max(-75,(e.physicalResist||0)-1);e.arcaneResist=Math.max(-75,(e.arcaneResist||0)-1);e.attackInterval=Math.min(3,(e.attackInterval??1.5)+.075);e.criticalChance=Math.max(1,(e.criticalChance??3)-2);e.max=Math.max(1,Math.round(e.max*.964));e.hp=Math.min(e.hp,e.max);e.maxMana=Math.max(0,Math.round((e.maxMana||0)*.94));e.mana=Math.min(e.mana||0,e.maxMana)}else if(id==='sand'){change('DEX',-3);e.armorClass=Math.max(5,(e.armorClass??10)-1);e.criticalChance=Math.max(1,(e.criticalChance??3)-1)}else if(id==='gum'){e.attackInterval=(e.attackInterval??1.5)+.35}else if(id==='bell'){e.attackPower=Math.max(1,(e.attackPower??e.atk)-2);e.magicDamage=Math.max(0,(e.magicDamage||0)-2)}e.dexterity=stats.DEX??e.dexterity;return true}
 function eligibleLesserItems(p,r){let cfg=lesserSettingsFor(p),choices=[];if(!r||r.enemy&&r.enemy.hp<=0)return choices;let fighting=!!r.enemy;let canUse=(i)=>{let c=i.consumable;if(!c)return false;if(!fighting&&!['healing','mana','dual'].includes(c.category))return false;if(c.cuisine&&r.cuisine?.courses?.length)return false;if(c.cooked&&c.category==='effect')return cfg.effect!==false&&!(r.effects||[]).some(e=>e.id==='cookedMeal');if(c.category==='dual')return (cfg.healing&&totalItemHP(c)>0&&p.hp/maxHP()<.4)||(cfg.mana&&c.mp>0&&p.mp/maxMP()<.4);if(cfg[lesserCategory(c.category)]===false)return false;if(c.category==='healing')return totalItemHP(c)>0&&p.hp/maxHP()<.4;if(c.category==='mana')return p.mp/maxMP()<.4;if(c.category==='attack')return c.amount>0;if(c.category==='effect')return c.target==='enemy'?!r.enemy.lesserDebuffs?.[c.effectId]:c.duration>0&&c.mods&&Object.keys(c.mods).length&&!(r.effects||[]).some(e=>e.id===(c.effectId||i.name));return false};for(let n=0;n<(p.potions||0);n++)if(cfg.healing!==false&&p.hp/maxHP()<.4)choices.push({legacy:true,item:{name:'Lesser Healing Potion',consumable:{tier:'lesser',category:'healing',amount:35}}});for(let [source,items] of [['backpack',p.bag],['lootbag',r.loot||[]]])items.forEach((i,n)=>{if(canUse(i))for(let k=0;k<(i.count||1);k++)choices.push({source,index:n,item:i})});return choices}
 
+
+function adaptiveClamp(n,a,b){return Math.max(a,Math.min(b,n))}
+function adaptiveArmorDamage(raw,ac){let protection=Math.floor((ac-10)/2),hit=Math.max(1,raw);return protection<=0?hit-protection:hit*(1-Math.min(.65,protection/(hit+protection)))}
+function adaptiveEnemyDamage(e,power,type,pierce=0){let k=String(type).toLowerCase(),physical=k==='physical',res=physical?e.physicalResist:k==='arcane'?e.arcaneResist:Object.entries(e.resistances||{}).find(([key])=>key.toLowerCase()===k)?.[1];return k==='true'?Math.max(0,power):Math.max(1,(power-(physical?Math.floor(((e.armorClass??10)-10)/2*(1-pierce)):0))*(1-adaptiveClamp(Number(res)||0,-75,75)/100))}
+function adaptiveForecast(r,ctx,enemies){
+ const maxTime=24,types=['Fire','Cold','Poison','Lightning','Holy','Dark','Arcane'],hits=[],hp=enemies.map(e=>e.hp);
+ let elapsed=0,killTimes=hp.map(()=>maxTime);
+ if(ctx.actions?.length){
+  let ready=ctx.actions.map(a=>Math.max(0,a.ready||0)),cursor=0,mana=ctx.manaBudget??Infinity;
+  for(let t=0;t<=maxTime+.001&&hp.some(h=>h>0);t+=.2){
+   let first=hp.findIndex(h=>h>0),selected=-1;
+   if(t+1e-8>=elapsed)for(let j=0;j<ready.length;j++){let i=(cursor+j)%ready.length;if(ready[i]<=t+.001&&ctx.actions[i].cost<=mana){selected=i;break}}
+   if(selected<0)continue;
+   let a=ctx.actions[selected];mana-=a.cost;ready[selected]=t+a.cd;cursor=(selected+1)%ready.length;elapsed=t+.6;
+   let targets=hp.map((h,i)=>h>0?i:-1).filter(i=>i>=0).slice(0,a.limit||1);
+   targets.forEach((i,j)=>{hp[i]-=Math.max(0,a.damage(enemies[i]))*(j?a.splash||1:1);if(hp[i]<=0)killTimes[i]=t+.2});
+  }
+ }else if(ctx.dps>0){let sum=0;enemies.forEach((e,i)=>{sum+=e.hp;killTimes[i]=Math.min(maxTime,sum/ctx.dps)})}
+ let duration=Math.max(.2,...killTimes);
+ enemies.forEach((e,index)=>{
+  if(ctx.canAttack&&!ctx.canAttack(e,index))return;
+  let interval=Math.max(.4,Number(e.attackInterval)||1.5),first=Math.max(.15,Number(index===0?r.cd?.enemy:e.rearCooldown)||0,Number(e.stunRemaining)||0),spell=types.find(k=>k.toLowerCase()===String(e.spell||'').toLowerCase()),mana=e.mana==null?Infinity:e.mana,count=Number(e.attackCount)||0;
+  for(let t=first;t<killTimes[index]-.05;t+=interval){
+   count++;let cast=spell&&mana>=4&&(ctx.isHorror?.(e)?count%2===0:index>0||count%3===0);if(cast)mana-=4;
+   let type=cast?spell:ctx.isFire?.(e)?'Fire':'Physical',raw=Math.max(0,Number(cast?(e.magicDamage||e.atk):(e.attackPower??e.atk))||0)*(Number(e.damageFactor)||1);
+   if(raw>0)hits.push({t,type,raw,index});
+  }
+ });
+ return {duration,hits,killTimes};
+}
 function adaptiveRank(p,r,ctx){
- const enemies=(ctx.enemies||[]).filter(e=>e.hp>0);if(!enemies.length||!enemies[0].hp)return [];
- const effects=r.effects||[],active=(id)=>effects.some(e=>e.id===id&&e.remaining>0),types=['Fire','Cold','Poison','Lightning','Holy','Dark','Arcane','Physical'];
- const incoming={};let physical=0,total=0,enemyHP=0;
- for(const [index,e] of enemies.entries()){enemyHP+=e.hp;if(ctx.canAttack&&!ctx.canAttack(e,index))continue;let raw=Math.max(0,Number(e.attackPower??e.atk)||0),spell=types.find(k=>k.toLowerCase()===String(e.spell||'').toLowerCase()),fraction=spell&&(e.mana==null||e.mana>=4)?(index>0?1:ctx.isHorror?.(e)?.5:1/3):0,rate=Math.max(.4,Number(e.attackInterval)||1.5),factor=(Number(e.damageFactor)||1)/rate,normal=raw*(1-fraction)*factor,magic=Math.max(0,Number(e.magicDamage||e.atk)||0)*fraction*factor;if(ctx.isFire(e))incoming.Fire=(incoming.Fire||0)+normal;else physical+=normal;if(spell)incoming[spell]=(incoming[spell]||0)+magic;total+=normal+magic;}
- const expected=Math.min(24,Math.max(1,enemyHP/Math.max(1,ctx.dps))),danger=total/Math.max(1,ctx.maxHP),choices=[];
+ const enemies=(ctx.enemies||[]).filter(e=>e.hp>0);if(!enemies.length)return [];
+ const effects=(r.effects||[]).filter(e=>e.remaining>0),active=id=>effects.some(e=>e.id===id),types=['Fire','Cold','Poison','Lightning','Holy','Dark','Arcane','Physical'];
+ const forecast=adaptiveForecast(r,ctx,enemies),maxHP=Math.max(1,ctx.maxHP||100),ac=ctx.armor??10,damage=h=>h.type==='Physical'?adaptiveArmorDamage(h.raw,ac):h.raw*(1-adaptiveClamp(ctx.defense(h.type),-50,75)/100),incoming=forecast.hits.reduce((n,h)=>n+damage(h),0),danger=incoming/maxHP;
+ // A short, safe fight should not spend supplies merely because an enemy has an element.
+ if(forecast.duration<=2&&danger<.12||forecast.duration<=5&&danger<.035)return [];
+ const choices=[];
  for(const [source,items] of [['backpack',p.bag||[]],['lootbag',r.loot||[]]])items.forEach((item,index)=>{
   const c=item.consumable;if(!c||Number(item.count??1)<=0||c.cuisine||!['effect','attack','healing','mana','dual'].includes(c.category)||active(c.effectId||item.name)||c.cooked&&active('cookedMeal')&&c.category==='effect')return;
-  let m={};if(c.duration>0&&!c.cooked)Object.assign(m,c.mods||{});if(c.cooked&&c.mealDuration>0)Object.assign(m,c.mealMods||{});let duration=Math.max(Number(c.duration)||0,Number(c.mealDuration)||0),score=0,reasons=[];
-  if(c.category==='effect'&&c.target==='enemy'&&['uglyHat','sand','gum','bell'].includes(c.effectId)&&!enemies[0].lesserDebuffs?.[c.effectId]){score+=Math.min(16,total*.45)*Math.min(1,expected/6);reasons.push('Enemy debuff');}
-  else if(c.category==='attack'&&c.amount>0){let e=enemies[0],k=types.find(t=>t.toLowerCase()===String(c.damageType).toLowerCase()),res=k==='Physical'?e.physicalResist:k==='Arcane'?e.arcaneResist:e.resistances?.[k];score+=Math.min(e.hp,c.amount*(1-(Number(res)||0)/100))*.4;reasons.push('Effective damage');}
-  for(const [k,v0] of Object.entries(m)){let v=Number(v0)||0;if(!v||duration<=0)continue;let existing=c.cooked?effects.filter(e=>e.id==='cookedMeal'||String(e.id).startsWith('cuisineCourse:')).reduce((n,e)=>Math.max(n,Number(e.mods?.[k])||0),0):0,gain=v>0?Math.max(0,v-existing):v,weight=0;
-   if(types.includes(k)){let threat=k==='Physical'?0:incoming[k]||0,base=ctx.defense(k);gain=gain>0?Math.min(gain,Math.max(0,75-base)):gain;weight=threat/Math.max(1,total)*1.25;}
-   else if(k==='AC')weight=physical/Math.max(1,total)*1.5;
-   else if(k==='DEX')weight=.65+(ctx.physical||0)*.35;else if(k==='AGI')weight=.15;
-   else if(k==='STR'||k==='ATK'||k==='Physical damage')weight=ctx.physical*.9;
-   else if(k==='INT'||k.endsWith(' damage'))weight=k==='INT'?ctx.magic*.8:(k==='Arcane damage'?ctx.magic:.4);
-   else if(k==='CON'||k==='WIS')weight=.45;
-   else if(k==='LCK')weight=.18;
-   score+=gain*weight*Math.min(1,expected/Math.min(12,duration));if(gain*weight>0)reasons.push(k);
+  const m=c.cooked?c.mealMods||{}:c.mods||{},duration=Number(c.cooked?c.mealDuration:c.duration)||0,window=Math.min(forecast.duration,duration),hits=forecast.hits.filter(h=>h.t<window),reasons=[];let saved=0,offense=0;
+  if(c.category==='effect'&&c.target==='enemy'&&['uglyHat','sand','gum','bell'].includes(c.effectId)&&!enemies[0].lesserDebuffs?.[c.effectId]){
+   const front=forecast.hits.filter(h=>h.index===0),n=front.length,frontDamage=front.reduce((sum,h)=>sum+damage(h),0);
+   saved+=c.effectId==='bell'?Math.min(frontDamage,2*n):c.effectId==='gum'?frontDamage*.18:c.effectId==='uglyHat'?frontDamage*.09:frontDamage*.015;
+   if(c.effectId==='sand'||c.effectId==='uglyHat')offense+=Math.min(enemies[0].hp,forecast.killTimes[0]*(ctx.physical||0)*.7);
+   reasons.push('Enemy debuff');
+  }else if(c.category==='attack'&&c.amount>0){
+   const actual=Math.min(enemies[0].hp,adaptiveEnemyDamage(enemies[0],c.amount,c.damageType));offense+=actual;reasons.push('Effective damage');
   }
-  if(item.cursed?.duration&&item.cursed.amount<0)score-=Math.abs(item.cursed.amount)*.65;
-  score*=Math.min(1,expected/3)*Math.min(1,.35+danger*12);
-  score-=({common:0,uncommon:.35,rare:1,epic:2,legendary:3}[item.rarity]||0);
-  if(score>=1.8)choices.push({source,index,item,score,reasons});
+  for(const [k,v0] of Object.entries(m)){
+   let v=Number(v0)||0;if(!v||window<=0)continue;
+   // Food bonuses do not stack. Evaluate only the improvement over the active meal.
+   let prior=c.cooked?effects.filter(e=>e.id==='cookedMeal'||String(e.id).startsWith('cuisineCourse:')).reduce((n,e)=>Math.max(n,Number(e.mods?.[k])||0),0):0,gain=v>0?Math.max(0,v-prior):v;
+   if(types.includes(k)&&k!=='Physical'){
+    let base=ctx.defense(k),delta=adaptiveClamp(base+gain,-50,75)-adaptiveClamp(base,-50,75);
+    let benefit=hits.filter(h=>h.type===k).reduce((n,h)=>n+h.raw*delta/100,0);saved+=benefit;if(benefit>0)reasons.push(k);
+   }else if(k==='AC'||k==='DEX'||k==='WIS'){
+    let benefit=0;if(k==='AC'||k==='DEX'){let delta=k==='AC'?gain:gain/2;benefit+=hits.filter(h=>h.type==='Physical').reduce((n,h)=>n+adaptiveArmorDamage(h.raw,ac)-adaptiveArmorDamage(h.raw,ac+delta),0);}
+    if(k==='WIS')benefit+=hits.filter(h=>h.type!=='Physical').reduce((n,h)=>n+h.raw*(adaptiveClamp(ctx.defense(h.type)+gain*.5,-50,75)-adaptiveClamp(ctx.defense(h.type),-50,75))/100,0);
+    saved+=benefit;if(benefit>0)reasons.push(k);
+   }
+   let scale=k==='STR'?.45*(ctx.physical||0):k==='ATK'||k==='Physical damage'?.75*(ctx.physical||0):k==='INT'?.45*(ctx.magic||0):k==='Arcane damage'?.8*(ctx.magic||0):k.endsWith(' damage')?(ctx.elements?.[k.slice(0,-7).toLowerCase()]||0)*.8:k==='DEX'?.2*(ctx.physical||0):0;
+   let extra=gain*scale*window/Math.max(1,ctx.averageCooldown||2);offense+=extra;if(extra>0)reasons.push(k);
+  }
+  if(item.cursed?.duration&&item.cursed.amount<0){let penalty=Math.abs(item.cursed.amount);offense-=penalty*Math.min(forecast.duration,item.cursed.duration)*.25;saved-=penalty*.25;}
+  // Value damage avoided more when the fight is dangerous; never use current HP/MP as a trigger.
+  let score=Math.max(0,saved)*(1.2+Math.min(3,danger*4))+Math.max(0,offense)*Math.min(1,.25+danger*2+forecast.duration/24)-Math.max(0,-saved)-Math.max(0,-offense);
+  let cost=({common:0,uncommon:1,rare:3,epic:6,legendary:10}[item.rarity]||0)+Math.min(4,Math.max(0,Number(item.value)||0)/25);
+  let threshold=Math.max(2,maxHP*.018)+cost;if(forecast.duration<=5)threshold*=1.8;if(danger>=.35)threshold*=.7;
+  if(score>=threshold&&reasons.length)choices.push({source,index,item,score:score-threshold,reasons});
  });
  return choices.sort((a,b)=>b.score-a.score||a.index-b.index);
 }
 function adaptiveLiveChoices(p,r){
- if(!r?.enemy||r.enemy.hp<=0)return [];let slots=(p.skillSlots||[]).filter(x=>x.active&&x.id!=='adaptiveInstinct'&&x.id!=='lesser'&&!skillEquipmentWarning(p,x.id)),physical=slots.filter(x=>x.id==='normal'||skillDefs[x.id]?.element==='physical').length,magic=slots.filter(x=>skillDefs[x.id]?.category==='Magic'&&!destinySupport(skillDefs[x.id]?.element)).length;
- return adaptiveRank(p,r,{enemies:combatEnemies(r),isFire:isEmberGuardian,isHorror:isMineHorror,canAttack:(e,index)=>(index===0||enemyIsRanged(e))&&enemyInView(r,e,index)&&!(isGlassStag(e)&&!e.aggravated),maxHP:maxHP(),dps:Math.max(1,physical?attack()/1.2:0,magic?arcaneAttack()/2.8:0),physical:physical/Math.max(1,physical+magic),magic:magic/Math.max(1,physical+magic),defense:k=>k==='Arcane'?arcaneResistance():k==='Physical'?mods(k):elementalDefense(k)});
+ if(!r?.enemy||r.enemy.hp<=0)return [];
+ let actions=[],elements={},physical=0,magic=0;
+ for(const slot of p.skillSlots||[]){
+  let id=slot.id,d=skillDefs[id];if(!slot.active||!d||id==='adaptiveInstinct'||id==='lesser'||skillEquipmentWarning(p,id)||passiveSkillDef(id)||id!=='normal'&&id!=='arcane'&&(!destinyActive[id]||destinySupport(d.element)||id===ratSwarmId))continue;
+  let type=id==='normal'?'physical':id==='arcane'?'arcane':d.element,cd=effectiveSkillCooldown(id)||2,cost=skillManaCost(id,p),rule=areaSkillRules[id],power=id==='normal'?attack():id==='arcane'?arcaneAttack():null;
+  if(type==='physical')physical++;else magic++;elements[String(type).toLowerCase()]=(elements[String(type).toLowerCase()]||0)+1;
+  actions.push({cd,cost,ready:r.cd?.[d.cd]||0,limit:rule?.limit||1,splash:rule?.splash||1,damage:e=>{
+   let el=type==='prismatic'?prismaticElement(e):type,n=power??destinySkillPower(id,el);if(!Number.isFinite(n))return 0;
+   let result=adaptiveEnemyDamage(e,n,el,d.special?.armorPierce||0);
+   if(id==='normal')for(const [k,v] of skillDamageBonuses())result+=adaptiveEnemyDamage(e,v*destinyDamageMultiplier(),k);
+   return result*(1+skillCriticalChance(id)*(criticalSkillMultiplier(id,true)-1));
+  }});
+ }
+ let count=Math.max(1,actions.length);for(let k in elements)elements[k]/=count;
+ return adaptiveRank(p,r,{enemies:combatEnemies(r),isFire:isEmberGuardian,isHorror:isMineHorror,canAttack:(e,index)=>(index===0||enemyIsRanged(e))&&enemyInView(r,e,index)&&!(isGlassStag(e)&&!e.aggravated),maxHP:maxHP(),armor:armor(),actions,manaBudget:maxMP(),averageCooldown:actions.reduce((n,a)=>n+a.cd,0)/count,physical:physical/count,magic:magic/count,elements,defense:k=>k==='Arcane'?arcaneResistance():k==='Physical'?0:elementalDefense(k)});
 }
 function adaptivePreviewMarkup(){
  const id='adaptiveInstinct',d=skillDefs[id],o={kind:'skill',skillId:id,name:d.name,tone:'violet'};
