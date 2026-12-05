@@ -11243,7 +11243,7 @@ function townDestroyHousing(p,h,t=0){
  return true;
 }
 function townPreviewMoveMarkup(){
- return '<div class="row" style="align-items:stretch;flex-wrap:wrap">'+btn('<b>Move Building</b><small style="display:block;margin-top:3px">'+townRelocationCostText()+'</small><small style="display:block">Free in admin testing</small>','moveBuilding','small')+btn('<b>Destroy Building</b>','destroyBuilding','small ghost dangertext')+'</div>';
+ return '<div class="row" style="align-items:stretch;flex-wrap:wrap">'+btn('<b>Move Building</b><small style="display:block;margin-top:3px">'+townRelocationCostText()+'</small><small style="display:block">Free in admin testing</small>','moveBuilding','small')+btn('<b>Destroy Building</b>','destroyBuilding','small')+'</div>';
 }
 function townPreviewMoveOptions(p,target,choice,error){
  const action=(label,key,cls,disabled=false)=>btn(label,key,cls,disabled).replace('data-act=','data-mip-act=');
