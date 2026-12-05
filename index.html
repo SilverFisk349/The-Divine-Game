@@ -5586,6 +5586,14 @@ function crossroadsApplyWorldCombat(p,f,tier){
  if(world.element){const base=f.trait.elements[resist.indexOf(world.element)];p.resistances[world.element]=crossroadsRankResistance(base,world.targets[index],tier);}
  if(world.arcaneTargets)p.arcaneResist=crossroadsRankResistance(p.arcaneResist,world.arcaneTargets[index],tier);
  if(world.weak)p.resistances[world.weak]=Math.max(-60,Math.min(p.resistances[world.weak],-20)-tier*5);
+ // Crossroads-only magic pressure: keep elemental counters and native absorption intact.
+ const elementalWard=[5,7,9,11][tier],arcaneWard=[8,10,12,14][tier];
+ for(const key of resist){
+  const value=p.resistances[key];
+  if(key===world.weak||key===world.element||value<0||value>=100)continue;
+  p.resistances[key]=Math.max(value,Math.min(95,value+elementalWard));
+ }
+ if(p.arcaneResist<100)p.arcaneResist=Math.max(p.arcaneResist,Math.min(95,p.arcaneResist+arcaneWard));
  if(world.armor){const tank=f.trait.attrs[2]>=19;p.armorClass+=Math.round(world.armor*(tank?1:.35)*(1+tier*.45));p.physicalResist=Math.min(48,p.physicalResist+Math.round(world.armor*(tank?2:1)*(1+tier*.40)));}
  return p;
 }
