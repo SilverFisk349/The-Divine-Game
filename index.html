@@ -9718,7 +9718,7 @@ function crossroadsLab(){
   const path=(d,f,extra='')=>'<path d="'+d+'" fill="'+f+'" '+extra+'/>';
   const ell=(x,y,rx,ry,f,o=1)=>'<ellipse cx="'+N(x)+'" cy="'+N(y)+'" rx="'+N(rx)+'" ry="'+N(ry)+'" fill="'+f+'" opacity="'+o+'"/>';
   const stroke=(d,c,w,o=1)=>path(d,'none','stroke="'+c+'" stroke-width="'+w+'" opacity="'+o+'" stroke-linecap="round" stroke-linejoin="round"');
-  let art='<svg class="atlas-art" viewBox="0 0 480 228" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Ancient dense forest, with no visible path or sky"><defs><linearGradient id="'+id+'bg" x2="0" y2="1"><stop stop-color="#132b25"/><stop offset=".65" stop-color="#526d4d"/><stop offset="1" stop-color="#203b29"/></linearGradient><radialGradient id="'+id+'light"><stop stop-color="#b9c68a" stop-opacity=".45"/><stop offset="1" stop-color="#809668" stop-opacity="0"/></radialGradient><linearGradient id="'+id+'bark"><stop stop-color="#263c2d"/><stop offset=".42" stop-color="#5a6545"/><stop offset="1" stop-color="#172e24"/></linearGradient><radialGradient id="'+id+'v"><stop offset=".42" stop-color="#10241c" stop-opacity="0"/><stop offset="1" stop-color="#081912" stop-opacity=".64"/></radialGradient></defs>';
+  let art='<svg class="atlas-art" viewBox="0 0 480 228" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Ancient dense forest, with no visible path or sky"><defs><linearGradient id="'+id+'bg" x2="0" y2="1"><stop stop-color="#132b25"/><stop offset=".65" stop-color="#526d4d"/><stop offset="1" stop-color="#203b29"/></linearGradient><radialGradient id="'+id+'light"><stop stop-color="#b9c68a" stop-opacity=".45"/><stop offset="1" stop-color="#809668" stop-opacity="0"/></radialGradient><linearGradient id="'+id+'bark"><stop stop-color="#263c2d"/><stop offset=".42" stop-color="#5a6545"/><stop offset="1" stop-color="#172e24"/></linearGradient><linearGradient id="'+id+'root"><stop stop-color="#b2a57a"/><stop offset=".45" stop-color="#81734e"/><stop offset="1" stop-color="#3d422e"/></linearGradient><radialGradient id="'+id+'v"><stop offset=".42" stop-color="#10241c" stop-opacity="0"/><stop offset="1" stop-color="#081912" stop-opacity=".64"/></radialGradient></defs>';
   art+='<rect width="480" height="228" fill="url(#'+id+'bg)"/>'+ell(248,105,155,102,'url(#'+id+'light)');
   const foliage=['#203d2a','#2e4e32','#3b613b','#537447','#688754'];
   function leaves(x,y,len,angle,color){return '<g transform="translate('+N(x)+' '+N(y)+') rotate('+N(angle)+')">'+path('M0 0Q'+N(-len*.48)+' '+N(-len*.5)+' 0 '+N(-len)+'Q'+N(len*.48)+' '+N(-len*.5)+' 0 0Z',color)+stroke('M0 0V'+N(-len*.83),'#9aac72',.4,.33)+'</g>'}
@@ -9734,6 +9734,22 @@ function crossroadsLab(){
    for(let k=0;k<110;k++){let x=rnd()*480,y=bottom-8+rnd()*18,h=9+rnd()*(layer*6+14);art+=leaves(x,y,h,(rnd()-.5)*120,foliage[Math.floor(rnd()*3)+layer%2])}
   }
   art+=path('M0 181Q80 171 160 188T320 179T480 184V228H0Z','#213b29');
+
+  function guardian(x,y,k,kind,opacity){
+   let z='<g transform="translate('+x+' '+y+') scale('+k+')" opacity="'+opacity+'">',bark='url(#'+id+'root)',lean=kind===1?-15:kind===2?13:5;
+   z+=ell(0,0,66,8,'#12271c',.5);
+   const limbs=kind===1?[-49,-17,32,55]:kind===2?[-47,43]:[-61,-24,24,59];
+   for(let j=0;j<limbs.length;j++){let v=limbs[j],d='M'+N(lean*.3)+' -55 C'+N(v*.55)+' -55 '+N(v*.96)+' -27 '+v+' -4';z+=stroke(d,'#273326',kind===1?18:22)+stroke(d,bark,kind===1?15:19);for(let t=0;t<3;t++)z+=stroke('M'+v+' -5 Q'+N(v+(t-1)*7)+' 0 '+N(v+(t-1)*13)+' 3','#746d4b',2.4)}
+   z+=path('M-25 -29C-43 -48 -25 -70 '+(lean-9)+' -94Q'+(lean-10)+' -112 '+(lean+3)+' -123L'+(lean+14)+' -122Q'+(lean+2)+' -99 '+(lean+15)+' -83C36 -62 43 -44 21 -29Q0 -18 -25 -29Z',bark,'stroke="#35422e" stroke-width="1.3"');
+   if(kind===1)z+=ell(-19,-56,23,27,bark);
+   for(let j=0;j<9;j++){let yy=-33-j*7,xx=lean*(j/9);z+=stroke('M'+N(xx-12)+' '+yy+'Q'+N(xx+2)+' '+(yy+4)+' '+N(xx+12)+' '+(yy-1),'#403e2a',.9,.54)}
+   for(let j=0;j<6;j++){let dx=(j-2.5)*15;z+=stroke('M'+lean+' -106Q'+N(lean+dx*.5)+' -126 '+N(lean+dx)+' '+N(-129-Math.abs(dx)*.12),bark,5)}
+   for(let j=0;j<65;j++){let q=rnd(),xx=lean+(q-.5)*111,yy=-121+rnd()*23-Math.sin(q*Math.PI)*15,len=12+rnd()*17;z+=leaves(xx,yy,len,(rnd()-.5)*150,['#203d28','#355c31','#4c7736','#6d9040','#91a64c'][Math.floor(rnd()*5)])}
+   for(let j=0;j<11;j++){let xx=(rnd()-.5)*55,yy=-35-rnd()*23;z+=ell(xx,yy,3+rnd()*5,2+rnd()*2,'#597b38',.8)}
+   for(let j=0;j<9;j++){let xx=lean+(j-4)*9,drop=13+rnd()*25;z+=stroke('M'+xx+' -112q-5 '+drop*.5+' -2 '+drop,'#53643b',.85,.85)}
+   return z+'</g>';
+  }
+  art+=guardian(239,149,.60,2,.56)+guardian(426,158,.68,0,.62)+guardian(117,190,.94,1,.95)+guardian(337,208,1.22,0,1);
   for(let k=0;k<240;k++){
    let x=rnd()*490-5,y=175+rnd()*57,h=12+rnd()*34;
    art+=path('M'+N(x-2)+' '+N(y)+'Q'+N(x-5)+' '+N(y-h*.55)+' '+N(x+(rnd()-.5)*18)+' '+N(y-h)+'Q'+N(x+4)+' '+N(y-h*.4)+' '+N(x+2)+' '+N(y)+'Z',foliage[Math.floor(rnd()*5)]);
