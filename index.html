@@ -2540,7 +2540,7 @@ function migrateSettlement(p){p.townProps=Array.isArray(p.townProps)?p.townProps
 function startHouseConstruction(h,duration,now=Date.now()){h.started=now;h.ready=now+duration;h.buildDuration=duration;h.buildProgress=0;h.buildLast=now;delete h.builder}
 function constructionWorkRate(count){const n=Math.max(0,Math.min(6,Math.floor(Number(count)||0)));return 1+.85*n+.15*n*(n-1)}
 function completeHousing(p,now=Date.now()){let changed=false;for(let h of p.houses){if(h.ready&&h.buildDuration){let elapsed=Math.max(0,now-(h.buildLast||now));let helpers=typeof townScene!=='undefined'&&townScene?.owner===p&&screen==='camp'&&!document.hidden&&elapsed<1500?[...townScene.actors.values()].filter(v=>v.group==='houseBuild'&&v.buildHouse===h.id&&v.action==='build'&&townConstructionAvailable(townScene,v,townScene.last)).length:0;h.buildProgress=Math.min(1,(h.buildProgress||0)+elapsed*constructionWorkRate(helpers)/h.buildDuration);h.buildLast=now;h.ready=h.buildProgress>=1-1e-9?now:now+(1-h.buildProgress)*h.buildDuration;}if(h.ready&&h.ready<=now){h.ready=0;delete h.buildDuration;delete h.buildProgress;delete h.buildLast;delete h.builder;delete h.townRelocationBuild;villagerReassign(p);if(h.job){if(h.job==='temple'&&!p.templeAppearance)templeSyncChampion(p,currentSharedGraveyard());ensureShopStock(p,h);updateHome(p);}if(!townMoveInSandbox&&p===state&&screen==='camp'){let source=achievementAtHouse(h);achievementHousingSource=source;queueMicrotask(()=>{if(achievementHousingSource===source)achievementHousingSource=null})}changed=true}}p.huts=p.houses.filter(h=>!h.ready).length;return changed}
-function beginHousing(p,now=Date.now(),freeTest=false){const test=freeTest&&townMoveInSandbox&&p===state;let free=freePlot(p),cost=test?0:housingPrice(p),woodCost=test?0:housingWoodPrice(p);if(!free.length||!test&&!canBuildHousing(p))return false;if(!test){p.gold-=cost;p.wood-=woodCost;destinyRecord(p,'goldSpent',Math.max(0,cost)/100);destinyRecord(p,'woodSpent',Math.max(0,woodCost)/50)}if(test&&p.previewExpanded){const newPlots=free.filter(i=>i>=townPreviewBasePlotCount);if(newPlots.length)free=newPlots}let h={id:uid(),plot:pick(free),job:null,started:now,ready:now+30000,buildDuration:30000,buildProgress:0,buildLast:now,residentId:null,investedGold:cost};p.houses.push(h);pruneTownProps(p);proficiencyPractice(p,'construction',10+Math.min(20,p.houses.length*2),false,'housing');return true}
+function beginHousing(p,now=Date.now(),freeTest=false){const test=freeTest&&townMoveInSandbox&&p===state;let free=freePlot(p),cost=test?0:housingPrice(p),woodCost=test?0:housingWoodPrice(p);if(!free.length||!test&&!canBuildHousing(p))return false;if(!test){p.gold-=cost;p.wood-=woodCost;destinyRecord(p,'goldSpent',Math.max(0,cost)/100);destinyRecord(p,'woodSpent',Math.max(0,woodCost)/50)}if(test&&p.previewExpanded)free=townPreferredHousingPlots(p,free);let h={id:uid(),plot:pick(free),job:null,started:now,ready:now+30000,buildDuration:30000,buildProgress:0,buildLast:now,residentId:null,investedGold:cost};p.houses.push(h);if(test&&p.previewExpanded&&Array.isArray(p.previewDestroyedPlots))p.previewDestroyedPlots=p.previewDestroyedPlots.filter(i=>i!==h.plot);pruneTownProps(p);proficiencyPractice(p,'construction',10+Math.min(20,p.houses.length*2),false,'housing');return true}
 /* Hidden shop inventory; one independent replenishment roll per product per in-game day. */
 const shopProductDefs={potion:{healing:{min:10,max:15,restock:.75,levelBonus:.05},mana:{min:10,max:15,restock:.75,levelBonus:.05}}};
 function shopStockAmount(def,random=Math.random){return def.min+Math.min(def.max-def.min,Math.floor(random()*(def.max-def.min+1)))}
@@ -7403,7 +7403,7 @@ function drawTownRat(c,scene,pet,t){
  if(k==='sniffGrass')line(c,[[x+f*6,y],[x+f*7,y-4]],'#82975d',1);
  }c.restore()
 }
-function campDraw(c,t,preview=null){landscape(c,t,'forest',0);let settlement=screen==='camp'&&state,depth=settlement?320:240;poly(c,[[0,depth],[0,192],[115,165],[220,153],[340,166],[480,200],[480,depth]],grad(c,0,150,0,depth,'#777d67','#394a42'));for(let i=0;i<45;i++){let x=seed(i+300)*480,y=185+seed(i+500)*(depth-185);ellipse(c,x,y,3+seed(i)*8,1,'#a3a58b44')}winterGround(c,t,174,depth);if(!settlement){tent(c,221,156);drawCampFire(c,t);return}if(preview){c.save();let q=preview.zoom||0,camera=townMoveInCamera(q,preview.focus||0,preview.panX||0,preview.panY||0),blend=state.previewExpanded?1:q;if(blend>0){c.save();c.globalAlpha=blend;townMoveInBackdrop(c,t,camera);c.restore()}c.translate(camera.x,camera.y);c.scale(camera.sx,camera.sy)}let scene=townActors(state,t);if(preview&&state.previewExpanded){townPreviewTrackTraffic(scene,t);townPreviewTerrain(c,scene,t)}townDrawBlood(c,scene,t);townDrawArrows(c,scene,t,true);let layers=[{y:172,draw:()=>{if(state.homePhaseTwo){phaseTwoHomeDraw(c,221,156,state,t,scene)}else if(state.homeBuild){townDrawHomeBuild(c,scene,221,156,t)}else if(state.homeUpgraded){playerHomeDraw(c,221,156,state.wood>0);townDrawChimneySmoke(c,scene,'home',221+20.5*1.45,156-40*1.2,t)}else tent(c,221,156)}},{y:213,draw:()=>drawCampFire(c,t,state.wood>0)},{y:preview?211-32*(preview.enter||0):211,draw:()=>{if(preview?.enter>=1)return;let f=preview?.enter||0,x=164+49*f,y=210-33*f;c.save();if(f>.8)c.globalAlpha=clamp((1-f)*5,0,1);drawPassiveAuras(c,state,x,y,t,.75);sprite(c,x,y,1.25,state,f>0?t*10:0);c.restore()}}];if(preview&&state.previewExpanded){for(let o of townPreviewExtraTrees)layers.push({y:o.y+1,draw:()=>townPreviewDrawTree(c,state,scene,o,t)});for(let o of townPreviewHouseDetails(scene,t))layers.push({y:o.y,draw:()=>townPreviewDrawDetail(c,o,t)})}for(let h of state.houses){let [x,y]=housingPlots[h.plot];layers.push({y:y+14,draw:()=>townDrawHouse(c,scene,h,x,y,t)})}for(let o of state.townPlants||[])layers.push({y:o.y,draw:()=>townDrawPlant(c,o,t)});scene.fallingPlants=(scene.fallingPlants||[]).filter(o=>t-o.fallAt<.85);for(let o of scene.fallingPlants)layers.push({y:o.y,draw:()=>townDrawPlant(c,o,t,clamp((t-o.fallAt)/.85,0,1))});for(let o of state.townProps||[])layers.push({y:housingPlots[o.plot][1]+10,draw:()=>townDrawProp(c,o,t)});if(winterSeason()){for(let o of state.townSnowmen||[])layers.push({y:o.y,draw:()=>winterSnowman(c,o.x,o.y,3)});scene.fallingSnowmen=(scene.fallingSnowmen||[]).filter(o=>t-o.fallAt<1.1);for(let o of scene.fallingSnowmen)layers.push({y:o.y,draw:()=>townDrawFallingSnowman(c,o,t)})}let extra=scene.extra;if(extra&&extra.plot!=null&&!extra.existing&&extra.stage==='work'&&!(state.townProps||[]).some(o=>o.plot===extra.plot))layers.push({y:housingPlots[extra.plot][1]+10,draw:()=>townDrawProp(c,{kind:extra.kind,plot:extra.plot},t,extra.progress)});if(extra?.wolf)layers.push({y:extra.wolf.y,draw:()=>townDrawWolf(c,extra.wolf,t)});if(scene.pastime&&townGames[scene.pastime.kind]&&scene.pastime.stage!=='gather'){let a=scene.pastime;layers.push({y:a.center.y-13,draw:()=>townDrawGame(c,scene,t,false)},{y:a.center.y+20,draw:()=>townDrawGame(c,scene,t,true)})}if(scene.pen){let p=scene.pen;layers.push({y:p.y-11,draw:()=>townDrawPen(c,p,false)},{y:p.y+11,draw:()=>townDrawPen(c,p,true)})}for(let v of scene.actors.values())if(townIsOut(v)&&v.alpha>0){let guard=extra?.wolf&&extra.actor===v.id,actor=guard?townGuardPosition(extra,v):townGameActor(scene,millColdVisualActor(scene,v),t),paint=scene.pastime?.kind==='paint'&&scene.pastime.members[0]===v.id?scene.pastime:null,face=paint?.plan[paint.faceIndex],house=paint&&state.houses.find(h=>h.id===paint.house),scold=scene.pastime?.scold===v.id&&v.action==='paintExit',door=scold&&scene.doors.find(d=>d.id===v.doorId),depth=guard?housingPlots[extra.plot][1]+11:scold&&door?door.y+16:face&&house&&['paint','descend','interruptDescend'].includes(paint.stage)&&face.side!=='back'?housingPlots[house.plot][1]+16:v.action==='penPlay'&&scene.pen?scene.pen.y:v.y;layers.push({y:depth,draw:()=>{if(paint)townDrawPaintLadder(c,paint,v,t);townDrawActor(c,actor,t,scene.pen)}})}if(scene.mill?.stage.startsWith('cold')){let workers=[...scene.actors.values()].filter(v=>v.coldPartner&&v.carry==='millPairLog'&&v.alpha>0);if(workers.length===2){let [a,b]=workers.map(v=>millColdVisualActor(scene,v));layers.push({y:Math.max(a.y,b.y)+.1,draw:()=>{line(c,[[a.x,a.y-15],[b.x,b.y-15]],'#69482e',8);line(c,[[a.x,a.y-17],[b.x,b.y-17]],'#b08a5a',2);ellipse(c,b.x,b.y-15,3.5,3.5,'#d2ad77')}})}}for(let rat of townRatTick(scene,t))if(rat.alpha>0)layers.push({y:rat.y+.2,draw:()=>drawTownRat(c,scene,rat,t)});layers.sort((a,b)=>a.y-b.y).forEach(o=>o.draw());townDrawArrows(c,scene,t);if(scene.mill?.rewardUntil>t){let h=state.houses.find(h=>h.id===scene.mill.id);if(h){let [x,y]=housingPlots[h.plot];c.save();c.globalAlpha=clamp((scene.mill.rewardUntil-t)*.7,0,1);c.fillStyle='#e9d69b';c.font='bold 12px system-ui';c.textAlign='center';c.fillText('+'+scene.mill.rewardAmount+' wood',x,y-54-(2-(scene.mill.rewardUntil-t))*8);c.restore()}}if(selectedHouse==='campfire')ellipse(c,258,207,22,5,'#e5c48766');drawCookingFire(c,t);let selected=state.houses.find(h=>h.id===selectedHouse);if(selected||selectedHouse==='home'){let [sx,sy]=selected?housingPlots[selected.plot]:[221,156];let w=selected?.job==='storage'?storageSize(selected.storageLevel||1,selected.plot).w/2:32;ellipse(c,sx,sy+15,w,4,'#e5c48755')}if(scene.mill?.fireRewardUntil>t){c.save();c.globalAlpha=clamp((scene.mill.fireRewardUntil-t)*.7,0,1);c.fillStyle='#e9d69b';c.font='bold 12px system-ui';c.textAlign='center';c.fillText('+'+scene.mill.fireRewardAmount+' wood',258,155-(2-(scene.mill.fireRewardUntil-t))*8);c.restore()}if(!preview)drawPotionPurchase(c);if(preview)c.restore()}
+function campDraw(c,t,preview=null){landscape(c,t,'forest',0);let settlement=screen==='camp'&&state,depth=settlement?320:240;poly(c,[[0,depth],[0,192],[115,165],[220,153],[340,166],[480,200],[480,depth]],grad(c,0,150,0,depth,'#777d67','#394a42'));for(let i=0;i<45;i++){let x=seed(i+300)*480,y=185+seed(i+500)*(depth-185);ellipse(c,x,y,3+seed(i)*8,1,'#a3a58b44')}winterGround(c,t,174,depth);if(!settlement){tent(c,221,156);drawCampFire(c,t);return}if(preview){c.save();let q=preview.zoom||0,camera=townMoveInCamera(q,preview.focus||0,preview.panX||0,preview.panY||0),blend=state.previewExpanded?1:q;if(blend>0){c.save();c.globalAlpha=blend;townMoveInBackdrop(c,t,camera);c.restore()}c.translate(camera.x,camera.y);c.scale(camera.sx,camera.sy)}let scene=townActors(state,t);if(preview&&state.previewExpanded){townPreviewTrackTraffic(scene,t);townPreviewTerrain(c,scene,t)}townDrawBlood(c,scene,t);townDrawArrows(c,scene,t,true);let layers=[{y:172,draw:()=>{if(state.homePhaseTwo){phaseTwoHomeDraw(c,221,156,state,t,scene)}else if(state.homeBuild){townDrawHomeBuild(c,scene,221,156,t)}else if(state.homeUpgraded){playerHomeDraw(c,221,156,state.wood>0);townDrawChimneySmoke(c,scene,'home',221+20.5*1.45,156-40*1.2,t)}else tent(c,221,156)}},{y:213,draw:()=>drawCampFire(c,t,state.wood>0)},{y:preview?211-32*(preview.enter||0):211,draw:()=>{if(preview?.enter>=1)return;let f=preview?.enter||0,x=164+49*f,y=210-33*f;c.save();if(f>.8)c.globalAlpha=clamp((1-f)*5,0,1);drawPassiveAuras(c,state,x,y,t,.75);sprite(c,x,y,1.25,state,f>0?t*10:0);c.restore()}}];if(preview&&state.previewExpanded){for(let o of townPreviewExtraTrees)layers.push({y:o.y+1,draw:()=>townPreviewDrawTree(c,state,scene,o,t)});for(let o of townPreviewHouseDetails(scene,t))layers.push({y:o.y,draw:()=>townPreviewDrawDetail(c,o,t)})}for(let h of state.houses){let [x,y]=housingPlots[h.plot];layers.push({y:y+14,draw:()=>townDrawHouse(c,scene,h,x,y,t)})}for(let o of state.townPlants||[])layers.push({y:o.y,draw:()=>townDrawPlant(c,o,t)});scene.fallingPlants=(scene.fallingPlants||[]).filter(o=>t-o.fallAt<.85);for(let o of scene.fallingPlants)layers.push({y:o.y,draw:()=>townDrawPlant(c,o,t,clamp((t-o.fallAt)/.85,0,1))});for(let o of state.townProps||[])layers.push({y:housingPlots[o.plot][1]+10,draw:()=>townDrawProp(c,o,t)});if(winterSeason()){for(let o of state.townSnowmen||[])layers.push({y:o.y,draw:()=>winterSnowman(c,o.x,o.y,3)});scene.fallingSnowmen=(scene.fallingSnowmen||[]).filter(o=>t-o.fallAt<1.1);for(let o of scene.fallingSnowmen)layers.push({y:o.y,draw:()=>townDrawFallingSnowman(c,o,t)})}let extra=scene.extra;if(extra&&extra.plot!=null&&!extra.existing&&extra.stage==='work'&&!(state.townProps||[]).some(o=>o.plot===extra.plot))layers.push({y:housingPlots[extra.plot][1]+10,draw:()=>townDrawProp(c,{kind:extra.kind,plot:extra.plot},t,extra.progress)});if(extra?.wolf)layers.push({y:extra.wolf.y,draw:()=>townDrawWolf(c,extra.wolf,t)});if(scene.pastime&&townGames[scene.pastime.kind]&&scene.pastime.stage!=='gather'){let a=scene.pastime;layers.push({y:a.center.y-13,draw:()=>townDrawGame(c,scene,t,false)},{y:a.center.y+20,draw:()=>townDrawGame(c,scene,t,true)})}if(scene.pen){let p=scene.pen;layers.push({y:p.y-11,draw:()=>townDrawPen(c,p,false)},{y:p.y+11,draw:()=>townDrawPen(c,p,true)})}for(let v of scene.actors.values())if(townIsOut(v)&&v.alpha>0){let guard=extra?.wolf&&extra.actor===v.id,actor=guard?townGuardPosition(extra,v):townGameActor(scene,millColdVisualActor(scene,v),t),paint=scene.pastime?.kind==='paint'&&scene.pastime.members[0]===v.id?scene.pastime:null,face=paint?.plan[paint.faceIndex],house=paint&&state.houses.find(h=>h.id===paint.house),scold=scene.pastime?.scold===v.id&&v.action==='paintExit',door=scold&&scene.doors.find(d=>d.id===v.doorId),depth=guard?housingPlots[extra.plot][1]+11:scold&&door?door.y+16:face&&house&&['paint','descend','interruptDescend'].includes(paint.stage)&&face.side!=='back'?housingPlots[house.plot][1]+16:v.action==='penPlay'&&scene.pen?scene.pen.y:v.y;layers.push({y:depth,draw:()=>{if(paint)townDrawPaintLadder(c,paint,v,t);townDrawActor(c,actor,t,scene.pen)}})}if(scene.mill?.stage.startsWith('cold')){let workers=[...scene.actors.values()].filter(v=>v.coldPartner&&v.carry==='millPairLog'&&v.alpha>0);if(workers.length===2){let [a,b]=workers.map(v=>millColdVisualActor(scene,v));layers.push({y:Math.max(a.y,b.y)+.1,draw:()=>{line(c,[[a.x,a.y-15],[b.x,b.y-15]],'#69482e',8);line(c,[[a.x,a.y-17],[b.x,b.y-17]],'#b08a5a',2);ellipse(c,b.x,b.y-15,3.5,3.5,'#d2ad77')}})}}for(let rat of townRatTick(scene,t))if(rat.alpha>0)layers.push({y:rat.y+.2,draw:()=>drawTownRat(c,scene,rat,t)});layers.sort((a,b)=>a.y-b.y).forEach(o=>o.draw());if(preview&&state.previewExpanded&&state.previewDemolitions?.length){state.previewDemolitions=state.previewDemolitions.filter(e=>t-e.at<e.duration);for(let e of state.previewDemolitions)townDrawDemolition(c,e,t)}townDrawArrows(c,scene,t);if(scene.mill?.rewardUntil>t){let h=state.houses.find(h=>h.id===scene.mill.id);if(h){let [x,y]=housingPlots[h.plot];c.save();c.globalAlpha=clamp((scene.mill.rewardUntil-t)*.7,0,1);c.fillStyle='#e9d69b';c.font='bold 12px system-ui';c.textAlign='center';c.fillText('+'+scene.mill.rewardAmount+' wood',x,y-54-(2-(scene.mill.rewardUntil-t))*8);c.restore()}}if(selectedHouse==='campfire')ellipse(c,258,207,22,5,'#e5c48766');drawCookingFire(c,t);let selected=state.houses.find(h=>h.id===selectedHouse);if(selected||selectedHouse==='home'){let [sx,sy]=selected?housingPlots[selected.plot]:[221,156];let w=selected?.job==='storage'?storageSize(selected.storageLevel||1,selected.plot).w/2:32;ellipse(c,sx,sy+15,w,4,'#e5c48755')}if(scene.mill?.fireRewardUntil>t){c.save();c.globalAlpha=clamp((scene.mill.fireRewardUntil-t)*.7,0,1);c.fillStyle='#e9d69b';c.font='bold 12px system-ui';c.textAlign='center';c.fillText('+'+scene.mill.fireRewardAmount+' wood',258,155-(2-(scene.mill.fireRewardUntil-t))*8);c.restore()}if(!preview)drawPotionPurchase(c);if(preview)c.restore()}
 const mineHorrorVisualScale=1.48;
 function drawMineHorror(c,x,y,t,hit,e,fireAge=-1){
  c.save();c.translate(x+(hit?3:0),y);c.scale(mineHorrorVisualScale,mineHorrorVisualScale);let phase=reduced.matches?0:t;let bob=Math.sin(phase*2.8)*1.1;
@@ -11200,8 +11200,42 @@ function townRelocationCostText(){
  const {gold,wood,bricks}=townRelocationCost;
  return gold+' gold + '+wood+' wood + '+bricks+' bricks';
 }
-function townDestroyHousing(p,h){
+function townPreferredHousingPlots(p,free){
+ const history=p.previewDestroyedPlots||[],untouched=free.filter(i=>!history.includes(i));
+ if(untouched.length)free=untouched;
+ else if(free.length>1&&history.length){const others=free.filter(i=>i!==history[history.length-1]);if(others.length)free=others;}
+ const expanded=free.filter(i=>i>=townPreviewBasePlotCount);
+ return expanded.length?expanded:free;
+}
+function townDemolitionEffect(h,t){
+ const [x,y]=housingPlots[h.plot],duration=reduced.matches?.35:1.55,paint=typeof h.paint==='string'&&/^#[0-9a-f]{6}$/i.test(h.paint)?h.paint:'#b18c60';
+ const pieces=Array.from({length:24},(_,i)=>{
+  let angle=Math.random()*Math.PI*2,spread=28+Math.random()*65,kind=i%5===0?'roof':i%7===0?'stone':'wood';
+  return {x:(Math.random()-.5)*47,y:-8-Math.random()*30,vx:Math.cos(angle)*spread,vy:-35-Math.random()*85,spin:(Math.random()-.5)*14,angle:Math.random()*6.28,w:kind==='wood'?5+Math.random()*13:5+Math.random()*7,h:kind==='wood'?2+Math.random()*4:4+Math.random()*5,color:kind==='roof'?'#76503b':kind==='stone'?'#9b9481':i%3===0?paint:'#a77e50',kind};
+ });
+ return {plot:h.plot,x,y,at:t,duration,pieces};
+}
+function townDrawDemolition(c,e,t){
+ let age=Math.max(0,t-e.at),q=clamp(age/e.duration,0,1);
+ if(q>=1)return;
+ c.save();
+ // A brief flash and dust burst at the house footprint; no permanent rubble.
+ if(q<.24){let a=1-q/.24;ellipse(c,e.x,e.y-16,9+q*65,7+q*35,'rgba(255,215,132,'+(a*.65)+')');ellipse(c,e.x,e.y+5,16+q*100,4+q*24,'rgba(231,198,142,'+(a*.5)+')')}
+ for(let i=0;i<13;i++){let dx=Math.cos(i*2.39)*(9+q*48),dy=Math.sin(i*2.39)*(5+q*12),r=5+q*12;ellipse(c,e.x+dx,e.y-5+dy-q*10,r,r*.65,'rgba(185,170,139,'+((1-q)*.25)+')')}
+ if(!reduced.matches)for(let p of e.pieces){
+  let x=e.x+p.x+p.vx*age,y=Math.min(e.y+15,e.y+p.y+p.vy*age+130*age*age);
+  c.save();c.globalAlpha*=clamp((1-q)*2.1,0,1);ellipse(c,x,e.y+15,Math.max(1,p.w*.35),1.2,'#26332744');c.translate(x,y);c.rotate(p.angle+p.spin*age);
+  if(p.kind==='roof')poly(c,[[-p.w/2,p.h/2],[0,-p.h/2],[p.w/2,p.h/2]],p.color,'#4e382c');
+  else{rect(c,-p.w/2,-p.h/2,p.w,p.h,p.color);line(c,[[-p.w/2,-p.h/2],[p.w/2,-p.h/2]],'#d6b38a',.8)}
+  c.restore();
+ }
+ c.restore();
+}
+function townDestroyHousing(p,h,t=0){
  if(!p?.previewExpanded||!h||!p.houses.includes(h)||h.ready||h.job)return false;
+ const effect=townDemolitionEffect(h,t);
+ p.previewDemolitions=[...(p.previewDemolitions||[]),effect].slice(-30);
+ p.previewDestroyedPlots=[...(p.previewDestroyedPlots||[]).filter(i=>i!==h.plot),h.plot];
  // A voluntary demolition reduces the housing count just like existing
  // demolitions. Normal housing prices and construction discounts recalculate.
  p.houses=p.houses.filter(x=>x!==h);p.huts=p.houses.filter(x=>!x.ready).length;
@@ -11396,11 +11430,11 @@ function townPreviewDrawDetail(c,o,t){
 }
 
 const townMoveInPreview=(()=>{
- let dialog=null,canvas=null,status=null,move=null,summary=null,build=null,viewButton=null,menu=null,moveDialog=null,selected=null,menuAt=-1,frameId=0,p=null,runtime=null,owner=null,source=null,enteredAt=null,lastTime=0,t=0,zoom=0,enter=0,focus=0,cameraTween=null,closeView=false,panX=0,panY=0,drag=null,suppressClick=false,moveOpen=false,moveChoice=null,moveError='',pending=false,epoch=0;
+ let dialog=null,canvas=null,status=null,move=null,summary=null,build=null,viewButton=null,menu=null,moveDialog=null,destroyDialog=null,destroyTarget=null,selected=null,menuAt=-1,frameId=0,p=null,runtime=null,owner=null,source=null,enteredAt=null,lastTime=0,t=0,zoom=0,enter=0,focus=0,cameraTween=null,closeView=false,panX=0,panY=0,drag=null,suppressClick=false,moveOpen=false,moveChoice=null,moveError='',pending=false,epoch=0;
  const allowed=()=>owner!==null&&owner===accountId&&accountMode==='account'&&daTab==='testing'&&$('divineAdminDialog').open&&state===source&&screen==='camp'&&!state.run&&!state.pendingResult;
  function restoreSource(filled=false){
   closeMoveMenu();
-  p=JSON.parse(JSON.stringify(source));runtime=null;t=0;lastTime=0;enteredAt=null;zoom=0;enter=0;focus=0;cameraTween=null;closeView=false;panX=0;panY=0;drag=null;suppressClick=false;if(canvas){canvas.style.touchAction='manipulation';canvas.style.cursor='default'}if(viewButton){viewButton.hidden=true;viewButton.textContent='Close view'}
+  p=JSON.parse(JSON.stringify(source));p.previewDestroyedPlots=[];p.previewDemolitions=[];runtime=null;t=0;lastTime=0;enteredAt=null;zoom=0;enter=0;focus=0;cameraTween=null;closeView=false;panX=0;panY=0;drag=null;suppressClick=false;if(canvas){canvas.style.touchAction='manipulation';canvas.style.cursor='default'}if(viewButton){viewButton.hidden=true;viewButton.textContent='Close view'}
   p.homeUpgraded=true;p.homePhaseTwo={stage:'waiting',bricks:0};p.homeBuild=null;p.bricks=phaseTwoBricksRequired;p.previewExpanded=false;p.previewStumpDays=Object.fromEntries((p.felledTrees||[]).map(id=>[id,p.days||0]));selected=null;moveOpen=false;moveChoice=null;moveError='';menuAt=-1;if(menu)menu.replaceChildren();
   if(filled){
    for(let plot of freePlot(p)){
@@ -11441,7 +11475,27 @@ const townMoveInPreview=(()=>{
  }
 
  function closeMoveMenu(){
+  closeDestroyMenu();
   moveOpen=false;moveChoice=null;moveError='';if(moveDialog?.open)moveDialog.close();
+ }
+ function closeDestroyMenu(){
+  destroyTarget=null;if(destroyDialog?.open)destroyDialog.close();
+ }
+ function openDestroyMenu(h){
+  if(!destroyDialog){
+   destroyDialog=document.createElement('dialog');destroyDialog.id='townDestroyBuildingDialog';destroyDialog.className='game-dialog';destroyDialog.setAttribute('aria-labelledby','townDestroyBuildingTitle');destroyDialog.style.cssText='width:min(320px,calc(100% - 24px));box-sizing:border-box';
+   destroyDialog.innerHTML='<div class="stack"><h2 id="townDestroyBuildingTitle">Are you sure?</h2><div class="row" style="justify-content:flex-end"><button type="button" class="ghost small" data-destroy-cancel autofocus>Cancel</button><button type="button" class="primary small" data-destroy-confirm>OK</button></div></div>';
+   destroyDialog.querySelector('[data-destroy-cancel]').onclick=closeDestroyMenu;
+   destroyDialog.querySelector('[data-destroy-confirm]').onclick=()=>{
+    const target=destroyTarget;closeDestroyMenu();
+    if(!allowed()||!p?.previewExpanded||selected!==target)return;
+    const h=p.houses.find(x=>x.id===target&&!x.ready&&!x.job);
+    if(isolated(()=>townDestroyHousing(p,h,t))){selected=null;closeMoveMenu();updateBuildControl();paintMenu();canvas.scrollIntoView({block:'nearest',behavior:reduced.matches?'auto':'smooth'});}
+   };
+   destroyDialog.addEventListener('cancel',e=>{e.preventDefault();closeDestroyMenu()});
+   document.body.append(destroyDialog);
+  }
+  destroyTarget=h.id;if(!destroyDialog.open)destroyDialog.showModal();
  }
  function paintMoveMenu(target){
   if(!moveOpen||!target){if(moveOpen||moveDialog?.open)closeMoveMenu();return;}
@@ -11495,15 +11549,7 @@ const townMoveInPreview=(()=>{
    if(!p.previewExpanded)return;
    const h=p.houses.find(h=>h.id===selected&&!h.ready&&!h.job);
    if(!h)return;
-   const quote=isolated(()=>{
-    const next={...p,houses:p.houses.filter(x=>x!==h)};
-    return 'Normal next housing cost: '+goldText(housingPrice(p))+' gold + '+housingWoodPrice(p)+' wood → '+goldText(housingPrice(next))+' gold + '+housingWoodPrice(next)+' wood.';
-   });
-   if(!confirm('Destroy this house permanently? The plot will become available and any residents will be reassigned. '+quote+' No direct refund. Housing is free in this admin test.'))return;
-   if(!allowed()||selected!==h.id)return;
-   if(isolated(()=>townDestroyHousing(p,h))){
-    selected=null;closeMoveMenu();updateBuildControl();paintMenu();canvas.scrollIntoView({block:'nearest',behavior:reduced.matches?'auto':'smooth'});
-   }
+   openDestroyMenu(h);
    return;
   }
   if(['moveBuilding','chooseMove','confirmMove','cancelMove'].includes(a)){
