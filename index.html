@@ -11239,41 +11239,70 @@ function townPreviewCameraFrame(age,transition,reducedMotion=false){
  let enter=townPreviewEase(age/1.7),zoom=townPreviewEase((age-1.45)/3.35);
  return {enter,zoom,focus:townPreviewEase(age/1.15)*(1-townPreviewEase((age-1.4)/1.8)),done:age>=4.8};
 }
+// Distant scenery follows a small fraction of the camera movement. All nearby
+// terrain (including water and its banks) uses exactly the town world transform.
 function townPreviewLayer(c,cam,amount,draw){
  const rx=cam.sx/.6,ry=cam.sy/.5;
- c.save();c.translate((cam.x-96*rx)*amount,(cam.y-103*ry)*amount);c.scale(1+(rx-1)*amount,1+(ry-1)*amount);draw();c.restore();
+ const sx=1+(rx-1)*amount,sy=1+(ry-1)*amount;
+ c.save();
+ c.translate((cam.x-96*rx)*amount,(cam.y-103*ry)*amount);
+ c.scale(sx,sy);draw();c.restore();
+}
+function townPreviewLake(c,t){
+ const time=reduced.matches?0:t,snow=winterSnow();
+ // World coordinates: the lake lies north-west of the wall and above all
+ // navigable plots (the pedestrian grid starts at y=145).
+ function bank(){c.beginPath();c.moveTo(-225,38);c.bezierCurveTo(-190,17,-166,7,-126,5);c.bezierCurveTo(-86,-4,-59,4,-35,18);c.bezierCurveTo(-7,33,12,17,36,35);c.bezierCurveTo(64,54,76,77,52,94);c.bezierCurveTo(31,111,-4,115,-40,112);c.bezierCurveTo(-75,112,-99,126,-139,119);c.bezierCurveTo(-175,116,-196,101,-225,104);c.closePath();}
+ function water(){c.beginPath();c.moveTo(-225,46);c.bezierCurveTo(-188,25,-164,15,-125,13);c.bezierCurveTo(-88,5,-63,12,-39,26);c.bezierCurveTo(-10,41,10,26,31,42);c.bezierCurveTo(55,58,66,76,44,88);c.bezierCurveTo(23,103,-7,107,-40,104);c.bezierCurveTo(-76,104,-99,118,-138,111);c.bezierCurveTo(-175,108,-196,93,-225,96);c.closePath();}
+ bank();c.fillStyle=grad(c,-100,5,-100,125,snow?'#bec9be':'#969b7b','#8b8b68');c.fill();
+ c.strokeStyle='#4b645777';c.lineWidth=1.6;c.stroke();
+ c.save();water();c.fillStyle=grad(c,-100,8,-70,116,'#789fa8','#315b69');c.fill();c.clip();
+ // Translucent reflections stay on the water even during a camera pan.
+ for(let i=0;i<15;i++){let x=-215+seed(i+770)*270,y=12+seed(i+781)*30;ellipse(c,x,y,13+seed(i+79)*23,3+seed(i+85)*5,'#c9ded71c')}
+ for(let i=0;i<38;i++){let x=-225+seed(i+719)*305,y=12+seed(i+610)*107,w=5+seed(i+42)*19;let drift=Math.sin(time*.48+i)*2;line(c,[[x+drift,y],[x+w+drift,y]],i%4?'#a1c7c34d':'#d7e5df80',.55+seed(i+49)*.45)}
+ // Shallow, irregular strips of reflected light next to the shore.
+ c.strokeStyle='#a1c8b880';c.lineWidth=3.5;water();c.stroke();
+ c.strokeStyle='#c9e0ca66';c.lineWidth=1;water();c.stroke();
+ for(let i=0;i<4;i++){let age=(time+i*7.7)%31;if(age>3.5||reduced.matches)continue;let x=-163+seed(i+590)*189,y=43+seed(i+62)*41;for(let j=0;j<2;j++){let q=age-j*.65;if(q<0||q>3)continue;c.save();c.globalAlpha*=Math.max(0,1-q/3)*.65;c.beginPath();c.ellipse(x,y,1+q*7,.5+q*2.7,0,0,Math.PI*2);c.strokeStyle='#d3e6dc';c.lineWidth=.85;c.stroke();c.restore()}}
+ if(snow){for(let i=0;i<10;i++){let x=-210+seed(i+922)*260,y=10+seed(i+920)*98;ellipse(c,x,y,4+seed(i+923)*10,1+seed(i+924)*2,'#d7e6e127')}}
+ c.restore();
+ // Shore plants and stones are placed along the same curve as the bank.
+ const shore=[[-191,108],[-174,115],[-155,120],[-134,121],[-114,119],[-93,115],[-72,112],[-50,113],[-29,115],[-10,113],[10,109],[31,103],[48,94],[61,82]];
+ shore.forEach(([x,y],i)=>{
+  let sway=Math.sin(time*1.35+i)*1.5;
+  if(i%3!==1){for(let j=0;j<3;j++){let xx=x+(j-1)*2.5,h=5+seed(i*13+j+81)*7;line(c,[[xx,y],[xx+sway+(j-1)*2,y-h]],j%2?'#89966b':'#536a49',.9);if(j===1&&i%2===0)ellipse(c,xx+sway,y-h,.9,2,'#96734c')}}
+  else{ellipse(c,x,y,4.2,2.1,'#66776b');ellipse(c,x-.7,y-.9,2.9,1.3,snow?'#dce5dc':'#adb4a1')}
+  if(snow&&i%2===0)ellipse(c,x+3,y+3,5,1.4,'#e1ece0a0');
+ });
 }
 function townMoveInBackdrop(c,t,cam){
  const time=reduced.matches?0:t;
- rect(c,0,0,480,320,grad(c,0,0,0,320,'#476b76','#a1b6ab'));
- const ranges=[{y:90,h:64,col:'#849ba0',n:10,f:.12},{y:106,h:69,col:'#647f87',n:8,f:.23},{y:120,h:48,col:'#4d696d',n:9,f:.35}];
+ rect(c,0,0,480,320,grad(c,0,0,0,320,'#547884','#b6c4b4'));
+ const ranges=[{y:82,h:65,col:'#8da7aa',n:9,f:.035},{y:96,h:59,col:'#718e94',n:8,f:.07},{y:112,h:53,col:'#56747b',n:9,f:.12}];
  for(let k=0;k<ranges.length;k++){
   const r=ranges[k];townPreviewLayer(c,cam,r.f,()=>{
-   const pts=[[-160,360],[-160,135]];
-   for(let i=-4;i<=r.n+4;i++){let x=i*480/r.n,peak=r.y-r.h*(.45+seed(i+82+k*13)*.55);pts.push([x,peak],[x+480/r.n*.48,r.y-12-seed(i+5)*12]);}
-   pts.push([760,360]);poly(c,pts,r.col);
-   if(k===1)for(let i=-2;i<r.n+3;i++){let x=i*480/r.n,peak=r.y-r.h*(.45+seed(i+95)*.55);poly(c,[[x-9,peak+14],[x,peak],[x+13,peak+17],[x+3,peak+12],[x,peak+18]],'#c5d6d4bb')}
+   const pts=[[-900,850],[-900,r.y]];
+   for(let i=-18;i<=r.n+18;i++){let x=i*480/r.n,peak=r.y-r.h*(.45+seed(i+82+k*13)*.55);pts.push([x,peak],[x+480/r.n*.48,r.y-12-seed(i+5)*12]);}
+   pts.push([1600,850]);poly(c,pts,r.col);
+   if(k===1)for(let i=-10;i<r.n+10;i++){let x=i*480/r.n,peak=r.y-r.h*(.45+seed(i+95)*.55);poly(c,[[x-9,peak+14],[x,peak],[x+13,peak+17],[x+3,peak+12],[x,peak+18]],'#c5d6d4bb')}
   });
  }
- townPreviewLayer(c,cam,.60,()=>{
-  poly(c,[[-220,143],[-20,125],[45,101],[111,108],[168,91],[250,117],[322,96],[405,106],[500,92],[700,125],[700,420],[-220,420]],grad(c,0,108,0,320,'#718b78','#4c6757'));
-  for(let i=0;i<27;i++){let x=seed(i+808)*630-70,y=111+seed(i+901)*32;if(x>144||x< -15)tree(c,x,y,.20+seed(i+30)*.22,time,'#42665d')}
+ // Foothills sit behind the actual terrain. Wide fill margins avoid exposed
+ // background edges at any of the camera's permitted pan limits.
+ townPreviewLayer(c,cam,.22,()=>{
+  poly(c,[[-950,143],[-220,130],[-20,112],[45,101],[111,108],[168,91],[250,117],[322,96],[405,106],[500,92],[700,125],[1450,143],[1450,850],[-950,850]],grad(c,0,108,0,320,'#819985','#506b60'));
+  for(let i=0;i<38;i++){let x=-200+seed(i+808)*900,y=105+seed(i+901)*28;tree(c,x,y,.16+seed(i+30)*.16,time,'#506f63')}
   if(!reduced.matches){let x=(time*6%680)-90,y=61+Math.sin(time*.6)*5;for(let j=0;j<3;j++){let xx=x-j*12,yy=y+j*3,wing=1.8+Math.sin(time*5+j)*1.5;line(c,[[xx-4,yy-wing],[xx,yy],[xx+4,yy-wing]],'#394f55aa',.85)}}
  });
- townPreviewLayer(c,cam,1,()=>{
-  poly(c,[[-230,164],[-20,163],[52,135],[122,153],[201,132],[283,142],[380,125],[500,151],[710,164],[710,480],[-230,480]],grad(c,0,137,0,320,'#82927b','#53694e'));
-  const shore=()=>{c.beginPath();c.moveTo(-26,140);c.bezierCurveTo(8,123,17,112,41,108);c.bezierCurveTo(64,101,95,108,111,125);c.bezierCurveTo(125,141,103,159,79,164);c.bezierCurveTo(43,169,22,157,-26,162);c.closePath()};
-  shore();c.fillStyle='#ada58b';c.fill();
-  c.save();c.translate(-1,1);c.scale(.98,.96);shore();c.fillStyle=grad(c,0,103,45,165,'#648f9b','#315966');c.fill();c.clip();
-  // Soft reflected sky, slow wavelets, and occasional fish rings.
-  for(let i=0;i<24;i++){let y=112+seed(i+610)*52,x=seed(i+719)*150-25+Math.sin(time*.55+i)*3;line(c,[[x,y],[x+4+seed(i+42)*15,y]],i%3?'#a0c5c366':'#b8d7d688',.65)}
-  for(let i=0;i<6;i++){let y=113+i*6,x=20+i*7;ellipse(c,x,y,15+i*2,1.3,'#b3d2d01b')}
-  for(let i=0;i<3;i++){let cycle=(time+i*9)%27;if(cycle>4||reduced.matches)continue;let x=25+seed(i+590)*60,y=125+seed(i+62)*26;for(let j=0;j<2;j++){let age=cycle-j*.55;if(age<0||age>3)continue;c.save();c.globalAlpha=(1-age/3)*.65;c.beginPath();c.ellipse(x,y,1+age*7,.5+age*2.7,0,0,Math.PI*2);c.strokeStyle='#d3e6dc';c.lineWidth=.65;c.stroke();c.restore()}if(cycle<.48){let a=cycle/.48;ellipse(c,x+3*a,y-Math.sin(a*Math.PI)*5,1.6,.7,'#c7ddd5')}}
-  c.restore();
-  // Reeds root just outside the southern/eastern waterline.
-  for(let i=0;i<15;i++){let x=4+i*6.8,y=165+Math.sin(i*.48)*3;let sway=Math.sin(time*1.5+i)*1.1;line(c,[[x,y],[x+sway,y-4-seed(i)*4]],'#586945',.9);line(c,[[x,y],[x-2+sway,y-4]],'#83946a',.65);if(i%3===0)ellipse(c,x+sway,y-5-seed(i)*4,.65,1.3,'#987450')}
-  for(let i=0;i<12;i++){let x=5+seed(i+502)*102,y=166+seed(i+33)*5;ellipse(c,x,y,1.8+seed(i+11),1.1,'#b4b1a0')}
- });
+ c.save();c.translate(cam.x,cam.y);c.scale(cam.sx,cam.sy);
+ // A continuous world-space landmass underneath the lake and town, never
+ // scaled or panned independently of the buildings and walking paths.
+ c.beginPath();c.moveTo(-800,25);c.bezierCurveTo(-350,-2,-210,-38,-110,-25);c.bezierCurveTo(15,-43,105,-9,180,-20);c.bezierCurveTo(300,-47,383,-27,470,-8);c.bezierCurveTo(600,-30,680,-20,1100,20);c.lineTo(1100,900);c.lineTo(-800,900);c.closePath();c.fillStyle=grad(c,0,-38,0,435,'#899d83','#596f55');c.fill();
+ // Bands of ground cover soften the join with distant hills without covering water.
+ for(let i=0;i<34;i++){let x=-260+seed(i+1808)*990,y=-22+seed(i+1901)*43;if(x<85&&y>0)continue;ellipse(c,x,y,8+seed(i+31)*22,2+seed(i+32)*5,'#617e6355')}
+ for(let i=0;i<23;i++){let x=-230+seed(i+208)*920,y=-15+seed(i+201)*19;if(x<85&&x>-245)continue;tree(c,x,y,.30+seed(i+230)*.23,time,'#4e705d')}
+ townPreviewLake(c,t);
+ c.restore();
 }
 const townPreviewTrailCell=10;
 function townPreviewTrailStrength(cell,t,day){
