@@ -3228,6 +3228,30 @@ function rollCrossroadsLoot(world,tier=0,depth=0,luck=10,random=gameplayRandom,o
  return result;
 }
 
+
+// Brickwarden rewards are rolled once after victory; fragments cannot each drop boss loot.
+const brickwardenLootProfiles=[
+ {orbs:[.65,.20],orbRanks:[.90,.095,.005],logs:1,extraLogs:[.45],logRanks:[.91,.085,.005],gearRanks:[.91,.085,.005]},
+ {orbs:[.82,.38],orbRanks:[.83,.155,.015],logs:1,extraLogs:[.75,.25],logRanks:[.84,.145,.015],gearRanks:[.84,.145,.015]},
+ {orbs:[1,.62,.22],orbRanks:[.72,.25,.03],logs:2,extraLogs:[.55],logRanks:[.75,.225,.025],gearRanks:[.73,.24,.03]},
+ {orbs:[1,.85,.45],orbRanks:[.60,.35,.05],logs:2,extraLogs:[.85,.35],logRanks:[.64,.315,.045],gearRanks:[.60,.35,.05]}
+];
+function brickwardenRewardRank(weights,luck,random){
+ // Luck shifts rare/epic/legendary odds slightly but never removes the Rare floor.
+ const boost=Math.max(-.12,Math.min(.25,((Number(luck)||10)-10)*.005)),w=[weights[0],weights[1]*(1+boost),weights[2]*(1+boost*1.5)],roll=random()*w.reduce((a,b)=>a+b,0);
+ return roll<w[0]?2:roll<w[0]+w[1]?3:4;
+}
+function rollBrickwardenLoot(tier=0,luck=10,random=gameplayRandom,options={}){
+ tier=Math.max(0,Math.min(3,Math.floor(tier)||0));
+ const p=brickwardenLootProfiles[tier],result=[],worlds=(options.worlds||[]).filter(w=>crossroadsGearCatalog.some(d=>d.world===w)),world=()=>worlds.length?worlds[Math.min(worlds.length-1,Math.floor(random()*worlds.length))]:'General';
+ const rank=w=>brickwardenRewardRank(w,luck,random);
+ for(const chance of p.orbs)if(chance===1||random()<chance){const orb=makeLootOrb(gearRarityTiers[rank(p.orbRanks)]);orb.crossroadsOrigin={world:world(),tier,depth:4};result.push(orb);}
+ let logs=p.logs;for(const chance of p.extraLogs)if(random()<chance)logs++;
+ for(let i=0;i<logs;i++)result.push(makeTimberLog(gearRarityTiers[rank(p.logRanks)]));
+ const gear=rollCrossroadsGear(world(),tier,4,luck,random,{rank:rank(p.gearRanks)});result.push(gear);
+ return result.map(i=>({...i,brickwardenReward:true}));
+}
+
 const normalFoodPool=lesserItemDefs.filter(d=>cookingFoodIds.has(d.id)&&!isChristmasFoodDef(d)&&!d.crossroadsOnly);
 const normalNonFoodPool=lesserItemDefs.filter(d=>!cookingFoodIds.has(d.id)&&!d.eventOnly);
 function foodProgress(run){
@@ -10629,7 +10653,7 @@ function crossroadsLab(){
  function brickBossPreview(award=false,rank=session.tier){
   stopForest();forestSelection=null;choice=null;
   const trialSession=session,tier=Math.max(0,Math.min(3,rank)),model=brickTrialModel(tier),reward=model.reward;
-  detail.innerHTML='<div class="stack atlas-detail"><div class="row spread"><span class="eyebrow">Admin · Guardian trial</span><button class="small ghost" data-cr="detailClose" aria-label="Close">×</button></div><div class="row spread"><h2 id="crDetailTitle">The Brickwarden</h2><small>'+esc(levels[tier][0])+'</small></div><canvas width="960" height="480" style="width:100%;height:auto;border-radius:8px" aria-label="The Brickwarden arena"></canvas><div class="expedition-layout" style="width:100%;margin:0"><div data-brick-single hidden><div class="row spread"><b>The Brickwarden</b><small data-brick-hp-text>Guardian dormant</small></div><div class="bar progress" style="height:12px;background:#412b29"><i data-brick-hp style="width:100%;background:linear-gradient(90deg,#ae382b,#ef8152)"></i></div></div><div data-brick-group hidden class="current-encounter monster"><div class="encounter-heading"><span class="encounter-symbol" aria-hidden="true">⚔</span><div><h3>Brickwarden Fragments</h3><small>Combat</small></div></div><div class="encounter-details"><div class="enemy-group-grid">'+Array.from({length:4},(_,i)=>'<div class="group-enemy-card '+(i===0?'front':'rear')+'"><b>Brick Fragment</b><small data-fragment-hp="'+i+'"></small>'+enemyHealthTrack(i)+'</div>').join('')+'</div></div></div></div><div class="row spread"><span><span aria-hidden="true">🧱</span> <b data-brick-count>0</b> / '+reward+' Bricks</span><small data-brick-status>Walking toward the citadel</small></div><div data-brick-result class="stack" hidden></div><small>Automatic combat preview · Invulnerable hero · Bricks awarded only on victory'+(award?'':' · No map rewards in preview')+'</small><div class="row"><button class="ghost" data-brick-pause>Pause</button><button class="ghost" data-brick-restart>Restart</button><button class="primary" data-cr="detailClose">Close</button></div></div>';
+  detail.innerHTML='<div class="stack atlas-detail"><div class="row spread"><span class="eyebrow">Admin · Guardian trial</span><button class="small ghost" data-cr="detailClose" aria-label="Close">×</button></div><div class="row spread"><h2 id="crDetailTitle">The Brickwarden</h2><small>'+esc(levels[tier][0])+'</small></div><canvas width="960" height="480" style="width:100%;height:auto;border-radius:8px" aria-label="The Brickwarden arena"></canvas><div class="expedition-layout" style="width:100%;margin:0"><div data-brick-single hidden><div class="row spread"><b>The Brickwarden</b><small data-brick-hp-text>Guardian dormant</small></div><div class="bar progress" style="height:12px;background:#412b29"><i data-brick-hp style="width:100%;background:linear-gradient(90deg,#ae382b,#ef8152)"></i></div></div><div data-brick-group hidden class="current-encounter monster"><div class="encounter-heading"><span class="encounter-symbol" aria-hidden="true">⚔</span><div><h3>Brickwarden Fragments</h3><small>Combat</small></div></div><div class="encounter-details"><div class="enemy-group-grid">'+Array.from({length:4},(_,i)=>'<div class="group-enemy-card '+(i===0?'front':'rear')+'"><b>Brick Fragment</b><small data-fragment-hp="'+i+'"></small>'+enemyHealthTrack(i)+'</div>').join('')+'</div></div></div></div><div class="row spread"><span><span aria-hidden="true">🧱</span> <b data-brick-count>0</b> / '+reward+' Bricks</span><small data-brick-status>Walking toward the citadel</small></div><div data-brick-result class="stack" hidden></div><small>Automatic combat preview · Invulnerable hero · Bricks and guardian loot awarded only on victory'+(award?'':' · No map rewards in preview')+'</small><div class="row"><button class="ghost" data-brick-pause>Pause</button><button class="ghost" data-brick-restart>Restart</button><button class="primary" data-cr="detailClose">Close</button></div></div>';
   if(!detail.open)detail.showModal();
   const cv=detail.querySelector('canvas'),c=cv.getContext('2d'),hp=detail.querySelector('[data-brick-hp]'),hpText=detail.querySelector('[data-brick-hp-text]'),single=detail.querySelector('[data-brick-single]'),group=detail.querySelector('[data-brick-group]'),countText=detail.querySelector('[data-brick-count]'),status=detail.querySelector('[data-brick-status]'),result=detail.querySelector('[data-brick-result]'),fragTracks=[...group.querySelectorAll('[data-enemy-hp]')],fragTexts=[...group.querySelectorAll('[data-fragment-hp]')];
   const hero={gear:{},skin:0,hair:0,outfit:0,body:0,facial:0,destiny:{}},rng=i=>{let v=Math.sin(i*127.1+173+tier*41)*43758.5453;return v-Math.floor(v)},clamp01=x=>Math.max(0,Math.min(1,x)),ease=x=>clamp01(x)**2*(3-2*clamp01(x));
@@ -10741,8 +10765,10 @@ function crossroadsLab(){
   function finishTrial(){
    if(claimed)return;claimed=true;
    let won=award&&allowed()&&session===trialSession&&!session.complete&&session.tier===tier&&session.path.length===5;
-   if(won){session.complete=true;session.bricks+=reward;session.unlocked=Math.max(session.unlocked,Math.min(3,tier+1));paint()}
-   result.hidden=false;result.innerHTML='<b class="gold">The Brickwarden has fallen</b><span>🧱 '+reward+' Bricks '+(won?'awarded to this test expedition':'recovered in preview')+'</span><small>'+(won&&tier<3?'Next Planewalking difficulty unlocked.':'Guardian defeated. No additional reward for restarting this preview.')+'</small>';
+   const worlds=trialSession.path.map((i,stage)=>trialSession.rows[stage]?.[i]?.b?.[0]).filter(Boolean),already=trialSession.complete&&trialSession.tier===tier&&Array.isArray(trialSession.brickLoot);
+   const drops=already?trialSession.brickLoot:rollBrickwardenLoot(tier,10,Math.random,{worlds});
+   if(won){session.complete=true;session.bricks+=reward;session.brickLoot=drops;session.unlocked=Math.max(session.unlocked,Math.min(3,tier+1));paint()}
+   result.hidden=false;result.innerHTML='<b class="gold">The Brickwarden has fallen</b><span>🧱 '+reward+' Bricks '+(won?'awarded to this test expedition':already?'previously recovered':'recovered in preview')+'</span><h3>'+(won?'Guardian loot · Test only':already?'Previously recovered guardian loot':'Sample guardian loot · Preview only')+'</h3>'+drops.map(crossroadsGearRow).join('')+'<small>'+(won&&tier<3?'Next Planewalking difficulty unlocked.':'Guardian defeated. No additional reward for restarting this preview.')+'</small>';
   }
   function frame(now){
    if(!allowed()||!detail.open||!cv.isConnected||session!==trialSession){stopForest();return}
