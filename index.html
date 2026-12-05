@@ -11169,17 +11169,25 @@ function townRelocateBuilding(p,target,source,freeTest=false){
 function townPreviewFutureBuildings(){
  return '<small>Town buildings</small><div class="row" style="flex-wrap:wrap">'+Array.from({length:4},(_,i)=>btn('Coming soon','futureTownBuilding'+i,'small',true)).join('')+'</div>';
 }
-function townPreviewMoveMarkup(p,target,open,choice,error){
- let html='<div class="stack" style="align-items:flex-start">'+btn('Move','moveBuilding','small')+'</div>';
- if(!open)return html;
- html+='<div class="section stack"><small>Choose the work building to move here. The old location becomes ordinary housing.</small><small>550 gold + 100 wood + 10 bricks · <b>Free in admin testing</b></small>';
+function townRelocationCostText(){
+ const {gold,wood,bricks}=townRelocationCost;
+ return gold+' gold + '+wood+' wood + '+bricks+' bricks';
+}
+function townPreviewMoveMarkup(){
+ return '<div class="stack" style="align-items:flex-start">'+btn('<b>Move Building</b><small style="display:block;margin-top:3px">'+townRelocationCostText()+'</small><small style="display:block">Free in admin testing</small>','moveBuilding','small')+'</div>';
+}
+function townPreviewMoveOptions(p,target,choice,error){
+ const action=(label,key,cls,disabled=false)=>btn(label,key,cls,disabled).replace('data-act=','data-mip-act=');
+ let html='<div class="row spread"><h2 id="townMoveBuildingTitle">Move Building</h2>'+action('×','cancelMove','ghost small')+'</div><small>Choose the work building to move to this plot. Its previous plot becomes ordinary housing.</small><div class="section stack" style="gap:4px"><b>'+townRelocationCostText()+'</b><small>Free in admin testing. No resources are spent before confirmation.</small></div>';
  const houses=p.houses.filter(h=>h!==target&&h.job&&townRelocatableJobs.has(h.job));
  if(!houses.length)html+='<small>No work buildings available.</small>';
- for(let source of houses){let plan=townRelocationPlan(p,target,source),name=esc(buildingName(p,source)),id=esc(source.id),label=name+' · Level '+buildingLevel(source);html+='<div class="stack" style="gap:3px">'+btn((choice===source.id?'✓ ':'')+label,'chooseMove:'+id,'small'+(choice===source.id?' primary':''),!plan.ok)+(plan.ok?'':'<small class="dangertext">'+esc(plan.reason)+'</small>')+'</div>'}
- if(choice){let source=houses.find(h=>h.id===choice);if(source){let plan=townRelocationPlan(p,target,source);html+='<small>Move '+esc(buildingName(p,source))+' here? Its current plot becomes a normal house.</small>'+btn('Confirm move · Free','confirmMove','primary small',!plan.ok)}}
+ for(let source of houses){let plan=townRelocationPlan(p,target,source),label=esc(buildingName(p,source))+' · Level '+buildingLevel(source),selected=choice===source.id;html+='<div class="stack" style="gap:3px">'+action((selected?'✓ ':'')+label,'chooseMove:'+esc(source.id),'small'+(selected?' primary':''),!plan.ok).replace('<button ','<button aria-pressed="'+selected+'" ')+(plan.ok?'':'<small class="dangertext">'+esc(plan.reason)+'</small>')+'</div>'}
+ let source=houses.find(h=>h.id===choice),plan=source?townRelocationPlan(p,target,source):null;
+ if(source)html+='<small>Move '+esc(buildingName(p,source))+' here? Its current plot becomes a normal house.</small>';
  if(error)html+='<small class="dangertext" role="status">'+esc(error)+'</small>';
- return html+btn('Cancel','cancelMove','ghost small')+'</div>';
+ return html+'<div class="row" style="flex-wrap:wrap">'+action('Cancel','cancelMove','ghost small')+action('Confirm move · Free','confirmMove','primary small',!plan?.ok)+'</div>';
 }
+
 
 function townPreviewEase(x){x=clamp(x,0,1);return x*x*(3-2*x)}
 function townMoveInCamera(q,focus=0,panX=0,panY=0){
@@ -11324,9 +11332,10 @@ function townPreviewDrawDetail(c,o,t){
 }
 
 const townMoveInPreview=(()=>{
- let dialog=null,canvas=null,status=null,move=null,summary=null,build=null,viewButton=null,menu=null,selected=null,menuAt=-1,frameId=0,p=null,runtime=null,owner=null,source=null,enteredAt=null,lastTime=0,t=0,zoom=0,enter=0,focus=0,cameraTween=null,closeView=false,panX=0,panY=0,drag=null,suppressClick=false,moveOpen=false,moveChoice=null,moveError='',pending=false,epoch=0;
+ let dialog=null,canvas=null,status=null,move=null,summary=null,build=null,viewButton=null,menu=null,moveDialog=null,selected=null,menuAt=-1,frameId=0,p=null,runtime=null,owner=null,source=null,enteredAt=null,lastTime=0,t=0,zoom=0,enter=0,focus=0,cameraTween=null,closeView=false,panX=0,panY=0,drag=null,suppressClick=false,moveOpen=false,moveChoice=null,moveError='',pending=false,epoch=0;
  const allowed=()=>owner!==null&&owner===accountId&&accountMode==='account'&&daTab==='testing'&&$('divineAdminDialog').open&&state===source&&screen==='camp'&&!state.run&&!state.pendingResult;
  function restoreSource(filled=false){
+  closeMoveMenu();
   p=JSON.parse(JSON.stringify(source));runtime=null;t=0;lastTime=0;enteredAt=null;zoom=0;enter=0;focus=0;cameraTween=null;closeView=false;panX=0;panY=0;drag=null;suppressClick=false;if(canvas){canvas.style.touchAction='manipulation';canvas.style.cursor='default'}if(viewButton){viewButton.hidden=true;viewButton.textContent='Close view'}
   p.homeUpgraded=true;p.homePhaseTwo={stage:'waiting',bricks:0};p.homeBuild=null;p.bricks=phaseTwoBricksRequired;p.previewExpanded=false;p.previewStumpDays=Object.fromEntries((p.felledTrees||[]).map(id=>[id,p.days||0]));selected=null;moveOpen=false;moveChoice=null;moveError='';menuAt=-1;if(menu)menu.replaceChildren();
   if(filled){
@@ -11347,6 +11356,7 @@ const townMoveInPreview=(()=>{
   try{if(p.previewExpanded)housingPlots.push(...townPreviewExtraPlots);return fn()}finally{housingPlots.length=plotCount;runtime=townScene;townScene=realScene;state=real;selectedHouse=realSelected;townMoveInSandbox=false}
  }
  function stop(){
+  closeMoveMenu();
   epoch++;if(frameId)cancelAnimationFrame(frameId);frameId=0;townMoveInLabOpen=false;p=null;runtime=null;source=null;owner=null;enteredAt=null;pending=false;
   if(dialog?.open)dialog.close();
  }
@@ -11366,13 +11376,30 @@ const townMoveInPreview=(()=>{
   frameId=requestAnimationFrame(tickFrame)
  }
 
+ function closeMoveMenu(){
+  moveOpen=false;moveChoice=null;moveError='';if(moveDialog?.open)moveDialog.close();
+ }
+ function paintMoveMenu(target){
+  if(!moveOpen||!target){if(moveOpen||moveDialog?.open)closeMoveMenu();return;}
+  if(!moveDialog){
+   moveDialog=document.createElement('dialog');moveDialog.id='townMoveBuildingDialog';moveDialog.className='game-dialog';moveDialog.setAttribute('aria-labelledby','townMoveBuildingTitle');moveDialog.style.cssText='width:min(440px,calc(100% - 24px));max-height:85dvh;box-sizing:border-box;overscroll-behavior:contain';
+   moveDialog.addEventListener('click',e=>{const b=e.target.closest('[data-mip-act]');if(b)menuAction(b)});
+   moveDialog.addEventListener('cancel',e=>{e.preventDefault();closeMoveMenu()});
+   document.body.append(moveDialog);
+  }
+  const markup='<div class="stack">'+townPreviewMoveOptions(p,target,moveChoice,moveError)+'</div>';
+  if(moveDialog.dataset.markup!==markup){moveDialog.dataset.markup=markup;moveDialog.innerHTML=markup;}
+  if(!moveDialog.open)moveDialog.showModal();
+ }
  function paintMenu(){
   if(!menu||!p)return;
-  if(!selected){menu.replaceChildren();return}
+  if(!selected){closeMoveMenu();menu.replaceChildren();return}
   isolated(()=>{
    let markup=houseDetailsBase();
-   if(p.previewExpanded){let target=p.houses.find(h=>h.id===selected&&!h.ready&&!h.job);if(target){markup=markup.replace('<small>Choose a building type</small>',()=>townPreviewMoveMarkup(p,target,moveOpen,moveChoice,moveError)+'<small>Choose a building type</small>');markup=markup.replace(/<\/div>$/,()=>townPreviewFutureBuildings()+'</div>')}}
-   if(!markup){selected=null;menu.replaceChildren();return}
+   const target=p.previewExpanded?p.houses.find(h=>h.id===selected&&!h.ready&&!h.job):null;
+   if(target){markup=markup.replace('<small>Choose a building type</small>',()=>townPreviewMoveMarkup()+'<small>Choose a building type</small>');markup=markup.replace(/<\/div>$/,()=>townPreviewFutureBuildings()+'</div>')}
+   if(!markup){selected=null;closeMoveMenu();menu.replaceChildren();return}
+   paintMoveMenu(target);
    // Never dispatch live application actions or open a live-account dialog.
    // Reuse the game's actual building markup and keep IDs local to the preview.
    let tpl=document.createElement('template');tpl.innerHTML=markup;
@@ -11392,21 +11419,21 @@ const townMoveInPreview=(()=>{
    let candidates=p.houses.filter(h=>!h.ready).map(h=>({id:h.id,b:buildingBounds(h),depth:housingPlots[h.plot][1]+14}));
    candidates.push({id:'home',b:{l:170,r:284,t:40,b:177},depth:172},{id:'campfire',b:{l:239,r:278,t:179,b:212},depth:213});
    const hit=candidates.filter(o=>x>=o.b.l&&x<=o.b.r&&y>=o.b.t&&y<=o.b.b).sort((a,b)=>b.depth-a.depth)[0];
-   if(selected!==hit?.id){moveOpen=false;moveChoice=null;moveError=''}selected=hit?.id||null;
+   if(selected!==hit?.id)closeMoveMenu();selected=hit?.id||null;
   });
   menu.dataset.markup='';paintMenu();if(selected)menu.scrollIntoView({block:'nearest',behavior:'smooth'});
  }
  function menuAction(b){
   if(!allowed()||b.disabled)return;
   let [a,v]=b.dataset.mipAct.split(':');
-  if(a==='closeHouse'){selected=null;moveOpen=false;moveChoice=null;moveError='';menu.dataset.markup='';paintMenu();return}
+  if(a==='closeHouse'){selected=null;closeMoveMenu();menu.dataset.markup='';paintMenu();return}
   if(['moveBuilding','chooseMove','confirmMove','cancelMove'].includes(a)){
    if(!p.previewExpanded)return;
-   if(a==='moveBuilding'){moveOpen=!moveOpen;moveChoice=null;moveError=''}
-   else if(a==='cancelMove'){moveOpen=false;moveChoice=null;moveError=''}
+   if(a==='moveBuilding'){if(!p.houses.some(h=>h.id===selected&&!h.ready&&!h.job))return;moveOpen=true;moveChoice=null;moveError=''}
+   else if(a==='cancelMove'){closeMoveMenu()}
    else if(a==='chooseMove'&&moveOpen){moveChoice=v;moveError=''}
-   else if(a==='confirmMove'&&moveOpen&&moveChoice){let result=isolated(()=>townRelocateBuilding(p,p.houses.find(h=>h.id===selected),p.houses.find(h=>h.id===moveChoice),true));if(result.ok){selected=result.building.id;moveOpen=false;moveChoice=null;moveError='';updateBuildControl()}else moveError=result.reason}
-   menu.dataset.markup='';paintMenu();return;
+   else if(a==='confirmMove'&&moveOpen&&moveChoice){let result=isolated(()=>townRelocateBuilding(p,p.houses.find(h=>h.id===selected),p.houses.find(h=>h.id===moveChoice),true));if(result.ok){selected=result.building.id;closeMoveMenu();updateBuildControl()}else moveError=result.reason}
+   paintMenu();return;
   }
   isolated(()=>{
    let h=p.houses.find(h=>h.id===selected&&!h.ready);
