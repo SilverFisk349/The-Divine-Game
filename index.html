@@ -5610,7 +5610,9 @@ function makeCrossroadsEnemy(world,name,tier=0,depth=0,random=Math.random,groupS
  tier=clamp(Math.floor(tier)||0,0,3);depth=clamp(Math.floor(depth)||0,0,4);
  const choose=(a,b)=>a+Math.floor(random()*(b-a+1)),m={...f,base:f.name,kind:'normal',size:1,crossroadsTier:tier,crossroadsDepth:depth},p=crossroadsApplyWorldCombat(rollMonsterStats(m,2,1,choose),f,tier);
  const hpFactor=[1,1.22,1.49,1.80][tier]*(1+depth*.055),powerFactor=[1,1.14,1.29,1.46][tier]*(1+depth*.035),packFactor=1-Math.max(0,Math.min(3,groupSize-1))*.065;
- p.maxHP=Math.max(1,Math.round(p.maxHP*hpFactor*packFactor));p.attackPower=Math.max(1,Math.round(p.attackPower*powerFactor*packFactor));p.magicDamage=Math.round(p.magicDamage*powerFactor*packFactor);p.maxMP=Math.round(p.maxMP*(1+tier*.12));p.xp=Math.round(p.xp*(1+tier*.16+depth*.035));p.attackInterval=Math.max(1.15,Math.round(p.attackInterval*(1-tier*.035)*100)/100);
+ // Larger packs retain their HP and numbers, but their combined attack pressure must not scale unchecked.
+ const groupDamageFactor=[1,1,.90,.80][Math.max(0,Math.min(3,groupSize-1))],regionalPhysicalFactor=world==='Rocky Wasteland'?.90:1;
+ p.maxHP=Math.max(1,Math.round(p.maxHP*hpFactor*packFactor));p.attackPower=Math.max(1,Math.round(p.attackPower*powerFactor*packFactor*groupDamageFactor*regionalPhysicalFactor));p.magicDamage=Math.round(p.magicDamage*powerFactor*packFactor*groupDamageFactor);p.maxMP=Math.round(p.maxMP*(1+tier*.12));p.xp=Math.round(p.xp*(1+tier*.16+depth*.035));p.attackInterval=Math.max(1.15,Math.round(p.attackInterval*(1-tier*.035)*100)/100);
  return {...m,...p,dexterity:p.stats.DEX,hp:p.maxHP,max:p.maxHP,atk:p.attackPower,mana:p.maxMP,maxMana:p.maxMP,attackCount:0,damageFactor:monsterBalance.damage};
 }
 // Shared attack decisions for the preview and the ordinary combat engine. Healing is limited by mana and cadence.
