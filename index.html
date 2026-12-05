@@ -2539,7 +2539,7 @@ function assignResident(p,h){if(h.job&&h.job!=='storage'){villagerReassign(p);re
 function migrateSettlement(p){p.townProps=Array.isArray(p.townProps)?p.townProps.filter(o=>o&&['statue','tower','well'].includes(o.kind)&&Number.isInteger(o.plot)&&housingPlots[o.plot]):[];p.wood=Math.max(0,Math.floor(Number(p.wood)||0));if(!Array.isArray(p.villagers)){let count=Math.max(0,(p.population||1)-1);p.villagers=[];for(let i=0;i<count;i++)addVillager(p)}if(!Array.isArray(p.houses)){let count=Math.min(p.huts||0,housingPlots.length);p.houses=[];for(let i=0;i<count;i++){let h={id:uid(),plot:i,job:null,started:0,ready:0,residentId:null};p.houses.push(h);assignResident(p,h)}}let jobs=new Set();for(let h of p.houses){if(!Number.isFinite(h.investedGold)||h.investedGold<0)h.investedGold=25+(h.job==='storage'?1000*Math.max(0,buildingLevel(h)-1):0);if(['potion','storage','woodcutter','orbHandler','temple'].includes(h.job)){if(jobs.has(h.job))h.job=null;else{jobs.add(h.job);h[buildingTypes[h.job].levelKey]=buildingLevel(h);if(h.job==='storage'){h.residentId=null;h.partnerId=null;h.discipleId=null}}}}p.felledTrees=Array.isArray(p.felledTrees)?[...new Set(p.felledTrees.filter(i=>Number.isInteger(i)&&i>=1&&i<=10))]:[];updateHome(p,false);if(p.homeBuild){p.homeBuild.duration=Math.max(10,Number(p.homeBuild.duration)||10);p.homeBuild.elapsed=clamp(Number(p.homeBuild.elapsed)||0,0,p.homeBuild.duration)}p.huts=p.houses.filter(h=>!h.ready).length;p.population=1+p.villagers.length;villagerReassign(p);pruneTownProps(p);pruneTownPlants(p);pruneTownSnowmen(p);updateTownShops(p);return p}
 function startHouseConstruction(h,duration,now=Date.now()){h.started=now;h.ready=now+duration;h.buildDuration=duration;h.buildProgress=0;h.buildLast=now;delete h.builder}
 function constructionWorkRate(count){const n=Math.max(0,Math.min(6,Math.floor(Number(count)||0)));return 1+.85*n+.15*n*(n-1)}
-function completeHousing(p,now=Date.now()){let changed=false;for(let h of p.houses){if(h.ready&&h.buildDuration){let elapsed=Math.max(0,now-(h.buildLast||now));let helpers=typeof townScene!=='undefined'&&townScene?.owner===p&&screen==='camp'&&!document.hidden&&elapsed<1500?[...townScene.actors.values()].filter(v=>v.group==='houseBuild'&&v.buildHouse===h.id&&v.action==='build'&&townConstructionAvailable(townScene,v,townScene.last)).length:0;h.buildProgress=Math.min(1,(h.buildProgress||0)+elapsed*constructionWorkRate(helpers)/h.buildDuration);h.buildLast=now;h.ready=h.buildProgress>=1-1e-9?now:now+(1-h.buildProgress)*h.buildDuration;}if(h.ready&&h.ready<=now){h.ready=0;delete h.buildDuration;delete h.buildProgress;delete h.buildLast;delete h.builder;villagerReassign(p);if(h.job){if(h.job==='temple'&&!p.templeAppearance)templeSyncChampion(p,currentSharedGraveyard());ensureShopStock(p,h);updateHome(p);}if(!townMoveInSandbox&&p===state&&screen==='camp'){let source=achievementAtHouse(h);achievementHousingSource=source;queueMicrotask(()=>{if(achievementHousingSource===source)achievementHousingSource=null})}changed=true}}p.huts=p.houses.filter(h=>!h.ready).length;return changed}
+function completeHousing(p,now=Date.now()){let changed=false;for(let h of p.houses){if(h.ready&&h.buildDuration){let elapsed=Math.max(0,now-(h.buildLast||now));let helpers=typeof townScene!=='undefined'&&townScene?.owner===p&&screen==='camp'&&!document.hidden&&elapsed<1500?[...townScene.actors.values()].filter(v=>v.group==='houseBuild'&&v.buildHouse===h.id&&v.action==='build'&&townConstructionAvailable(townScene,v,townScene.last)).length:0;h.buildProgress=Math.min(1,(h.buildProgress||0)+elapsed*constructionWorkRate(helpers)/h.buildDuration);h.buildLast=now;h.ready=h.buildProgress>=1-1e-9?now:now+(1-h.buildProgress)*h.buildDuration;}if(h.ready&&h.ready<=now){h.ready=0;delete h.buildDuration;delete h.buildProgress;delete h.buildLast;delete h.builder;delete h.townRelocationBuild;villagerReassign(p);if(h.job){if(h.job==='temple'&&!p.templeAppearance)templeSyncChampion(p,currentSharedGraveyard());ensureShopStock(p,h);updateHome(p);}if(!townMoveInSandbox&&p===state&&screen==='camp'){let source=achievementAtHouse(h);achievementHousingSource=source;queueMicrotask(()=>{if(achievementHousingSource===source)achievementHousingSource=null})}changed=true}}p.huts=p.houses.filter(h=>!h.ready).length;return changed}
 function beginHousing(p,now=Date.now(),freeTest=false){const test=freeTest&&townMoveInSandbox&&p===state;let free=freePlot(p),cost=test?0:housingPrice(p),woodCost=test?0:housingWoodPrice(p);if(!free.length||!test&&!canBuildHousing(p))return false;if(!test){p.gold-=cost;p.wood-=woodCost;destinyRecord(p,'goldSpent',Math.max(0,cost)/100);destinyRecord(p,'woodSpent',Math.max(0,woodCost)/50)}if(test&&p.previewExpanded){const newPlots=free.filter(i=>i>=townPreviewBasePlotCount);if(newPlots.length)free=newPlots}let h={id:uid(),plot:pick(free),job:null,started:now,ready:now+30000,buildDuration:30000,buildProgress:0,buildLast:now,residentId:null,investedGold:cost};p.houses.push(h);pruneTownProps(p);proficiencyPractice(p,'construction',10+Math.min(20,p.houses.length*2),false,'housing');return true}
 /* Hidden shop inventory; one independent replenishment roll per product per in-game day. */
 const shopProductDefs={potion:{healing:{min:10,max:15,restock:.75,levelBonus:.05},mana:{min:10,max:15,restock:.75,levelBonus:.05}}};
@@ -11160,6 +11160,12 @@ function townRelocateBuilding(p,target,source,freeTest=false){
  // ID, level, workers, pending timber, stock, cooldown and all other fields survive.
  const oldPlot=source.plot;source.plot=target.plot;target.plot=oldPlot;
  if(!free){p.gold-=cost.gold;p.wood-=cost.wood;p.bricks-=cost.bricks;}
+ // Both plots become real construction sites; neither completed building teleports.
+ // The normal house-build AI recruits helpers, accelerates progress and draws the
+ // actual building as it is reconstructed. The original IDs and job data remain.
+ const now=Date.now();
+ for(const h of [source,target]){startHouseConstruction(h,30000,now);h.townRelocationBuild=true;}
+ p.huts=p.houses.filter(h=>!h.ready).length;
  // Villagers first remain associated with their previous physical location.
  // The existing moving-house routine then takes workers to their new workplace.
  for(let v of p.villagers){if(v.villageHome===source.id)v.villageHome=target.id;else if(v.villageHome===target.id)v.villageHome=source.id}
@@ -11178,7 +11184,7 @@ function townPreviewMoveMarkup(){
 }
 function townPreviewMoveOptions(p,target,choice,error){
  const action=(label,key,cls,disabled=false)=>btn(label,key,cls,disabled).replace('data-act=','data-mip-act=');
- let html='<div class="row spread"><h2 id="townMoveBuildingTitle">Move Building</h2>'+action('×','cancelMove','ghost small')+'</div><small>Choose the work building to move to this plot. Its previous plot becomes ordinary housing.</small><div class="section stack" style="gap:4px"><b>'+townRelocationCostText()+'</b><small>Free in admin testing. No resources are spent before confirmation.</small></div>';
+ let html='<div class="row spread"><h2 id="townMoveBuildingTitle">Move Building</h2>'+action('×','cancelMove','ghost small')+'</div><small>Choose the work building to move to this plot. Its previous plot becomes ordinary housing. Villagers rebuild both plots using the normal construction process.</small><div class="section stack" style="gap:4px"><b>'+townRelocationCostText()+'</b><small>Free in admin testing. No resources are spent before confirmation.</small></div>';
  const houses=p.houses.filter(h=>h!==target&&h.job&&townRelocatableJobs.has(h.job));
  if(!houses.length)html+='<small>No work buildings available.</small>';
  for(let source of houses){let plan=townRelocationPlan(p,target,source),label=esc(buildingName(p,source))+' · Level '+buildingLevel(source),selected=choice===source.id;html+='<div class="stack" style="gap:3px">'+action((selected?'✓ ':'')+label,'chooseMove:'+esc(source.id),'small'+(selected?' primary':''),!plan.ok).replace('<button ','<button aria-pressed="'+selected+'" ')+(plan.ok?'':'<small class="dangertext">'+esc(plan.reason)+'</small>')+'</div>'}
@@ -11432,7 +11438,7 @@ const townMoveInPreview=(()=>{
    if(a==='moveBuilding'){if(!p.houses.some(h=>h.id===selected&&!h.ready&&!h.job))return;moveOpen=true;moveChoice=null;moveError=''}
    else if(a==='cancelMove'){closeMoveMenu()}
    else if(a==='chooseMove'&&moveOpen){moveChoice=v;moveError=''}
-   else if(a==='confirmMove'&&moveOpen&&moveChoice){let result=isolated(()=>townRelocateBuilding(p,p.houses.find(h=>h.id===selected),p.houses.find(h=>h.id===moveChoice),true));if(result.ok){selected=result.building.id;closeMoveMenu();updateBuildControl()}else moveError=result.reason}
+   else if(a==='confirmMove'&&moveOpen&&moveChoice){let result=isolated(()=>townRelocateBuilding(p,p.houses.find(h=>h.id===selected),p.houses.find(h=>h.id===moveChoice),true));if(result.ok){selected=null;closeMoveMenu();updateBuildControl();canvas.scrollIntoView({block:'nearest',behavior:reduced.matches?'auto':'smooth'})}else moveError=result.reason}
    paintMenu();return;
   }
   isolated(()=>{
@@ -11453,7 +11459,8 @@ const townMoveInPreview=(()=>{
   build.disabled=!count;
   build.textContent=count?'Build Housing · Free':'All building plots occupied';
   const n=p.houses.filter(h=>h.ready).length;
-  summary.textContent=p.houses.length+' buildings'+(n?' ('+n+' building)':'')+' · '+count+' free plots · '+p.villagers.length+' villagers · Day '+(p.days||1);
+  const relocating=p.houses.filter(h=>h.ready&&h.townRelocationBuild);
+  summary.textContent=p.houses.length+' buildings'+(n?' ('+n+' building)':'')+' · '+count+' free plots · '+p.villagers.length+' villagers · Day '+(p.days||1)+(relocating.length?' · Relocation: '+relocating.length+' plot'+(relocating.length===1?'':'s')+' rebuilding':'');
  }
  function addTestHousing(){
   if(!allowed()||!p)return;
