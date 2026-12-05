@@ -5568,18 +5568,18 @@ function crossroadsDrawAegis(c,e,x,y,rx,ry,time){
 
 // World ecology and difficulty-specific elemental defenses.
 const crossroadsWorldCombat={
- 'Ashlands':{element:'Fire',weak:'Cold',targets:[105,88,110],stats:{INT:2,STR:2},native:[0,1,2],text:'Fire magic and burning melee attacks. Cold is effective.'},
- 'Poison Marsh':{element:'Poison',weak:'Fire',targets:[95,110,105],stats:{CON:3,WIS:1},native:[1,2],text:'Poison attacks, regeneration and life steal. Fire burns through their defenses.'},
- 'Dark Forest':{stats:{CON:2,DEX:2,AGI:2},armor:2,weak:'Fire',text:'Armored roots, quick stalkers and protective casters. Fire is effective against living wood.'},
- 'Frozen Pass':{element:'Cold',weak:'Fire',targets:[92,110,100],stats:{AGI:3,DEX:1},native:[0,1,2],text:'Cold attacks, fast wolves and frozen armor. Fire melts their defenses.'},
- 'Haunted Ruins':{element:'Dark',weak:'Holy',targets:[110,88,105],stats:{WIS:3,INT:2},native:[0],text:'Dark magic, soul draining and magical defenses. Holy damage counters them.'},
- 'Storm Highlands':{element:'Lightning',weak:'Cold',targets:[92,110,105],stats:{DEX:3,AGI:3},native:[0,1,2],text:'Rapid lightning attacks, high agility and mana drain. Cold is their elemental weakness.'},
- 'Crystal Caverns':{stats:{CON:2,WIS:2},armor:3,weak:'Lightning',arcaneTargets:[65,40,105],text:'Crystal armor and Arcane magic. Lightning exploits crystal defenses; the wisp resists Arcane.'},
- 'Rocky Wasteland':{stats:{STR:4,CON:3},armor:5,weak:'Lightning',text:'Heavy physical blows, thick armor and slow stone creatures. Lightning exploits cracks in the stone.'},
- 'Mushroom Hollow':{element:'Poison',weak:'Fire',targets:[88,105,110],stats:{WIS:3,CON:2},native:[1,2],text:'Poison spores, healing fungi and rot. Fire is especially effective.'},
- 'Forgotten Desert':{stats:{INT:3,DEX:2},armor:2,weak:'Cold',text:'Armored sentinels, fast raiders and mana-draining Arcane sand magic. Cold counters them.'},
- 'Sunlit Sanctum':{element:'Holy',weak:'Dark',targets:[105,88,110],stats:{WIS:3,INT:2},native:[0,2],text:'Holy magic, radiant strikes and healing. Dark damage counters their light.'},
- 'The Dung Depths':{element:'Poison',weak:'Fire',targets:[110,100,88],stats:{CON:3,STR:1},native:[0,2],text:'Toxic sludge, sturdy bodies and life steal. Fire burns away their foul defenses.'}
+ 'Ashlands':{element:'Fire',weak:'Cold',targets:[105,88,110],stats:{INT:2,STR:2},native:[0,1,2],text:'Fire magic and burning melee attacks.'},
+ 'Poison Marsh':{element:'Poison',weak:'Fire',targets:[95,110,105],stats:{CON:3,WIS:1},native:[1,2],text:'Poison attacks, regeneration and life steal.'},
+ 'Dark Forest':{stats:{CON:2,DEX:2,AGI:2},armor:2,weak:'Fire',text:'Armored roots, quick stalkers and protective casters.'},
+ 'Frozen Pass':{element:'Cold',weak:'Fire',targets:[92,110,100],stats:{AGI:3,DEX:1},native:[0,1,2],text:'Cold attacks, fast wolves and frozen armor.'},
+ 'Haunted Ruins':{element:'Dark',weak:'Holy',targets:[110,88,105],stats:{WIS:3,INT:2},native:[0],text:'Dark magic, soul draining and magical defenses.'},
+ 'Storm Highlands':{element:'Lightning',weak:'Cold',targets:[92,110,105],stats:{DEX:3,AGI:3},native:[0,1,2],text:'Rapid lightning attacks, high agility and mana drain.'},
+ 'Crystal Caverns':{stats:{CON:2,WIS:2},armor:3,weak:'Lightning',arcaneTargets:[65,40,105],text:'Crystal armor and Arcane magic. The wisp resists Arcane.'},
+ 'Rocky Wasteland':{stats:{STR:4,CON:3},armor:5,weak:'Lightning',text:'Heavy physical blows, thick armor and slow stone creatures.'},
+ 'Mushroom Hollow':{element:'Poison',weak:'Fire',targets:[88,105,110],stats:{WIS:3,CON:2},native:[1,2],text:'Poison spores, healing fungi and rot.'},
+ 'Forgotten Desert':{stats:{INT:3,DEX:2},armor:2,weak:'Cold',text:'Armored sentinels, fast raiders and mana-draining Arcane sand magic.'},
+ 'Sunlit Sanctum':{element:'Holy',weak:'Dark',targets:[105,88,110],stats:{WIS:3,INT:2},native:[0,2],text:'Holy magic, radiant strikes and healing.'},
+ 'The Dung Depths':{element:'Poison',weak:'Fire',targets:[110,100,88],stats:{CON:3,STR:1},native:[0,2],text:'Toxic sludge, sturdy bodies and life steal.'}
 };
 function crossroadsRankResistance(base,target,tier){return Math.round(base+(target-base)*[0,.34,.68,1][tier]);}
 function crossroadsApplyWorldCombat(p,f,tier){
