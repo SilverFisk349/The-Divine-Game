@@ -2039,9 +2039,9 @@ function destinySkillPower(id,element=null){
 const areaSkillRules={...additionalAreaRules,elementalCataclysm:{limit:Infinity,splash:.7},divineJudgment:{limit:2,splash:.65},sweepingKick:{limit:2,splash:.70},multiShot:{limit:3,splash:.70},cleave:{limit:2,splash:.75},fireball:{limit:2,splash:.65},iceLance:{limit:2,splash:.70},thunderClap:{limit:Infinity,splash:.70},inferno:{limit:Infinity,splash:.80},starfall:{limit:Infinity,splash:.80}};
 
 function combatEnemies(r){return r?.enemy?[r.enemy,...(r.rearEnemies||[])]:[]}
-function isPinkcap(e){return (e?.base||e?.name)==='Pinkcap Trickster'||e?.name==='Rosecap Trickster'}
-function isEmberGuardian(e){return ['Ember Guardian','Inferno Guardian'].includes(e?.base||e?.name)||e?.name==='Inferno Guardian'}
-function enemyIsRanged(e){return e?.ranged===true||['Goblin Scout','Goblin Archer','Ember Guardian'].includes(e?.base||e?.name)}
+function isPinkcap(e){return !e?.crossroadsWorld&&((e?.base||e?.name)==='Pinkcap Trickster'||e?.name==='Rosecap Trickster')}
+function isEmberGuardian(e){return !e?.crossroadsWorld&&(['Ember Guardian','Inferno Guardian'].includes(e?.base||e?.name)||e?.name==='Inferno Guardian')}
+function enemyIsRanged(e){return e?.ranged===true||!e?.crossroadsWorld&&['Goblin Scout','Goblin Archer','Ember Guardian'].includes(e?.base||e?.name)}
 function enemyMayAttack(e,index,r){return e.hp>0&&!(e.stunRemaining>0)&&(!r||enemyInView(r,e,index))&&(index===0||enemyIsRanged(e))}
 
 function enemyVisibleLimit(r){return r.event?.type==='cage'?2:3}
@@ -2580,7 +2580,7 @@ function winterSnowmanEncounter(r,kind,forced,random=gameplayRandom,season=winte
  return random()<.022*winterChance()
 }
 function isThiefRat(e){return (e?.base||e?.name)===thiefRat.name}
-function isGlassStag(e){return (e?.base||e?.name)===glassStag.name}
+function isGlassStag(e){return !e?.crossroadsWorld&&(e?.base||e?.name)===glassStag.name}
 function isNewSketchMonster(e){return isThiefRat(e)||isGlassStag(e)||isBrambleclaw(e)||isGrinbloom(e)||isLogHat(e)||isGoldshard(e)||isSpinejaw(e)||isRiftclaw(e)}
 function isSunbloom(e){return (e?.base||e?.name)==='Sunbloom Watcher'||e?.name==='Radiant Sunbloom'}
 const foes=[{name:'Wild Rat',hp:23,atk:5,xp:15,color:'#8a7969'},{name:'Goblin Scout',hp:38,atk:8,xp:22,color:'#829452'},{name:'Forest Wolf',hp:45,atk:9,xp:26,color:'#a3a4a0'},{name:'Bandit',hp:51,atk:10,xp:30,color:'#9f785d'},{name:'Stone Guardian',hp:65,atk:12,xp:38,color:'#8d9ca1'},{name:'Ember Guardian',hp:55,atk:10,xp:34,color:'#d78758',ranged:true},{name:'Goblin Archer',hp:30,atk:7,xp:21,color:'#b3a067',ranged:true},{name:'Pinkcap Trickster',hp:53,atk:11,xp:30,color:'#a96248',bleeds:true},{name:'Sunbloom Watcher',hp:62,atk:10,xp:42,color:'#e5b845',bleeds:false}];
@@ -4616,7 +4616,7 @@ function roadLandscape(c,t,distance,stage=1,owner=null){
 
 function startRun(i,node){if(!node||!atlasUnlocked(state,i)||state.pendingResult||state.run)return;resetExpeditionVisuals();completeHousing(state);state.hp=maxHP();state.mp=maxMP();state.run={zone:i,length:node.q.length-5,questId:node.q[0],questTitle:node.q[1],questTier:node.tier,forestAftermath:!!node.forestAftermath,forestAsh:!!node.forestAsh,forestElite:!!node.forestElite,heavyCombat:!!node.heavy,questDepth:adventureDepth(node),replayQuest:!!atlasProgress(state,i).completed[node.q[0]],routeHistory:{},event:null,step:0,walk:0,enemy:null,loot:[],droppedTreasure:[],usedLoot:[],gold:0,wood:0,survivors:0,bonus:0,escapeEncounters:0,fleeRecovery:0,cd:{action:0,attack:0,spark:0,potion:0,enemy:0,flee:0},actionCursor:0,log:['You leave the safety of camp.'],paused:false,flash:0,effects:[],kills:0,earnedXP:0,raresDefeated:0,bossDefeated:false};questRewardBegin(state,state.run);if(classTraitId()==='ratcatcher')expeditionRats(state.run);state.run.log.push('Quest: '+node.q[1]);state.run.travelSchedule=createTravelSchedule(state.run.length,Math.random,state.run.length*(node.tier==='boss'?25:18));state.run.encounterPlan=node.q.slice(5);if(node.tier==='outer'&&node.q[2]==='Gathering'&&Math.random()<.18){state.run.encounterPlan.unshift(i===1?'monster:Wild Rat':i===2?'monster:Bandit':'monster:Forest Wolf');state.run.length=state.run.encounterPlan.length;state.run.travelSchedule=createTravelSchedule(state.run.length,Math.random,state.run.length*18)}state.run.encounterPlan=addPathObstacle(addWoodQuestFinds(guardedQuestPlan(forestAftermathPlan(depthAdventurePlan(state.run.encounterPlan,i,node),node),i,node),i,node),i,node);roadDiscovery(state,state.run);state.run.length=state.run.encounterPlan.length;state.run.travelSchedule=depthAdventureTravel(state.run.encounterPlan,node);state.phase='adventure';tab='character';save();adventure();window.scrollTo(0,0)}
 const monsterDexterity={'Frostbound Snowman':8,'Thief Rat':22,'Glass Stag':14,'Wild Rat':10,'Goblin Scout':12,'Forest Wolf':16,'Bandit':14,'Stone Guardian':7,'Goblin Archer':16,'Ember Guardian':9,'Pinkcap Trickster':14,'Stripeback Rider':12,'Stripeback Drake':13,'Sunbloom Watcher':11,'Kompis':12,'Nightmaw':13,'Brambleclaw':11,'Grinbloom':9,'Log Hat':8,'Goldshard Thief':16,'Spinejaw':14,'Riftclaw':14};
-function monsterEscapeDex(e,zone){let base=monsterDexterity[e.base||e.name]??11;return base+Math.max(0,zone)*3+(e.kind==='boss'?7:e.kind==='rare'?4:0)}
+function monsterEscapeDex(e,zone){let base=crossroadsMonsterDefinition(e)?.trait.attrs[1]??monsterDexterity[e.base||e.name]??11;return base+Math.max(0,zone)*3+(e.kind==='boss'?7:e.kind==='rare'?4:0)}
 function fleeLimit(r){return 100}
 function fleeDexEffect(d){return 8*Math.tanh((d-10)/20)}function fleeLuckEffect(l){return 12*Math.tanh((l-10)/18)}
 function fleeRawBase(r,dex,luck,progress){let d=Number(dex)||10,l=Number(luck)||10,depth=clamp(progress/100,0,1),encounters=Math.max(0,r.escapeEncounters||0),luckEffect=fleeLuckEffect(l),dexEffect=fleeDexEffect(d),terrain=zones[r.zone]?.escapeBase??18;return clamp(terrain+dexEffect+luckEffect-3*depth-2*encounters,3,34)+Math.max(0,r.bonus||0)}
@@ -5357,12 +5357,115 @@ const monsterTraits={
  'Glass Stag':{attrs:[12,14,14,8,12,10,14,12],mana:[0,0],physical:[0,3],arcane:[3,8],elements:[0,12,20,0,10,0],spell:null},
  'Riftclaw':{attrs:[13,14,11,8,9,8,16,6],mana:[0,0],physical:[2,6],arcane:[2,6],elements:[0,8,-8,5,0,8],spell:null}
 };
+
+// Regional profiles use the original monster stat engine, without changing the existing species.
+const crossroadsMonsterRows={
+ 'Dark Forest':[
+ ['Root Colossus','melee',70,14,[22,7,23,5,10,5,5,7],[-30,8,36,0,0,5],null,'Root Crush'],
+ ['Banyan Strider','melee',46,11,[14,18,12,6,9,6,21,10],[-24,0,20,0,0,0],null,'Branch Sweep'],
+ ['Gnarled Guardian','melee',76,11,[17,8,25,7,13,6,5,8],[-32,10,35,0,0,4],null,'Bark Slam'],
+ ['Hollow Elder','support',49,8,[10,9,14,18,22,10,7,9],[-26,8,30,0,5,-5],'Arcane','Root Lash','Hollow Pulse','Ancient Sap'],
+ ['Ancient Rootbeast','melee',83,15,[23,8,24,5,12,5,6,7],[-35,5,40,0,0,5],null,'Uprooting Stomp'],
+ ['Crown of the Deep','melee',88,16,[22,10,23,15,19,9,7,9],[-28,8,42,0,5,8],'Poison','Crown Smash','Toxic Canopy'],
+ ['Thorn Stalker','melee',42,12,[15,17,11,5,8,5,20,12],[-20,0,24,0,0,0],null,'Thorn Lunge'],
+ ['Moss Beast','melee',59,12,[17,11,19,5,11,5,10,8],[-25,12,32,0,0,0],null,'Moss Maul'],
+ ['Thorn Spitter','ranged',38,10,[9,18,10,8,9,5,16,11],[-20,0,25,0,0,0],null,'Thorn Volley'],
+ ['Vine Caster','ranged',43,9,[8,13,12,19,16,7,12,9],[-24,0,28,0,0,0],'Poison','Vine Dart','Venom Vines'],
+ ['Seed Lobber','ranged',51,12,[13,15,16,6,9,5,9,8],[-22,0,22,0,0,0],null,'Seed Barrage'],
+ ['Bloom Keeper','support',40,8,[7,12,12,14,23,10,10,10],[-30,0,30,0,8,-8],'Holy','Petal Dart','Pollen Ray','Restoring Bloom'],
+ ['Spore Lantern','support',45,9,[8,11,14,17,20,8,11,10],[-25,0,45,0,0,0],'Poison','Spore Dart','Spore Cloud','Fungal Renewal']
+ ],
+ 'Ashlands':[
+ ['Ember Guardian','ranged',49,12,[12,12,14,21,15,7,12,10],[65,-38,15,0,0,0],'Fire','Ember Shot','Fireball'],
+ ['Ash Hound','melee',46,13,[17,17,13,7,9,5,21,10],[38,-28,10,0,0,0],'Fire','Ash Bite','Burning Fang'],
+ ['Molten Golem','melee',83,15,[24,6,25,12,13,5,5,7],[70,-42,35,0,0,0],'Fire','Magma Fist','Molten Burst']
+ ],
+ 'Poison Marsh':[
+ ['Bog Troll','melee',73,14,[22,8,23,6,11,6,7,8],[-12,0,56,0,0,0],null,'Bog Smash'],
+ ['Mire Serpent','ranged',47,11,[12,19,12,15,11,5,17,10],[0,-8,60,0,0,0],'Poison','Fang Shot','Venom Spit'],
+ ['Giant Leech','melee',53,11,[14,12,18,9,15,4,11,8],[-15,0,55,0,0,0],'Poison','Leech Bite','Toxic Secretion']
+ ],
+ 'Frozen Pass':[
+ ['Frost Wolf','melee',49,13,[17,18,13,6,9,6,22,10],[-30,50,5,0,0,0],'Cold','Frost Bite','Glacial Fang'],
+ ['Ice Guardian','ranged',77,12,[18,8,24,16,16,5,6,8],[-42,68,25,0,0,0],'Cold','Ice Shard','Glacial Spear'],
+ ['Frozen Knight','melee',67,14,[21,12,20,9,12,9,11,9],[-28,48,10,0,0,0],'Cold','Frozen Blade','Frost Slash']
+ ],
+ 'Haunted Ruins':[
+ ['Lost Soul','ranged',42,10,[5,14,10,23,17,5,15,11],[0,20,45,0,-38,55],'Dark','Spirit Bolt','Shadow Touch'],
+ ['Fallen Knight','melee',67,14,[21,12,20,8,11,7,11,9],[0,8,24,0,-25,35],null,'Graveblade'],
+ ['Ruined Guardian','support',64,10,[15,8,21,17,22,7,6,8],[0,10,30,0,-30,45],'Dark','Stone Strike','Dark Seal','Soul Mend']
+ ],
+ 'Storm Highlands':[
+ ['Storm Hound','melee',47,12,[16,19,12,10,9,6,23,11],[0,0,5,45,0,0],'Lightning','Thunder Bite','Static Fang'],
+ ['Thunder Wisp','ranged',40,11,[6,19,9,23,16,5,21,12],[0,0,0,65,0,0],'Lightning','Spark Shot','Chain Spark'],
+ ['Storm Guardian','melee',78,14,[22,8,24,15,14,5,7,8],[0,0,20,58,0,0],'Lightning','Thunder Hammer','Storm Pulse']
+ ],
+ 'Crystal Caverns':[
+ ['Crystal Sentinel','melee',79,13,[21,9,25,10,16,6,7,8],[8,12,35,-12,0,0],null,'Crystal Crush'],
+ ['Glass Stag','melee',51,12,[15,19,12,10,13,8,20,11],[0,15,22,0,8,0],null,'Glass Antlers'],
+ ['Arcane Wisp','ranged',39,10,[5,16,9,24,20,5,17,12],[0,0,10,0,8,8],'Arcane','Prism Shot','Prismatic Ray']
+ ],
+ 'Rocky Wasteland':[
+ ['Stone Guardian','melee',81,14,[23,6,25,6,13,5,5,7],[12,10,45,-15,0,0],null,'Stone Fist'],
+ ['Rock Troll','melee',69,15,[24,9,22,5,9,6,8,8],[0,0,25,0,0,0],null,'Boulder Smash'],
+ ['Stonebreaker','ranged',60,13,[19,16,17,6,9,6,10,9],[0,0,18,0,0,0],null,'Stone Barrage']
+ ],
+ 'Mushroom Hollow':[
+ ['Pinkcap Trickster','support',42,9,[9,14,12,16,23,11,14,11],[-32,0,36,0,0,0],'Poison','Pinkcap Dart','Spore Burst','Mycelial Mend'],
+ ['Sporeling','ranged',37,10,[7,15,10,15,12,5,18,11],[-28,0,45,0,0,0],'Poison','Spore Shot','Toxic Puff'],
+ ['Rotting Treant','melee',76,14,[21,8,24,8,13,5,6,8],[-40,0,55,0,0,5],'Poison','Rotting Branch','Rot Cloud']
+ ],
+ 'Forgotten Desert':[
+ ['Sand Wraith','ranged',43,10,[8,16,11,20,15,6,18,10],[15,0,15,0,-12,18],null,'Sand Bolt'],
+ ['Desert Raider','melee',53,13,[17,18,14,7,10,12,19,12],[12,0,5,0,0,0],null,'Scimitar Flurry'],
+ ['Scorched Sentinel','melee',76,14,[22,7,23,7,12,5,6,8],[28,0,25,0,0,0],null,'Scarab Crush']
+ ],
+ 'Sunlit Sanctum':[
+ ['Radiant Sentinel','melee',73,13,[20,9,22,15,17,7,8,10],[0,0,15,0,58,-32],'Holy','Radiant Slam','Sunburst'],
+ ['Sunbound Knight','melee',64,14,[21,13,19,11,13,10,12,10],[0,0,8,0,45,-24],'Holy','Sunblade','Judgment'],
+ ['Sanctum Keeper','support',46,9,[8,12,13,20,24,13,10,11],[0,0,15,0,65,-40],'Holy','Light Dart','Sanctum Ray','Sacred Light']
+ ],
+ 'The Dung Depths':[
+ ['Dung Colossus','melee',80,14,[22,6,25,7,10,5,5,8],[-18,0,65,0,0,0],'Poison','Sludge Slam','Foul Eruption'],
+ ['Sludge Crawler','melee',55,12,[15,13,18,7,10,4,14,9],[-12,0,55,0,0,0],'Poison','Muck Bite','Sludge Splash'],
+ ['Carrion Fly','ranged',36,10,[7,21,9,13,10,4,24,12],[-10,0,50,0,0,0],'Poison','Filth Dart','Septic Spit']
+ ]
+};
+const crossroadsMonsterDefinitions=Object.fromEntries(Object.entries(crossroadsMonsterRows).map(([world,rows])=>[world,rows.map(([name,role,hp,atk,attrs,elements,spell,attackName,spellName,healName])=>{
+ const mana=spell||healName?[Math.max(8,Math.round((attrs[3]+attrs[4])*.45)),Math.max(12,Math.round((attrs[3]+attrs[4])*.65))]:[0,0],physical=Math.max(0,Math.round((attrs[2]-10)*.65)),arcane=Math.max(0,Math.round((attrs[4]-10)*.55));
+ return {name,role,hp,atk,xp:Math.round(20+hp*.23+atk*.55),attackName,spellName,healName,crossroadsWorld:world,ranged:role!=='melee',trait:{attrs,mana,physical:[physical,physical+4],arcane:[arcane,arcane+4],elements,spell},threat:Math.round((hp/65+atk/13+(healName?.18:0))*50)/100};
+})]));
+function crossroadsMonsterDefinition(m){return crossroadsMonsterDefinitions[m?.crossroadsWorld]?.find(d=>d.name===(m.base||m.name))}
+function makeCrossroadsEnemy(world,name,tier=0,depth=0,random=Math.random,groupSize=1){
+ const f=crossroadsMonsterDefinitions[world]?.find(d=>d.name===name);if(!f)throw Error('Unknown Crossroads monster: '+world+' / '+name);
+ tier=clamp(Math.floor(tier)||0,0,3);depth=clamp(Math.floor(depth)||0,0,4);
+ const choose=(a,b)=>a+Math.floor(random()*(b-a+1)),m={...f,base:f.name,kind:'normal',size:1,crossroadsTier:tier,crossroadsDepth:depth},p=rollMonsterStats(m,2,1,choose);
+ const hpFactor=[1,1.22,1.49,1.80][tier]*(1+depth*.055),powerFactor=[1,1.14,1.29,1.46][tier]*(1+depth*.035),packFactor=1-Math.max(0,Math.min(3,groupSize-1))*.065;
+ p.maxHP=Math.max(1,Math.round(p.maxHP*hpFactor*packFactor));p.attackPower=Math.max(1,Math.round(p.attackPower*powerFactor*packFactor));p.magicDamage=Math.round(p.magicDamage*powerFactor*packFactor);p.maxMP=Math.round(p.maxMP*(1+tier*.12));p.xp=Math.round(p.xp*(1+tier*.16+depth*.035));p.attackInterval=Math.max(1.15,Math.round(p.attackInterval*(1-tier*.035)*100)/100);
+ return {...m,...p,dexterity:p.stats.DEX,hp:p.maxHP,max:p.maxHP,atk:p.attackPower,mana:p.maxMP,maxMana:p.maxMP,attackCount:0,damageFactor:monsterBalance.damage};
+}
+// Shared attack decisions for the preview and the ordinary combat engine. Healing is limited by mana and cadence.
+function crossroadsEnemyAction(e,allies){
+ const f=crossroadsMonsterDefinition(e);if(!f)return null;
+ const count=e.attackCount||1;
+ if(f.healName&&e.mana>=4&&count%3===2){
+  const injured=allies.filter(a=>a.hp>0&&a.max-a.hp>=Math.max(6,a.max*.16)).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];
+  if(injured)return {kind:'heal',name:f.healName,target:injured,amount:Math.min(injured.max-injured.hp,Math.max(1,Math.round(injured.max*.10+e.stats.WIS*.30))),cost:4};
+ }
+ const cast=!!e.spell&&e.mana>=4&&(f.role==='ranged'?count%3!==0:count%3===0);
+ return {kind:cast?'spell':'physical',name:cast?f.spellName:f.attackName,element:cast?e.spell:'physical',ranged:cast||f.ranged,multiplier:!cast&&f.role==='melee'&&count%3===0?1.12:1,cost:cast?4:0};
+}
+function crossroadsPreviewHit(e,power,type='physical'){
+ const physical=type==='physical',resistance=physical?e.physicalResist:type==='Arcane'?e.arcaneResist:e.resistances?.[type]||0,raw=physical?power-Math.floor((e.armorClass-10)/2):power;
+ return Math.max(1,Math.round(raw*(1-clamp(resistance,-75,75)/100)));
+}
+
 const mineHorrorTrait={attrs:[9,7,24,14,12,8,5,6],mana:[24,34],physical:[3,7],arcane:[2,6],elements:[52,-30,25,0,0,0],spell:'Fire'};
 function isMineHorror(m){return m?.kind==='boss'&&m.name==='Stoneburrow Horror Guardian'}
-function monsterTrait(m){return isMineHorror(m)?mineHorrorTrait:monsterTraits[m.base||m.name]||monsterTraits['Wild Rat']}
+function monsterTrait(m){return crossroadsMonsterDefinition(m)?.trait||(isMineHorror(m)?mineHorrorTrait:monsterTraits[m.base||m.name]||monsterTraits['Wild Rat'])}
 function spreadStat(n,f=.10){return [Math.max(1,Math.round(n*(1-f))),Math.max(1,Math.round(n*(1+f)))]}
 function monsterAttributeRanges(m,zone){let trait=monsterTrait(m),boost=Math.max(0,zone)*2+(m.kind==='rare'?4:m.kind==='boss'?7:0);return Object.fromEntries(Object.keys(statNames).map((k,i)=>{let v=k==='DEX'?monsterEscapeDex(m,zone):trait.attrs[i]+boost;return [k,[Math.max(1,v-2),Math.max(1,v+2)]]}))}
-function monsterDerived(m,zone,attrs){let z=zones[zone],f=[...foes,stripebackRider,stripebackDrake,kompis,nightmaw,brambleclaw,grinbloom,logHat,goldshard,spinejaw,riftclaw,thiefRat,glassStag,frostSnowman].find(x=>x.name===(m.base||m.name))||m,kind=m.kind||'normal',scale=z.scale*(1+Math.max(0,z.length-1)*.045/2),trait=monsterTrait(m),mul=kind==='rare'?2:kind==='boss'?1.8:1,boost=kind==='boss'?4:kind==='rare'?2:0;
+function monsterDerived(m,zone,attrs){let z=zones[zone],f=crossroadsMonsterDefinition(m)||[...foes,stripebackRider,stripebackDrake,kompis,nightmaw,brambleclaw,grinbloom,logHat,goldshard,spinejaw,riftclaw,thiefRat,glassStag,frostSnowman].find(x=>x.name===(m.base||m.name))||m,kind=m.kind||'normal',scale=z.scale*(1+Math.max(0,z.length-1)*.045/2),trait=monsterTrait(m),mul=kind==='rare'?2:kind==='boss'?1.8:1,boost=kind==='boss'?4:kind==='rare'?2:0;
  let hp=spreadStat(f.hp*scale*monsterBalance.health*(kind==='rare'?monsterBalance.rareHealth:mul)*(1+(attrs.CON-10)*.012)),atk=spreadStat(f.atk*scale*(kind==='rare'?monsterBalance.rareDamage:kind==='boss'?1.15:1)*(1+(attrs.STR-10)*.02),.13),mana=trait.mana.map(v=>Math.round(v*z.scale*mul*(1+(attrs.WIS-10)*.02))),physical=trait.physical.map(v=>clamp(v+boost+Math.round((attrs.CON-10)*.3),0,75)),arcane=trait.arcane.map(v=>clamp(v+boost+Math.round((attrs.WIS-10)*.4),0,75)),magic=trait.spell?spreadStat(f.atk*scale*(kind==='rare'?monsterBalance.rareDamage:kind==='boss'?1.15:1)*1.25*(1+(attrs.INT-10)*.035),.13):[0,0],armorClass=Math.max(5,Math.round(10+(attrs.CON-10)*.25+(attrs.DEX-10)*.2)),interval=Math.round(clamp(1.5-(attrs.AGI-10)*.025,1.15,1.85)*100)/100,crit=clamp(Math.round(3+(attrs.LCK-10)*.3+(attrs.DEX-10)*.25),1,14),elements=Object.fromEntries(resist.map((k,i)=>[k,[clamp(trait.elements[i]+boost-2,-75,75),clamp(trait.elements[i]+boost+2,-75,75)]]));return {hp,atk,mana,physical,arcane,magic,armorClass,interval,crit,elements,spell:trait.spell,xp:Math.round(Math.round(f.xp*z.scale)*(kind==='rare'?2:kind==='boss'?2.5:1)*monsterXPBonus(f,zone,kind))}}
 
 // Size is relative to the original species sprite. Extreme sizes are deliberately rare.
@@ -6059,7 +6162,8 @@ function attackEnemyGroup(r,dt){
    if(isKompis(e)&&!e.kompisRecovered&&e.hp>0&&e.hp<=e.max*.42&&enemyInView(r,e,index)&&(index===0?r.cd.enemy:e.rearCooldown)<=1e-8){recordInitiativeFirst(r,'enemy');e.kompisRecovered=true;let heal=Math.max(1,Math.round(e.max*.20));changeEnemyHP(e,heal,'heal');if(index===0)r.cd.enemy=e.attackInterval;else e.rearCooldown=e.attackInterval;combatEffect('enemyHeal',heal,false,{targetX:enemyFormationX(r,index),sourceX:enemyFormationX(r,index),color:'#f58acb'});log(e.name+' uses Second Smile and restores '+heal+' HP.');continue;}
   if(!enemyMayAttack(e,index,r)||(index===0?r.cd.enemy:e.rearCooldown)>1e-8)continue;
   recordInitiativeFirst(r,'enemy');e.attackCount=(e.attackCount||0)+1;
-  let horror=isMineHorror(e),sunbloom=isSunbloom(e),cast=!!e.spell&&e.mana>=4&&(horror?e.attackCount%2===0:index>0||e.attackCount%3===0),ranged=enemyIsRanged(e)||(horror||isStripebackDrake(e)||sunbloom||isGrinbloom(e))&&cast,crit=!cast&&Math.random()<(e.criticalChance??3)/100,d=cast?enemyMagicDamage(e,rnd(-1,1)):enemyDamage(e,armor(),rnd(-2,2));
+  let cross=crossroadsEnemyAction(e,group.filter((a,j)=>enemyInView(r,a,j)));if(cross?.kind==='heal'){let ally=cross.target,j=group.indexOf(ally);changeEnemyHP(ally,cross.amount,'heal');e.mana-=cross.cost;if(index===0)r.cd.enemy=e.attackInterval;else e.rearCooldown=e.attackInterval;combatEffect('enemyHeal',cross.amount,false,{targetX:enemyDisplayX(r,ally,j),sourceX:enemyDisplayX(r,e,index),color:'#b7f4bd'});log(e.name+' uses '+cross.name+' and restores '+cross.amount+' HP.');continue;}
+  let horror=isMineHorror(e),sunbloom=isSunbloom(e),cast=cross?cross.kind==='spell':!!e.spell&&e.mana>=4&&(horror?e.attackCount%2===0:index>0||e.attackCount%3===0),ranged=cross?cross.ranged:enemyIsRanged(e)||(horror||isStripebackDrake(e)||sunbloom||isGrinbloom(e))&&cast,crit=!cast&&Math.random()<(e.criticalChance??3)/100,d=cast?enemyMagicDamage(e,rnd(-1,1)):enemyDamage(e,armor(),rnd(-2,2));if(cross)d=Math.max(1,Math.round(d*cross.multiplier));
   if(cast)e.mana-=4;if(crit)d=Math.round(d*1.5);if(isNightmaw(e)&&cast)d=Math.max(1,Math.round(d*1.12));let wildFlurry=isRiftclaw(e)&&e.attackCount%3===0;let clawSmash=isBrambleclaw(e)&&e.attackCount%3===0;if(clawSmash)d=Math.max(1,Math.round(d*1.30));
   if(tryDodge(r)){
    if(index===0)r.cd.enemy=e.attackInterval??1.5;else e.rearCooldown=e.attackInterval??1.5;
@@ -6071,7 +6175,7 @@ function attackEnemyGroup(r,dt){
   d=Math.max(1,Math.round(d*(1-destinyPassiveEffect(state,'damageReduction'))));if(wildFlurry)d=2*Math.max(1,Math.round(d*.6));let traitIncoming=classTraitIncoming(r,e,d,cast);d=traitIncoming.damage;if(traitIncoming.blocked){if(index===0)r.cd.enemy=e.attackInterval??1.5;else e.rearCooldown=e.attackInterval??1.5;log('The attack is blocked.');continue}if((cast||isEmberGuardian(e))&&!traitIncoming.purified)d=glassAmuletMitigation(d);if((cast||isEmberGuardian(e))&&d>0&&!traitIncoming.purified)noteVitalDamage(state,isEmberGuardian(e)?'Fire':e.spell,performance.now(),Math.min(state.hp,d));destinyRecord(state,'damageTaken',Math.min(Math.max(0,state.hp),d)/10);tenacityPressure(r,Math.min(Math.max(0,state.hp),d));state.hp-=d;destinyRecord(state,'incomingHit',1);if(state.hp>0&&state.hp<=maxHP()*.30)destinyRecord(state,'lowHealthEvent',1);classTraitAfterDamage(r,d);if(isGoldshard(e)){let stolen=Math.min(Math.max(0,Math.floor(r.gold||0)),Math.max(1,Math.ceil((r.gold||0)*.15)));if(stolen>0){r.gold-=stolen;e.stolenGold=(e.stolenGold||0)+stolen;combatEffect('goldStolen',stolen,false,{color:'#ffd36e'});log(e.name+' steals '+stolen+' gold from your Lootbag!')}}if(sunbloom&&cast&&state.hp>0){let drained=Math.min(3,Math.max(0,state.mp));state.mp-=drained;if(drained>0){combatEffect('manaSpent',drained);log(e.name+' drains '+Math.round(drained)+' mana.');}}destinyRecord(state,'defend',.4);if(state.hp>0&&state.hp<maxHP()*.3)destinyRecord(state,'survival',1);
   if(index===0)r.cd.enemy=e.attackInterval??1.5;else e.rearCooldown=e.attackInterval??1.5;
   if(wildFlurry)combatEffect('enemy',d/2,crit,{sourceX:enemyFormationX(r,index),name:'Wild Flurry'});combatEffect('enemy',wildFlurry?d/2:d,crit,{damageElement:isEmberGuardian(e)?'Fire':cast?e.spell:'physical',sourceX:enemyFormationX(r,index),ranged,spell:isEmberGuardian(e)?'Fire':cast?e.spell:null,mineHorror:horror,emberFireball:isEmberGuardian(e),stripebackFire:isStripebackDrake(e)&&cast,sunbloomAttack:sunbloom?(cast?'pulse':'lash'):null,sourceSize:e.size||1,enemyBow:(e.base||e.name).includes('Archer')&&!cast,snowball:isFrostSnowman(e)});
-  log(e.name+' '+(isFrostSnowman(e)?(cast?'hurls a freezing snowball':'throws a snowball'):wildFlurry?'uses Wild Flurry':clawSmash?'uses Twin Claw Smash':isGrinbloom(e)&&cast?'releases Grinning Pulse':isNightmaw(e)&&cast?'unleashes Shadow Chomp':horror?(cast?'launches an explosive '+e.spell+' ball':crit?'lands a critical body slam':'leaps and slams into you'):sunbloom?(cast?'releases a violet Arcane pulse':crit?'lands a critical petal lash':'lashes with its petals'):isEmberGuardian(e)?(crit?'launches a critical fireball':'launches a fireball'):cast?(isStripebackDrake(e)?'breathes fire':'casts '+e.spell+' magic'):crit?'lands a critical hit':ranged?'fires at you':'hits you')+' for '+d+'.');
+  log(e.name+' '+(cross?'uses '+cross.name:isFrostSnowman(e)?(cast?'hurls a freezing snowball':'throws a snowball'):wildFlurry?'uses Wild Flurry':clawSmash?'uses Twin Claw Smash':isGrinbloom(e)&&cast?'releases Grinning Pulse':isNightmaw(e)&&cast?'unleashes Shadow Chomp':horror?(cast?'launches an explosive '+e.spell+' ball':crit?'lands a critical body slam':'leaps and slams into you'):sunbloom?(cast?'releases a violet Arcane pulse':crit?'lands a critical petal lash':'lashes with its petals'):isEmberGuardian(e)?(crit?'launches a critical fireball':'launches a fireball'):cast?(isStripebackDrake(e)?'breathes fire':'casts '+e.spell+' magic'):crit?'lands a critical hit':ranged?'fires at you':'hits you')+' for '+d+'.');
   if(state.hp<=0){gameOver('Slain by '+e.name+(cast?' ('+e.spell+' magic)':crit?' (critical hit)':''));return true}
  }
  return false;
@@ -9869,12 +9973,9 @@ function crossroadsLab(){
   detail.innerHTML='<div class="stack atlas-detail"><div class="row spread"><span class="eyebrow">Admin · '+esc(levels[previewTier][0])+' · Combat preview</span><button class="small ghost" data-cr="detailClose">×</button></div><h2 id="crDetailTitle">'+esc(n.b[0])+'</h2>'+(n.previewTier!=null?'<label>Difficulty <select data-world-preview-live>'+worldTierOptions(previewTier)+'</select></label>':'')+'<canvas width="960" height="480" style="width:100%;height:auto;border-radius:8px" aria-label="'+esc(n.b[0])+' walkthrough"></canvas><div class="expedition-layout" style="width:100%;margin:0"><div class="row spread"><small>Expedition progress</small><b class="gold" data-forest-percent>0%</b></div><div class="route-scale"><div class="bar progress"><i data-forest-fill style="width:0%"></i></div><div class="route-trail" data-forest-trail style="--route-lanes:4"></div></div></div><div data-forest-combat class="expedition-layout" style="width:100%;margin:0" hidden></div><div data-forest-event class="event-panel" hidden></div><small data-forest-status style="display:block;height:3.2em;overflow:hidden;line-height:1.4">Walking · 200% speed · Invulnerable</small><div class="row"><button class="ghost" data-cr="forestPause">Pause</button><button class="ghost" data-cr="forestRestart">Restart</button><button class="primary" data-cr="detailClose">Close</button></div></div>';
   if(!detail.open)detail.showModal();
   const cv=detail.querySelector('canvas'),c=cv.getContext('2d'),status=detail.querySelector('[data-forest-status]'),hero={gear:{},skin:0,hair:0,outfit:0,body:0,facial:0,destiny:{}},names=['Root Colossus','Banyan Strider','Gnarled Guardian','Hollow Elder','Ancient Rootbeast','Crown of the Deep'];
-  const foes=[
-   ['Root Colossus','melee',1.45,22,12],['Banyan Strider','melee',1.05,15,4],['Gnarled Guardian','melee',1.5,18,18],['Hollow Elder','support',1.4,12,8],['Ancient Rootbeast','melee',1.6,25,11],['Crown of the Deep','melee',1.85,29,13],
-   ['Thorn Stalker','melee',1.1,19,4],['Moss Beast','melee',1.35,21,10],['Thorn Spitter','ranged',1.15,18,3],['Vine Caster','ranged',1.3,20,5],['Seed Lobber','ranged',1.25,22,4],['Bloom Keeper','support',1.2,9,3],['Spore Lantern','support',1.35,13,2]];
+  const foes=crossroadsMonsterDefinitions[n.b[0]].map(d=>[d.name,d.role,d.threat,d.atk,d.trait.physical[1]]);
   let distance=0,time=0,last=0,paused=false,stage=0,battle=null,event=null,fx=[],heroStrike=-10,walkPhase=0,awakening=0,remains=[],crossLoot=[],lootComplete=false,dungSteps=[],lastDungStep=-1; const lootPanel=document.createElement('div');lootPanel.className='stack';lootPanel.hidden=true;status.after(lootPanel);function testLoot(force=false,members=[]){let treeCount=members.filter(m=>n.b[0]==='Dark Forest'&&m.k<=5||/treant|rootbeast|tree guardian/i.test(foes[m.k]?.[0]||'')).length;let ancientTrees=members.filter(m=>/ancient|colossus|elder|crown/i.test(foes[m.k]?.[0]||'')&&n.b[0]==='Dark Forest').length;let found=rollCrossroadsLoot(n.b[0],previewTier,mapDepth,10,Math.random,{force,treeCount,ancientTrees,legacyKills:members.length});if(!found.length)return;crossLoot.push(...found);lootPanel.hidden=false;lootPanel.innerHTML='<h3>Expedition loot · Test only</h3>'+crossLoot.map(crossroadsGearRow).join('');}
   const groupRandom=prng(Math.floor(Math.random()*2147483647));
-  if(theme){foes.splice(0,foes.length,...theme.monsters.map((name,i)=>[name,i===0?'melee':i===1?'ranged':'support',18+i*3,12+i*2,8+i*2]))}
 
   const events=[{type:'gather',name:'Moonleaf Glade',desc:'Pale leaves curl open beneath the canopy. A rare medicinal plant grows among the roots.',action:'Gather moonleaf'},{type:'trap',name:'Grasping Roots',desc:'The ground shifts as tangled roots coil around your boots.',action:'Break free'},{type:'shrine',name:'Heartwood Shrine',desc:'A moss-covered stone pulses with the quiet rhythm of the forest.',action:'Touch the shrine'},{type:'cache',name:'The Lost Satchel',desc:'A weathered satchel hangs from a root, half swallowed by moss.',action:'Search the satchel'},{type:'campfire',name:'Shelter Beneath the Roots',desc:'A sheltered hollow beneath an ancient tree offers a brief moment of rest.',action:'Continue'}];
   const wonders=[{type:'discovery',visual:'sleep',name:'Sleeping Giant',desc:'A slumbering titan breathes beneath a canopy of leaves.',result:'You pass without waking it.'},{type:'discovery',visual:'spores',name:'Spore Storm',desc:'A luminous cloud rises from the forest floor.',result:'The cloud drifts away.'},{type:'discovery',visual:'eyes',name:'Forest Eyes',desc:'Pairs of eyes open in the darkness.',result:'The forest watches in silence.'},{type:'discovery',visual:'bloom',name:'The Living Bloom',desc:'An enormous flower unfurls before you.',result:'Its petals slowly close.'},{type:'discovery',visual:'steps',name:'Ancient Footsteps',desc:'Something colossal walks beyond the trees.',result:'The footsteps fade into the distance.'},{type:'shrine',visual:'choir',name:'The Silent Choir',desc:'A chorus of silent plants lights up one by one.',result:'The last light fades.'},{type:'obstacle',visual:'roots',name:'Root Passage',desc:'Ancient roots rise and part before you.',result:'The forest lets you through.'}];
@@ -9916,20 +10017,22 @@ function crossroadsLab(){
   detail.querySelector('[data-cr="forestPause"]').onclick=e=>{paused=!paused;e.currentTarget.textContent=paused?'Resume':'Pause'};
   detail.querySelector('[data-cr="forestRestart"]').onclick=()=>forestPreview(n);
   const liveTier=detail.querySelector('[data-world-preview-live]');if(liveTier)liveTier.onchange=()=>{worldPreviewTier=Math.max(0,Math.min(3,Number(liveTier.value)||0));const next={...n,previewTier:worldPreviewTier};forestSelection=next;forestPreview(next)};
-  function formation(members){let f=0,r=0;return members.map(m=>{let front=foes[m.k][1]==='melee';let slot=front?f++:r++;return {...m,x:front?235+slot*74:350+slot*62,y:theme?177:front?190-slot*15:151-slot*12,hp:2,hit:-10,attack:-10,next:time+.55+slot*.23,dead:-10}})}
+  function formation(members,combat=false){let f=0,r=0;return members.map(m=>{let front=foes[m.k][1]==='melee';let slot=front?f++:r++,profile=combat?makeCrossroadsEnemy(n.b[0],foes[m.k][0],previewTier,mapDepth,groupRandom,members.length):{};return {...m,...profile,x:front?235+slot*74:350+slot*62,y:theme?177:front?190-slot*15:151-slot*12,hit:-10,attack:-10,next:time+(combat?Math.max(.35,1.05-profile.stats.AGI*.027):.55)+slot*.23,dead:-10}})}
   function number(x,y,label,color){fx.push({x,y,label,color,at:time})}
   const combatPanel=detail.querySelector('[data-forest-combat]');let shownBattle=null,combatTracks=[],combatValues=[];
-  function updateForestCombat(){if(!battle){if(shownBattle){combatPanel.hidden=true;shownBattle=null;combatTracks=[];combatValues=[]}return}if(shownBattle!==battle){shownBattle=battle;combatPanel.hidden=false;combatPanel.innerHTML='<div class="current-encounter monster"><div class="encounter-heading"><span class="encounter-symbol" aria-hidden="true">'+routeIcons.monster[0]+'</span><div><h3>'+ (battle.members.length>1?'Monster group':esc(foes[battle.members[0].k][0]))+'</h3><small>Combat</small></div></div><div class="encounter-details"><div class="enemy-group-grid">'+battle.members.map((m,i)=>'<div class="group-enemy-card '+(foes[m.k][1]==='melee'?'front':'rear')+'"><b>'+esc(foes[m.k][0])+'</b>'+enemyHealthTrack(i)+'</div>').join('')+'</div></div></div>';combatTracks=Array.from(combatPanel.querySelectorAll('[data-enemy-hp]'));combatValues=[]}for(let i=0;i<combatTracks.length;i++){let m=battle.members[i];if(m&&combatValues[i]!==m.hp){combatValues[i]=m.hp;combatTracks[i].firstElementChild.style.width=Math.max(0,m.hp/2*100)+'%'}}}
-  function beginBattle(){battle={members:formation(route[stage].members),nextHero:time+1.25,started:time,done:0};}
+  function updateForestCombat(){if(!battle){if(shownBattle){combatPanel.hidden=true;shownBattle=null;combatTracks=[];combatValues=[]}return}if(shownBattle!==battle){shownBattle=battle;combatPanel.hidden=false;combatPanel.innerHTML='<div class="current-encounter monster"><div class="encounter-heading"><span class="encounter-symbol" aria-hidden="true">'+routeIcons.monster[0]+'</span><div><h3>'+ (battle.members.length>1?'Monster group':esc(foes[battle.members[0].k][0]))+'</h3><small>Combat</small></div></div><div class="encounter-details"><div class="enemy-group-grid">'+battle.members.map((m,i)=>'<div class="group-enemy-card '+(foes[m.k][1]==='melee'?'front':'rear')+'"><b>'+esc(foes[m.k][0])+'</b>'+enemyHealthTrack(i)+'</div>').join('')+'</div></div></div>';combatTracks=Array.from(combatPanel.querySelectorAll('[data-enemy-hp]'));combatValues=[]}for(let i=0;i<combatTracks.length;i++){let m=battle.members[i];if(m&&combatValues[i]!==m.hp){combatValues[i]=m.hp;combatTracks[i].firstElementChild.style.width=Math.max(0,m.hp/m.max*100)+'%'}}}
+  function beginBattle(){battle={members:formation(route[stage].members,true),nextHero:time+1.25,started:time,done:0};}
   function tickBattle(){let alive=battle.members.filter(m=>m.hp>0);if(!alive.length){if(!battle.done)battle.done=time+1.5;if(time>=battle.done){for(let m of battle.members)remains.push({...m,worldX:distance+m.x});testLoot(false,battle.members);battle=null;stage++}return}
    // A surviving rear unit advances only after the entire frontline has fallen.
    let melee=alive.filter(m=>foes[m.k][1]==='melee'),target=melee[0]||alive[0];
    if(!melee.length)target.x+=(235-target.x)*.12;
-   for(let m of alive){if(time<m.next)continue;let f=foes[m.k],role=f[1];m.next=time+(role==='support'?2.15:1.45)+m.k%3*.16;m.attack=time;
-    if(role==='support'&&alive.length>1){let ally=alive.find(a=>a!==m&&a.hp===1)||alive.find(a=>a!==m);fx.push({from:[m.x,m.y-45],to:[ally.x,ally.y-55],color:'#a9e49a',at:time,kind:'support'});number(ally.x,ally.y-75,theme?'Ward':m.k===3?'Ward':m.k===11?'Bloom':'Spores','#a9e49a')}
-    else {let raw=f[3]+Math.floor(groupRandom()*7)-3,damage=Math.max(1,Math.round(raw*(1-Math.min(.65,8/(raw+8)))));number(113,102,String(damage),'#f69a86');if(role!=='melee')fx.push({from:[m.x,m.y-43],to:[113,132],color:theme?theme.palette[3]:m.k===9?'#9cda6e':m.k===10?'#d4ab72':'#e0ca80',at:time,kind:'shot'})}
+   for(let m of alive){if(time<m.next||melee.length&&foes[m.k][1]==='melee'&&m!==target)continue;m.next=time+m.attackInterval;m.attack=time;m.attackCount++;const action=crossroadsEnemyAction(m,alive);if(!action)continue;
+    if(action.kind==='heal'){let ally=action.target;ally.hp=Math.min(ally.max,ally.hp+action.amount);m.mana-=action.cost;fx.push({from:[m.x,m.y-45],to:[ally.x,ally.y-55],color:'#a9e49a',at:time,kind:'support'});number(ally.x,ally.y-75,'+'+action.amount,'#a9e49a');number(m.x,m.y-91,action.name,'#b7f4bd');continue;}
+    const cast=action.kind==='spell',variation=Math.floor(groupRandom()*5)-2,colors={Fire:'#ff965c',Cold:'#9fe2ff',Poison:'#a7e875',Lightning:'#f4da78',Holy:'#ffe8a6',Dark:'#ae88e5',Arcane:'#c0a3f7',physical:'#e0bd88'},ink=colors[action.element]||'#e0bd88';m.mana=Math.max(0,m.mana-action.cost);
+    let raw=(cast?m.magicDamage:m.attackPower)+variation,damage=Math.max(1,Math.round((cast?raw*.82:playerArmorDamage(raw,24))*m.damageFactor*action.multiplier));const crit=!cast&&groupRandom()<m.criticalChance/100;if(crit)damage=Math.round(damage*1.5);
+    number(113,102,String(damage),'#f69a86');if(action.ranged)fx.push({from:[m.x,m.y-43],to:[113,132],color:ink,at:time,kind:'shot'});else fx.push({from:[m.x,m.y-43],to:[113,132],color:ink,at:time,kind:'slash'});if(cast||m.attackCount%3===0)number(m.x,m.y-90,action.name,ink);
    }
-   if(time>=battle.nextHero){battle.nextHero=time+.92;heroStrike=time;target.hit=time;target.hp--;let damage=Math.ceil((target.hp===1?26:31)*(1-foes[target.k][4]/100));number(target.x,target.y-78,String(damage),'#f7e3ac');fx.push({from:[113,130],to:[target.x,target.y-50],color:'#f5e1b5',at:time,kind:'slash'});if(!target.hp){target.dead=time;target.residueSeed=Math.floor(distance)*31+target.k*937+Math.floor(target.x)*17}}
+   if(time>=battle.nextHero){battle.nextHero=time+.92;heroStrike=time;target.hit=time;let raw=66+previewTier*13+mapDepth*3+Math.floor(groupRandom()*11)-5,damage=Math.min(target.hp,crossroadsPreviewHit(target,raw));target.hp=Math.max(0,target.hp-damage);number(target.x,target.y-78,String(damage),'#f7e3ac');fx.push({from:[113,130],to:[target.x,target.y-50],color:'#f5e1b5',at:time,kind:'slash'});if(!target.hp){target.dead=time;target.residueSeed=Math.floor(distance)*31+target.k*937+Math.floor(target.x)*17}}
   }
   const rng=i=>{let v=Math.sin(i*127.1+Number(n.seed||1)*.0001)*43758.5453;return v-Math.floor(v)};
   function trunk(x,y,w,h,k){
@@ -10381,7 +10484,7 @@ function crossroadsLab(){
    for(let i=0;i<18+Math.floor(awakening*45+distance/totalDistance*25);i++){let x=(rng(i+500)*480+time*(2+i%3))%480,y=35+(rng(i+650)*135+time*(awakening>.3?8:1))%145;ellipse(c,x,y,.7+awakening*.6,.7+awakening*.6, distance/totalDistance>.5?'#b4e1bb88':'#d9d4a47a')}if(awakening>.45){for(let i=0;i<8;i++)leaf((rng(i+200)*480+time*5)%480,(time*19+i*37)%175,5,2,time*.5+i,'#a1a866')}
    }for(let f of fx){let age=time-f.at;c.save();c.globalAlpha=Math.max(0,1-age/1.05);if(f.label){c.font='bold 11px sans-serif';c.textAlign='center';c.strokeStyle='#18221a';c.lineWidth=2;c.strokeText(f.label,f.x,f.y-age*24);c.fillStyle=f.color;c.fillText(f.label,f.x,f.y-age*24)}else if(age<.55){let q=Math.min(1,age/.35),xx=f.from[0]+(f.to[0]-f.from[0])*q,yy=f.from[1]+(f.to[1]-f.from[1])*q-Math.sin(q*Math.PI)*14;if(f.kind==='slash'){c.strokeStyle=f.color;c.lineWidth=3*(1-age/.55);c.beginPath();c.arc(f.to[0]-10,f.to[1],20,-1.3,1.1);c.stroke()}else{line(c,[f.from,[xx,yy]],f.color+'66',1.2);ellipse(c,xx,yy,3,3,f.color)}}c.restore()}
    if(theme?.terrain==='storm'){let flash=stormPulse().flash;if(flash>0){c.save();c.globalAlpha=flash*.16;rect(c,0,0,480,240,'#c7e0ff');c.restore()}}
-   if(active){for(let m of active){if(m.hp<=0)continue;let w=active.length>1?54:70,x=m.x,y=59;rect(c,x-w/2-1,y,w+2,10,'#172522');rect(c,x-w/2,y+1,w,8,'#4e3031');let fill=w*Math.max(0,m.hp/2);rect(c,x-w/2,y+1,fill,8,grad(c,x,y+1,x,y+9,'#e3988d','#a64e4c'));rect(c,x-w/2,y+1,fill,1,'#efb1a3')}}
+   if(active){for(let m of active){if(m.hp<=0)continue;let w=active.length>1?54:70,x=m.x,y=59;rect(c,x-w/2-1,y,w+2,10,'#172522');rect(c,x-w/2,y+1,w,8,'#4e3031');let fill=w*Math.max(0,m.hp/m.max);rect(c,x-w/2,y+1,fill,8,grad(c,x,y+1,x,y+9,'#e3988d','#a64e4c'));rect(c,x-w/2,y+1,fill,1,'#efb1a3')}}
    if(distance>=totalDistance&&!lootComplete){lootComplete=true;testLoot(true)}if(now-previewUiAt>=100){previewUiAt=now;updateForestCombat();updateMeter();const nextStatus=distance>=totalDistance?(theme?n.b[0]+' cleared':'Forest cleared')+' · Expedition complete · Restart to test again':(paused?'Paused':battle?'Combat · Invulnerable':event?event.name:'Walking · 200% speed')+' · Encounter '+Math.min(stage+1,route.length)+'/'+route.length+(battle?' · '+battle.members.filter(m=>m.hp>0).length+' remaining':'');if(nextStatus!==previewStatus){previewStatus=nextStatus;status.textContent=nextStatus}}
    forestFrame=requestAnimationFrame(frame);
   }
