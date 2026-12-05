@@ -11179,8 +11179,16 @@ function townRelocationCostText(){
  const {gold,wood,bricks}=townRelocationCost;
  return gold+' gold + '+wood+' wood + '+bricks+' bricks';
 }
+function townDestroyHousing(p,h){
+ if(!p?.previewExpanded||!h||!p.houses.includes(h)||h.ready||h.job)return false;
+ // A voluntary demolition reduces the housing count just like existing
+ // demolitions. Normal housing prices and construction discounts recalculate.
+ p.houses=p.houses.filter(x=>x!==h);p.huts=p.houses.filter(x=>!x.ready).length;
+ villagerReassign(p);updateHome(p);pruneTownProps(p);pruneTownPlants(p);pruneTownSnowmen(p);
+ return true;
+}
 function townPreviewMoveMarkup(){
- return '<div class="stack" style="align-items:flex-start">'+btn('<b>Move Building</b><small style="display:block;margin-top:3px">'+townRelocationCostText()+'</small><small style="display:block">Free in admin testing</small>','moveBuilding','small')+'</div>';
+ return '<div class="row" style="align-items:stretch;flex-wrap:wrap">'+btn('<b>Move Building</b><small style="display:block;margin-top:3px">'+townRelocationCostText()+'</small><small style="display:block">Free in admin testing</small>','moveBuilding','small')+btn('<b>Destroy Building</b>','destroyBuilding','small ghost dangertext')+'</div>';
 }
 function townPreviewMoveOptions(p,target,choice,error){
  const action=(label,key,cls,disabled=false)=>btn(label,key,cls,disabled).replace('data-act=','data-mip-act=');
@@ -11399,18 +11407,18 @@ const townMoveInPreview=(()=>{
  }
  function paintMenu(){
   if(!menu||!p)return;
-  if(!selected){closeMoveMenu();menu.replaceChildren();return}
+  if(!selected){closeMoveMenu();menu.dataset.markup='';menu.replaceChildren();return}
   isolated(()=>{
    let markup=houseDetailsBase();
    const target=p.previewExpanded?p.houses.find(h=>h.id===selected&&!h.ready&&!h.job):null;
    if(target){markup=markup.replace('<small>Choose a building type</small>',()=>townPreviewMoveMarkup()+'<small>Choose a building type</small>');markup=markup.replace(/<\/div>$/,()=>townPreviewFutureBuildings()+'</div>')}
-   if(!markup){selected=null;closeMoveMenu();menu.replaceChildren();return}
+   if(!markup){selected=null;closeMoveMenu();menu.dataset.markup='';menu.replaceChildren();return}
    paintMoveMenu(target);
    // Never dispatch live application actions or open a live-account dialog.
    // Reuse the game's actual building markup and keep IDs local to the preview.
    let tpl=document.createElement('template');tpl.innerHTML=markup;
    for(let el of tpl.content.querySelectorAll('[id]'))el.id='mip-'+el.id;
-   const safe=new Set(['closeHouse','toggleBuilding','upgradeBuilding','craftLesser','jobPotion','jobStorage','jobWoodcutter','jobOrbHandler','jobTemple','templeOffer','templeActive','templeInfo','moveBuilding','chooseMove','confirmMove','cancelMove']);
+   const safe=new Set(['closeHouse','toggleBuilding','upgradeBuilding','craftLesser','jobPotion','jobStorage','jobWoodcutter','jobOrbHandler','jobTemple','templeOffer','templeActive','templeInfo','moveBuilding','chooseMove','confirmMove','cancelMove','destroyBuilding']);
    for(let el of tpl.content.querySelectorAll('[data-act]')){let act=el.dataset.act;el.removeAttribute('data-act');el.dataset.mipAct=act;if(!safe.has(act.split(':')[0])){el.disabled=true;el.title='This activity is not connected to the residence sandbox'}}
    let h=p.houses.find(h=>h.id===selected),canvas=tpl.content.querySelector('canvas');
    let wrapper=document.createElement('div');wrapper.append(tpl.content);
@@ -11433,6 +11441,21 @@ const townMoveInPreview=(()=>{
   if(!allowed()||b.disabled)return;
   let [a,v]=b.dataset.mipAct.split(':');
   if(a==='closeHouse'){selected=null;closeMoveMenu();menu.dataset.markup='';paintMenu();return}
+  if(a==='destroyBuilding'){
+   if(!p.previewExpanded)return;
+   const h=p.houses.find(h=>h.id===selected&&!h.ready&&!h.job);
+   if(!h)return;
+   const quote=isolated(()=>{
+    const next={...p,houses:p.houses.filter(x=>x!==h)};
+    return 'Normal next housing cost: '+goldText(housingPrice(p))+' gold + '+housingWoodPrice(p)+' wood → '+goldText(housingPrice(next))+' gold + '+housingWoodPrice(next)+' wood.';
+   });
+   if(!confirm('Destroy this house permanently? The plot will become available and any residents will be reassigned. '+quote+' No direct refund. Housing is free in this admin test.'))return;
+   if(!allowed()||selected!==h.id)return;
+   if(isolated(()=>townDestroyHousing(p,h))){
+    selected=null;closeMoveMenu();updateBuildControl();paintMenu();canvas.scrollIntoView({block:'nearest',behavior:reduced.matches?'auto':'smooth'});
+   }
+   return;
+  }
   if(['moveBuilding','chooseMove','confirmMove','cancelMove'].includes(a)){
    if(!p.previewExpanded)return;
    if(a==='moveBuilding'){if(!p.houses.some(h=>h.id===selected&&!h.ready&&!h.job))return;moveOpen=true;moveChoice=null;moveError=''}
