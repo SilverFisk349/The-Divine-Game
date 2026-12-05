@@ -9402,7 +9402,7 @@ function crossroadsLab(){
    }if(!done){
     // Guaranteed bounded fallback: neutral forest corridors connect all six clue terrains.
     for(const node of nodes)node.b=biomes.find(b=>b[0]==='Dark Forest');
-    const anchors=[['Fire','Holy'],['Lightning'],['Cold','Dark'],['Poison']];
+    const anchors=[['Fire','Holy'],[],['Cold','Dark'],['Lightning','Poison']];
     anchors.forEach((keys,row)=>keys.forEach((key,col)=>{map.rows[row][col].b=biomes.find(b=>b[3]!=='dung'&&primaryClue(b)===key)}));
     return rareDung(map);
    }
