@@ -5517,14 +5517,10 @@ function crossroadsRankResistance(base,target,tier){return Math.round(base+(targ
 function crossroadsApplyWorldCombat(p,f,tier){
  const world=crossroadsWorldCombat[f.crossroadsWorld],index=crossroadsMonsterDefinitions[f.crossroadsWorld].indexOf(f);
  if(!world)return p;
- for(const [key,boost] of Object.entries(world.stats||{}))p.stats[key]+=boost+Math.floor(tier*boost*.5);
  if(world.element){const base=f.trait.elements[resist.indexOf(world.element)];p.resistances[world.element]=crossroadsRankResistance(base,world.targets[index],tier);}
  if(world.arcaneTargets)p.arcaneResist=crossroadsRankResistance(p.arcaneResist,world.arcaneTargets[index],tier);
  if(world.weak)p.resistances[world.weak]=Math.max(-60,Math.min(p.resistances[world.weak],-20)-tier*5);
  if(world.armor){const tank=f.trait.attrs[2]>=19;p.armorClass+=Math.round(world.armor*(tank?1:.35)*(1+tier*.45));p.physicalResist=Math.min(48,p.physicalResist+Math.round(world.armor*(tank?2:1)*(1+tier*.40)));}
- if(world.stats?.AGI)p.attackInterval=Math.max(.95,Math.round((p.attackInterval-.025*(world.stats.AGI+Math.floor(tier*world.stats.AGI*.5)))*100)/100);
- if(world.stats?.INT&&f.trait.spell)p.magicDamage=Math.round(p.magicDamage*(1+world.stats.INT*.025));
- if(world.stats?.STR)p.attackPower=Math.round(p.attackPower*(1+world.stats.STR*.018));
  return p;
 }
 function crossroadsResistanceDamage(e,raw,resistance){
@@ -5572,7 +5568,7 @@ const mineHorrorTrait={attrs:[9,7,24,14,12,8,5,6],mana:[24,34],physical:[3,7],ar
 function isMineHorror(m){return m?.kind==='boss'&&m.name==='Stoneburrow Horror Guardian'}
 function monsterTrait(m){return crossroadsMonsterDefinition(m)?.trait||(isMineHorror(m)?mineHorrorTrait:monsterTraits[m.base||m.name]||monsterTraits['Wild Rat'])}
 function spreadStat(n,f=.10){return [Math.max(1,Math.round(n*(1-f))),Math.max(1,Math.round(n*(1+f)))]}
-function monsterAttributeRanges(m,zone){let trait=monsterTrait(m),boost=Math.max(0,zone)*2+(m.kind==='rare'?4:m.kind==='boss'?7:0);return Object.fromEntries(Object.keys(statNames).map((k,i)=>{let v=k==='DEX'?monsterEscapeDex(m,zone):trait.attrs[i]+boost;return [k,[Math.max(1,v-2),Math.max(1,v+2)]]}))}
+function monsterAttributeRanges(m,zone){let trait=monsterTrait(m),boost=Math.max(0,zone)*2+(m.kind==='rare'?4:m.kind==='boss'?7:0);return Object.fromEntries(Object.keys(statNames).map((k,i)=>{let v=k==='DEX'?monsterEscapeDex(m,zone):trait.attrs[i]+boost;const regional=crossroadsWorldCombat[m.crossroadsWorld]?.stats?.[k]||0;v+=regional+Math.floor((m.crossroadsTier||0)*regional*.5);return [k,[Math.max(1,v-2),Math.max(1,v+2)]]}))}
 function monsterDerived(m,zone,attrs){let z=zones[zone],f=crossroadsMonsterDefinition(m)||[...foes,stripebackRider,stripebackDrake,kompis,nightmaw,brambleclaw,grinbloom,logHat,goldshard,spinejaw,riftclaw,thiefRat,glassStag,frostSnowman].find(x=>x.name===(m.base||m.name))||m,kind=m.kind||'normal',scale=z.scale*(1+Math.max(0,z.length-1)*.045/2),trait=monsterTrait(m),mul=kind==='rare'?2:kind==='boss'?1.8:1,boost=kind==='boss'?4:kind==='rare'?2:0;
  let hp=spreadStat(f.hp*scale*monsterBalance.health*(kind==='rare'?monsterBalance.rareHealth:mul)*(1+(attrs.CON-10)*.012)),atk=spreadStat(f.atk*scale*(kind==='rare'?monsterBalance.rareDamage:kind==='boss'?1.15:1)*(1+(attrs.STR-10)*.02),.13),mana=trait.mana.map(v=>Math.round(v*z.scale*mul*(1+(attrs.WIS-10)*.02))),physical=trait.physical.map(v=>clamp(v+boost+Math.round((attrs.CON-10)*.3),0,75)),arcane=trait.arcane.map(v=>clamp(v+boost+Math.round((attrs.WIS-10)*.4),0,75)),magic=trait.spell?spreadStat(f.atk*scale*(kind==='rare'?monsterBalance.rareDamage:kind==='boss'?1.15:1)*1.25*(1+(attrs.INT-10)*.035),.13):[0,0],armorClass=Math.max(5,Math.round(10+(attrs.CON-10)*.25+(attrs.DEX-10)*.2)),interval=Math.round(clamp(1.5-(attrs.AGI-10)*.025,1.15,1.85)*100)/100,crit=clamp(Math.round(3+(attrs.LCK-10)*.3+(attrs.DEX-10)*.25),1,14),elements=Object.fromEntries(resist.map((k,i)=>[k,[clamp(trait.elements[i]+boost-2,-75,75),clamp(trait.elements[i]+boost+2,-75,75)]]));return {hp,atk,mana,physical,arcane,magic,armorClass,interval,crit,elements,spell:trait.spell,xp:Math.round(Math.round(f.xp*z.scale)*(kind==='rare'?2:kind==='boss'?2.5:1)*monsterXPBonus(f,zone,kind))}}
 
@@ -6080,8 +6076,8 @@ function adaptiveForecast(r,ctx,enemies){
   if(ctx.canAttack&&!ctx.canAttack(e,index))return;
   let interval=Math.max(.4,Number(e.attackInterval)||1.5),first=Math.max(.15,Number(index===0?r.cd?.enemy:e.rearCooldown)||0,Number(e.stunRemaining)||0),spell=types.find(k=>k.toLowerCase()===String(e.spell||'').toLowerCase()),mana=e.mana==null?Infinity:e.mana,count=Number(e.attackCount)||0;
   for(let t=first;t<killTimes[index]-.05;t+=interval){
-   count++;let cast=spell&&mana>=4&&(ctx.isHorror?.(e)?count%2===0:index>0||count%3===0);if(cast)mana-=4;
-   let type=cast?spell:ctx.isFire?.(e)?'Fire':'Physical',raw=Math.max(0,Number(cast?(e.magicDamage||e.atk):(e.attackPower??e.atk))||0)*(Number(e.damageFactor)||1);
+   count++;let cast=spell&&mana>=4&&(e.crossroadsWorld?(e.ranged&&e.role==='ranged'||crossroadsWorldCombat[e.crossroadsWorld]?.element?count%3!==0:count%3===0):ctx.isHorror?.(e)?count%2===0:index>0||count%3===0);if(cast)mana-=4;
+   let nativeWorld=crossroadsWorldCombat[e.crossroadsWorld],nativeIndex=crossroadsMonsterDefinitions[e.crossroadsWorld]?.findIndex(f=>f.name===(e.base||e.name)),type=cast?spell:nativeWorld?.native?.includes(nativeIndex)?nativeWorld.element:ctx.isFire?.(e)?'Fire':'Physical',raw=Math.max(0,Number(cast?(e.magicDamage||e.atk):(e.attackPower??e.atk))||0)*(Number(e.damageFactor)||1);
    if(raw>0)hits.push({t,type,raw,index});
   }
  });
@@ -6103,7 +6099,7 @@ function adaptiveRank(p,r,ctx){
    if(c.effectId==='sand'||c.effectId==='uglyHat')offense+=Math.min(enemies[0].hp,forecast.killTimes[0]*(ctx.physical||0)*.7);
    reasons.push('Enemy debuff');
   }else if(c.category==='attack'&&c.amount>0){
-   const actual=Math.min(enemies[0].hp,adaptiveEnemyDamage(enemies[0],c.amount,c.damageType));offense+=actual;if(actual>0)reasons.push('Effective damage');
+   const actual=Math.min(enemies[0].hp,adaptiveEnemyDamage(enemies[0],c.amount,c.damageType));if(actual<=0)return;offense+=actual;reasons.push('Effective damage');
   }
   for(const [k,v0] of Object.entries(m)){
    let v=Number(v0)||0;if(!v||window<=0)continue;
@@ -10142,7 +10138,7 @@ function crossroadsLab(){
     let raw=(cast?m.magicDamage:m.attackPower)+variation,damage=Math.max(1,Math.round((action.element!=='physical'?raw*.82:playerArmorDamage(raw,24))*m.damageFactor*action.multiplier));const crit=!cast&&groupRandom()<m.criticalChance/100;if(crit)damage=Math.round(damage*1.5);
     if(action.leech&&m.hp<m.max){const healed=Math.min(m.max-m.hp,Math.max(1,Math.round(damage*action.leech)));m.hp+=healed;number(m.x,m.y-75,'+'+healed,'#a9e49a');}if(action.siphon)number(113,86,'−'+action.siphon+' MP','#9edfff');number(113,102,String(damage),'#f69a86');if(action.ranged)fx.push({from:[m.x,m.y-43],to:[113,132],color:ink,at:time,kind:'shot'});else fx.push({from:[m.x,m.y-43],to:[113,132],color:ink,at:time,kind:'slash'});if(cast||m.attackCount%3===0)number(m.x,m.y-90,action.name,ink);
    }
-   if(time>=battle.nextHero){battle.nextHero=time+.92;heroStrike=time;target.hit=time;let raw=66+previewTier*13+mapDepth*3+Math.floor(groupRandom()*11)-5,damage=Math.min(target.hp,crossroadsIncomingDamage(target,crossroadsPreviewHit(target,raw),time));target.hp=Math.max(0,target.hp-damage);number(target.x,target.y-78,damage?String(damage):'Blocked',damage?'#f7e3ac':'#c9f3ff');fx.push({from:[113,130],to:[target.x,target.y-50],color:'#f5e1b5',at:time,kind:'slash'});if(!target.hp){target.dead=time;target.residueSeed=Math.floor(distance)*31+target.k*937+Math.floor(target.x)*17}}
+   if(time>=battle.nextHero){battle.nextHero=time+.92;heroStrike=time;target.hit=time;let raw=66+previewTier*13+mapDepth*3+Math.floor(groupRandom()*11)-5,world=crossroadsWorldCombat[target.crossroadsWorld],hitCount=target.previewHits=(target.previewHits||0)+1,type=hitCount===2&&previewTier===3?(world.element||(target.arcaneResist>=100?'Arcane':'physical')):hitCount%3===0?world.weak||'physical':'physical',signed=crossroadsPreviewHit(target,raw,type),result=crossroadsResolveNet(target,Math.max(0,signed),Math.max(0,-signed),time),damage=Math.min(target.hp,result.damage);target.hp=Math.max(0,Math.min(target.max,target.hp-damage+result.heal));number(target.x,target.y-78,result.blocked?'Blocked':result.heal?'+'+result.heal+' HP':damage?String(damage):'Immune',result.heal?'#9ce5d2':damage?'#f7e3ac':'#c9f3ff');fx.push({from:[113,130],to:[target.x,target.y-50],color:({Fire:'#ff965c',Cold:'#9fe2ff',Poison:'#a7e875',Lightning:'#f4da78',Holy:'#ffe8a6',Dark:'#ae88e5',Arcane:'#c0a3f7'})[type]||'#f5e1b5',at:time,kind:type==='physical'?'slash':'shot'});if(!target.hp){target.dead=time;target.residueSeed=Math.floor(distance)*31+target.k*937+Math.floor(target.x)*17}}
   }
   const rng=i=>{let v=Math.sin(i*127.1+Number(n.seed||1)*.0001)*43758.5453;return v-Math.floor(v)};
   function trunk(x,y,w,h,k){
