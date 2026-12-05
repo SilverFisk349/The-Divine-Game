@@ -9931,9 +9931,31 @@ function crossroadsLab(){
   for(let k=0;k<25;k++)art+=ell(rnd()*480,60+rnd()*140,.6+rnd()*.7,.6,'#cad7a0',.38);
   art+='<rect width="480" height="228" fill="url(#'+id+'v)"/></svg>';return art;
  }
+ function dungIntroArt(n){
+  const id='dung-scene-'+(++artSerial),rnd=prng(n.seed||1),p=(d,f,extra='')=>'<path d="'+d+'" fill="'+f+'" '+extra+'/>',e=(x,y,rx,ry,f,extra='')=>'<ellipse cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" rx="'+rx.toFixed(1)+'" ry="'+ry.toFixed(1)+'" fill="'+f+'" '+extra+'/>',u=k=>'url(#'+id+k+')';
+  let s='<svg class="atlas-art" viewBox="0 0 480 228" preserveAspectRatio="xMidYMid slice" role="img" aria-label="The Dung Depths, a wet brown cavern with a narrow distant exit"><defs>';
+  for(const [k,a,b] of [['wall','#8c5836','#26160e'],['floor','#97623c','#382218'],['muck','#b17d4c','#482b1a'],['pool','#735036','#342218']])s+='<linearGradient id="'+id+k+'" x2=".35" y2="1"><stop stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient>';
+  s+='<radialGradient id="'+id+'light"><stop stop-color="#f8e5ae"/><stop offset=".26" stop-color="#bd9b5b"/><stop offset=".64" stop-color="#6e4b2c"/><stop offset="1" stop-color="#28170e"/></radialGradient><radialGradient id="'+id+'v"><stop offset=".4" stop-color="#1b100b" stop-opacity="0"/><stop offset="1" stop-color="#140c08" stop-opacity=".85"/></radialGradient></defs>';
+  s+='<rect width="480" height="228" fill="'+u('light')+'"/>';
+  // Nested organic arches give the tunnel real perspective.
+  for(let j=0;j<5;j++){let cx=257+j*2,w=32+j*51,h=42+j*24,base=149+j*13,top=base-h*2;let d='M'+(cx-w)+' '+base+' C'+(cx-w-9)+' '+(base-h)+' '+(cx-w*.75)+' '+top+' '+cx+' '+top+' S'+(cx+w+5)+' '+(base-h)+' '+(cx+w)+' '+base; s+=p(d,'none','stroke="'+['#51311d','#624028','#4f3020','#3d2519','#2b1a12'][j]+'" stroke-width="'+(8+j*9)+'" stroke-linecap="round"');}
+  s+=p('M247 151Q246 119 253 104Q260 99 266 113L272 151Z','#efdb9d')+p('M253 151L256 115Q260 109 264 122L268 151Z','#fff2c6');
+  s+=p('M0 162Q110 142 201 156L247 147L271 149Q370 152 480 160V228H0Z',u('floor'));
+  s+=p('M128 228Q193 186 220 168L253 149L270 149Q291 176 351 228Z','#a7794d','opacity=".67"');
+  s+=p('M246 150L269 150L316 228H182Z','#dbc18a','opacity=".13"');
+  for(let j=0;j<21;j++){let x=rnd()*480,y=166+rnd()*63;if(Math.abs(x-259)<(y-146)*.52+12)continue;let w=10+rnd()*30;s+=e(x,y,w,3+rnd()*5,u('pool'))+e(x-w*.15,y-1,w*.62,1.3,'#cb9b60','opacity=".34"');}
+  // Bulging, glossy walls and overlapping organic deposits.
+  for(let side of [-1,1]){for(let j=0;j<10;j++){let x=side<0?rnd()*100:480-rnd()*100,y=15+j*19,w=23+rnd()*38,h=18+rnd()*28;s+=e(x,y,w,h,u('wall'),'stroke="#3a2418" stroke-width="1.5"');s+=p('M'+(x-w*.6)+' '+(y-h*.3)+'Q'+x+' '+(y-h*.9)+' '+(x+w*.48)+' '+(y-h*.4),'none','stroke="#c6935b" stroke-width="2" opacity=".22" stroke-linecap="round"');}}
+  for(let j=0;j<12;j++){let x=rnd()*480,y=4+rnd()*34,h=12+rnd()*51,w=5+rnd()*13;s+=p('M'+(x-w)+' '+y+'Q'+(x+w)+' '+y+' '+(x+w*.4)+' '+(y+h*.6)+'Q'+x+' '+(y+h+8)+' '+(x-w*.35)+' '+(y+h*.5)+'Z',u('muck'));s+=e(x,y+h,1.7,3.8,'#be8e55','opacity=".7"');}
+  function pile(x,y,k){let a='<g transform="translate('+x+' '+y+') scale('+k+')">';a+=e(0,0,45,11,'#26180f','opacity=".7"');for(let j=0;j<4;j++){let yy=-j*10,ww=43-j*9;a+=p('M'+(-ww)+' '+yy+'Q'+(-ww-4)+' '+(yy-17)+' '+(-ww*.35)+' '+(yy-21)+'Q'+(ww*.48)+' '+(yy-28)+' '+ww+' '+(yy-8)+'Q'+(ww+6)+' '+(yy+5)+' 0 '+(yy+6)+'Q'+(-ww)+' '+(yy+9)+' '+(-ww)+' '+yy+'Z',u('muck'),'stroke="#51301d" stroke-width="1.3"');a+=p('M'+(-ww*.65)+' '+(yy-7)+'Q0 '+(yy-19)+' '+(ww*.6)+' '+(yy-8),'none','stroke="#d8a66a" opacity=".48" stroke-width="2.6" stroke-linecap="round"');}return a+'</g>';}
+  s+=pile(108,186,.67)+pile(375,174,.55)+pile(29,222,1.28)+pile(449,231,1.45);
+  s+='<g opacity=".7">'+e(344,139,17,14,'#5b3924')+e(344,128,12,11,'#78502f')+e(340,128,1.9,1.7,'#e5c27e')+e(347,128,1.9,1.7,'#e5c27e')+'</g>';
+  for(let j=0;j<5;j++){let x=70+rnd()*350,y=65+rnd()*80;s+='<g opacity=".65">'+e(x-3,y-2,3,1.4,'#c3b39a')+e(x+3,y-2,3,1.4,'#c3b39a')+e(x,y,2,2.4,'#30241c')+'</g>';}
+  s+='<rect width="480" height="228" fill="'+u('v')+'"/></svg>';return s;
+ }
  function sceneArt(n,boss){
   if(!boss&&n.b[3]==='trees')return deepForestArt(n);
-  if(!boss&&n.b[3]==='dung')return '<svg class="atlas-art" viewBox="0 0 480 228" role="img" aria-label="A damp brown cavern"><defs><radialGradient id="dungIntro"><stop stop-color="#9f7045"/><stop offset="1" stop-color="#24150e"/></radialGradient></defs><rect width="480" height="228" fill="url(#dungIntro)"/><path d="M0 0H480V83Q429 12 388 64Q355 110 320 60Q277 18 250 64Q205 122 163 61Q101 9 72 92L0 110Z" fill="#38241a"/><path d="M0 228V155Q86 116 156 168T310 161T480 149V228Z" fill="#60402b"/><path d="M165 228Q190 174 233 145Q254 130 271 148L315 228" fill="#ad7b4e"/><path d="M218 143Q217 91 250 92Q280 92 279 143Z" fill="#21150e"/><g fill="#a4784b" stroke="#5d402c" stroke-width="3"><ellipse cx="60" cy="180" rx="48" ry="21"/><ellipse cx="60" cy="159" rx="34" ry="24"/><ellipse cx="410" cy="187" rx="52" ry="23"/><ellipse cx="410" cy="160" rx="32" ry="29"/></g><g stroke="#d3a66d" opacity=".55" stroke-linecap="round"><path d="M39 153Q53 142 70 147M391 154Q402 141 418 146M115 26V58M338 39V71" stroke-width="4"/><path d="M110 202h65M326 214h61" stroke-width="3"/></g></svg>';
+  if(!boss&&n.b[3]==='dung')return dungIntroArt(n);
   const type=boss?'boss':n.b[3],p=scenePal[type],rnd=prng(boss?session.seed:n.seed),id='cr-scene-'+(++artSerial),tier=session.tier;
   const num=v=>Math.round(v*10)/10;
   const path=(d,fill,extra='')=>'<path d="'+d+'" fill="'+fill+'" '+extra+'/>';
