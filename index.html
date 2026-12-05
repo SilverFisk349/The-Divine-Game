@@ -9622,7 +9622,7 @@ function crossroadsLab(){
   }
 
   function leaf(x,y,len,width,angle,col){
-   c.save();c.translate(x,y);c.rotate(angle);c.beginPath();c.moveTo(0,0);c.bezierCurveTo(-width,-len*.27,-width*.85,-len*.77,0,-len);c.bezierCurveTo(width*.94,-len*.77,width,-len*.24,0,0);c.fillStyle=col;c.fill();c.strokeStyle='#14291b88';c.lineWidth=.55;c.stroke();c.beginPath();c.moveTo(0,-1);c.quadraticCurveTo(-width*.18,-len*.5,0,-len*.91);c.strokeStyle='#b4c58a66';c.lineWidth=.65;c.stroke();c.restore();
+   c.save();c.translate(x,y);c.rotate(angle);c.beginPath();c.moveTo(0,0);c.bezierCurveTo(-width,-len*.27,-width*.85,-len*.77,0,-len);c.bezierCurveTo(width*.94,-len*.77,width,-len*.24,0,0);c.fillStyle=col;c.fill();c.strokeStyle='#14291b88';c.lineWidth=.55;c.stroke();c.restore();
   }
   const profiles=[
    {h:151,w:39,lean:-9,roots:[[-.9,-1.45,.75],[.65,1.35,.9],[-.1,.2,.6]],crown:1.04},
@@ -9688,7 +9688,7 @@ function crossroadsLab(){
    let x=740-distance*.42;if(x>-130&&x<560){c.save();c.globalAlpha=.22;c.translate(x,133);c.scale(.66,.66);giant(0,0,1);c.restore()}
    for(let j=0;j<9;j++){let xx=((j*109-distance*.41)%981+981)%981-30,yy=45+rng(j+803)*68,blink=Math.sin(time*.7+j*2.7);if(xx<480&&(awakening>.35||Math.abs(xx-113)<38)&&blink>.3){ellipse(c,xx-3,yy,1.8,1.1,'#e7c77b',undefined);ellipse(c,xx+3,yy,1.8,1.1,'#e7c77b')}}
    for(let j=0;j<8;j++){let xx=((j*83-distance*.65)%664+664)%664;vine(xx,-8,35+rng(j+90)*55, time*.6+j,'#26452c')}
-   if(d>.15)for(let j=0;j<5;j++){let xx=((j*117-distance*.78)%585+585)%585;c.beginPath();c.moveTo(xx-55,164);c.bezierCurveTo(xx-15,130-d*25,xx+10,156,xx+68,169);c.strokeStyle='#4b4d34';c.lineWidth=7+d*9;c.stroke();c.strokeStyle='#68734a';c.lineWidth=1.6;c.stroke()}
+   if(d>.15)for(let j=0;j<5;j++){let xx=((j*117-distance*.78)%585+585)%585;c.beginPath();c.moveTo(xx-55,164);c.bezierCurveTo(xx-15,130-d*25,xx+10,156,xx+68,169);c.strokeStyle='#4b4d34';c.lineWidth=7+d*9;c.stroke();}
    for(let j=0;j<7;j++){let xx=((j*127-distance)%889+889)%889;if(xx<480)flower(xx,171,.37,Math.max(.15,Math.min(1,Math.abs(xx-113)/55)),d>.55?'#9eb7b2':'#c6af71')}
   }
   function wonderDraw(v){if(!v)return;let q=Math.min(1,(time-v.started)/v.duration),pulse=Math.sin(q*Math.PI),x=325;
