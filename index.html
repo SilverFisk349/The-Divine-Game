@@ -9722,7 +9722,7 @@ function crossroadsLab(){
   const foes=[
    ['Root Colossus','melee',1.45,22,12],['Banyan Strider','melee',1.05,15,4],['Gnarled Guardian','melee',1.5,18,18],['Hollow Elder','support',1.4,12,8],['Ancient Rootbeast','melee',1.6,25,11],['Crown of the Deep','melee',1.85,29,13],
    ['Thorn Stalker','melee',1.1,19,4],['Moss Beast','melee',1.35,21,10],['Thorn Spitter','ranged',1.15,18,3],['Vine Caster','ranged',1.3,20,5],['Seed Lobber','ranged',1.25,22,4],['Bloom Keeper','support',1.2,9,3],['Spore Lantern','support',1.35,13,2]];
-  let distance=0,time=0,last=0,paused=false,stage=0,battle=null,event=null,fx=[],heroStrike=-10,walkPhase=0,awakening=0,remains=[],crossLoot=[],lootComplete=false; const lootPanel=document.createElement('div');lootPanel.className='stack';lootPanel.hidden=true;status.after(lootPanel);function testLoot(force=false,members=[]){let treeCount=members.filter(m=>n.b[0]==='Dark Forest'&&m.k<=5||/treant|rootbeast|tree guardian/i.test(foes[m.k]?.[0]||'')).length;let ancientTrees=members.filter(m=>/ancient|colossus|elder|crown/i.test(foes[m.k]?.[0]||'')&&n.b[0]==='Dark Forest').length;let found=rollCrossroadsLoot(n.b[0],session.tier,mapDepth,10,Math.random,{force,treeCount,ancientTrees});if(!found.length)return;crossLoot.push(...found);lootPanel.hidden=false;lootPanel.innerHTML='<h3>Expedition loot · Test only</h3>'+crossLoot.map(crossroadsGearRow).join('');}
+  let distance=0,time=0,last=0,paused=false,stage=0,battle=null,event=null,fx=[],heroStrike=-10,walkPhase=0,awakening=0,remains=[],crossLoot=[],lootComplete=false,dungSteps=[],lastDungStep=-1; const lootPanel=document.createElement('div');lootPanel.className='stack';lootPanel.hidden=true;status.after(lootPanel);function testLoot(force=false,members=[]){let treeCount=members.filter(m=>n.b[0]==='Dark Forest'&&m.k<=5||/treant|rootbeast|tree guardian/i.test(foes[m.k]?.[0]||'')).length;let ancientTrees=members.filter(m=>/ancient|colossus|elder|crown/i.test(foes[m.k]?.[0]||'')&&n.b[0]==='Dark Forest').length;let found=rollCrossroadsLoot(n.b[0],session.tier,mapDepth,10,Math.random,{force,treeCount,ancientTrees});if(!found.length)return;crossLoot.push(...found);lootPanel.hidden=false;lootPanel.innerHTML='<h3>Expedition loot · Test only</h3>'+crossLoot.map(crossroadsGearRow).join('');}
   const groupRandom=prng(n.seed||1),front=[0,1,2,4,5,6,7],back=[3,8,9,10,11,12],pick=a=>a[Math.floor(groupRandom()*a.length)];
   if(theme){foes.splice(0,foes.length,...theme.monsters.map((name,i)=>[name,i===0?'melee':i===1?'ranged':'support',18+i*3,12+i*2,8+i*2]))}
   const groups=Array.from({length:6},(_,i)=>{let count=i===0?2:i===5?4:groupRandom()<.72?3:4;let kinds=[pick(front)];for(let j=1;j<count;j++)kinds.push(j===1?pick(back):pick(j===2?front:back));if(i===0)kinds=[6,8];if(i===1)kinds=[1,7,11];if(i===2)kinds=[0,9,12];if(i===3)kinds=[2,10,3];if(i===4)kinds=[4,6,8,11].slice(0,count);if(i===5)kinds=[5,2,9,12];if(theme)kinds=Array.from({length:i<2?2:i<5?3:4},(_,j)=>j===0?0:1+(i+j)%2);let members=kinds.map(k=>({k,scale:foes[k][1]==='melee'?.87:.72}));return {members,threat:members.reduce((sum,m)=>sum+foes[m.k][2],0),jitter:groupRandom()*.035}}).sort((a,b)=>a.threat-b.threat);let hardest=groups.pop();groups.sort((a,b)=>a.threat+a.jitter-b.threat-b.jitter);groups.push(hardest);
@@ -9753,7 +9753,9 @@ function crossroadsLab(){
   const gaps=weights.map(w=>minGap+(travelBudget*.85-minGap*weights.length)*w/weightSum);
   let routePosition=0;
   const route=selected.map((v,i)=>{routePosition+=gaps[i];return {...v,type:v.members?'monster':v.type,position:i===selected.length-1?travelBudget*.85:routePosition}});
-  const totalDistance=travelBudget,trail=detail.querySelector('[data-forest-trail]'),fill=detail.querySelector('[data-forest-fill]'),percent=detail.querySelector('[data-forest-percent]'),eventPanel=detail.querySelector('[data-forest-event]');let routeKey='';
+  // Keep the full encounter budget inside the cave, including the rear of the largest formation.
+  const dungExitWorld=theme?.terrain==='dung'?route[route.length-1].position+445:0;
+  const totalDistance=theme?.terrain==='dung'?dungExitWorld+235:travelBudget,trail=detail.querySelector('[data-forest-trail]'),fill=detail.querySelector('[data-forest-fill]'),percent=detail.querySelector('[data-forest-percent]'),eventPanel=detail.querySelector('[data-forest-event]');let routeKey='';
   let lastMeterPercent=-1;
   function updateMeter(){let progress=Math.floor(Math.min(100,distance/totalDistance*100));if(progress!==lastMeterPercent){lastMeterPercent=progress;fill.style.width=progress+'%';percent.textContent=progress+'%';}let key=stage+':'+!!battle+':'+!!event;if(key===routeKey)return;routeKey=key;trail.innerHTML=route.map((v,i)=>i<stage||i===stage&&(battle||event)?routeMarker(v.type,i<stage?'complete':'current',v.position/totalDistance*100,i%4):'').join('');}
   function finishEvent(){if(event&&(!event.stat||event.statCheck?.success)&&Math.random()<(n.b[0]==='Mushroom Hollow'?.42:.24)){crossLoot.push(rollCrossroadsConsumable(n.b[0],session.tier,mapDepth,10,Math.random));lootPanel.hidden=false;lootPanel.innerHTML='<h3>Expedition loot · Test only</h3>'+crossLoot.map(crossroadsGearRow).join('')}event=null;eventPanel.hidden=true;eventPanel.replaceChildren();stage++;}
@@ -9761,7 +9763,7 @@ function crossroadsLab(){
   function tickForestEvent(){if(!event)return;let v=event,elapsed=time-v.started;if(!v.resolved&&elapsed>=v.duration*.55){v.resolved=true;let result={trap:['18','#f69a86','You break free of the roots.'],gather:['Moonleaf','#a9e49a','You gather the moonleaf.'],shrine:['Blessed','#e6ce79','The shrine grants its blessing.'],cache:['Found','#e6ce79','You search the abandoned satchel.'],campfire:['Rested','#a9e49a','You rest briefly beneath the roots.']}[v.type];if(v.stat){eventPanel.querySelector('[data-forest-event-result]').innerHTML=discoveryCheckMarkup(v);number(113,102,v.statCheck.success?'Success':'Failed',v.statCheck.success?'#a9e49a':'#f69a86')}else if(v.visual){eventPanel.querySelector('[data-forest-event-result]').textContent=v.result}else if(result){number(113,102,result[0],result[1]);eventPanel.querySelector('[data-forest-event-result]').textContent=result[2]}}if(elapsed>=v.duration)finishEvent();}
 
   detail.querySelector('[data-cr="forestPause"]').onclick=e=>{paused=!paused;e.currentTarget.textContent=paused?'Resume':'Pause'};
-  detail.querySelector('[data-cr="forestRestart"]').onclick=()=>{distance=0;time=0;stage=0;battle=null;event=null;eventPanel.hidden=true;eventPanel.replaceChildren();routeKey='';fx=[];heroStrike=-10;walkPhase=0;awakening=0;remains=[];crossLoot=[];lootComplete=false;lootPanel.hidden=true;lootPanel.replaceChildren();paused=false;detail.querySelector('[data-cr="forestPause"]').textContent='Pause'};
+  detail.querySelector('[data-cr="forestRestart"]').onclick=()=>{distance=0;time=0;stage=0;battle=null;event=null;eventPanel.hidden=true;eventPanel.replaceChildren();routeKey='';fx=[];heroStrike=-10;walkPhase=0;awakening=0;remains=[];crossLoot=[];lootComplete=false;dungSteps=[];lastDungStep=-1;lootPanel.hidden=true;lootPanel.replaceChildren();paused=false;detail.querySelector('[data-cr="forestPause"]').textContent='Pause'};
   function formation(members){let f=0,r=0;return members.map(m=>{let front=foes[m.k][1]==='melee';let slot=front?f++:r++;return {...m,x:front?235+slot*74:350+slot*62,y:theme?177:front?190-slot*15:151-slot*12,hp:2,hit:-10,attack:-10,next:time+.55+slot*.23,dead:-10}})}
   function number(x,y,label,color){fx.push({x,y,label,color,at:time})}
   const combatPanel=detail.querySelector('[data-forest-combat]');let shownBattle=null,combatTracks=[],combatValues=[];
@@ -9888,7 +9890,7 @@ function crossroadsLab(){
    return 'blood';
   }
   function deathResidue(m,age,x=m.x){
-   if(x<-100||x>580)return;
+   if(x<-100||x>580||theme?.terrain==='dung'&&x>=dungExitX()-18)return;
    let kind=deathResidueKind(m),q=Math.min(1,Math.max(0,age)/.42),size=m.scale||1,seed=(m.residueSeed??m.k*937),y=m.y+2;
    if(!q)return;c.save();c.translate(x,y);c.scale(size,size);
    if(kind==='blood'||kind==='dung'||kind==='ichor'){
@@ -9967,9 +9969,34 @@ function crossroadsLab(){
    for(let j=0;j<3;j++){let w=31-j*8,yy=-7-j*12,dx=(rng(seed+j*31)-.5)*7;c.beginPath();c.moveTo(dx-w,yy+5);c.bezierCurveTo(dx-w-5,yy-9,dx+w*.15,yy-16,dx+w*.8,yy-7);c.bezierCurveTo(dx+w+8,yy-1,dx+w,yy+10,dx,yy+11);c.bezierCurveTo(dx-w*.8,yy+12,dx-w,yy+8,dx-w,yy+5);c.fillStyle=grad(c,0,yy-14,0,yy+12,'#a16a38','#482614');c.fill();c.strokeStyle='#432718';c.lineWidth=1.3;c.stroke();c.beginPath();c.moveTo(dx-w*.65,yy-3);c.quadraticCurveTo(dx,yy-12,dx+w*.55,yy-5);c.strokeStyle='#d5a06488';c.lineWidth=1.8;c.stroke()}
    c.beginPath();c.moveTo(-12,-34);c.quadraticCurveTo(-17,-44,-1,-48);c.quadraticCurveTo(9,-49,5,-58);c.bezierCurveTo(25,-44,17,-32,7,-30);c.closePath();c.fillStyle=grad(c,0,-58,0,-30,'#ae7542','#61371e');c.fill();c.restore();
   }
+  function dungLog(x,y,scale,seed){
+   c.save();c.translate(x,y);c.rotate((rng(seed+8)-.5)*.24);c.scale(scale,scale);
+   let w=18+rng(seed+3)*17,h=7+rng(seed+7)*5;
+   ellipse(c,0,3,w+4,h*.58,'#29170e88');
+   c.beginPath();c.moveTo(-w,-h*.35);c.bezierCurveTo(-w-5,-h*1.35,-w*.45,-h*1.7,-w*.1,-h*.9);c.bezierCurveTo(w*.3,-h*1.4,w*.9,-h*1.3,w,-h*.25);c.quadraticCurveTo(w+5,h*.75,w*.4,h*.55);c.bezierCurveTo(-w*.1,h*1.05,-w*.85,h*.7,-w,-h*.35);c.closePath();c.fillStyle=grad(c,0,-h*1.5,0,h,'#b17b42','#58351f');c.fill();c.strokeStyle='#4d301c';c.lineWidth=1.2;c.stroke();
+   for(let j=0;j<3;j++){let xx=-w*.65+j*w*.64;line(c,[[xx-5,-h*.68],[xx,-h*.86],[xx+4,-h*.63]],'#e4b78288',1.3);line(c,[[xx+5,-h*.62],[xx+7,-1],[xx+3,h*.28]],'#79502d',1)}
+   c.restore()
+  }
+  function dungDecoration(x,y,scale,seed){let q=rng(seed+175);if(q<.48)dungPile(x,y,scale,seed);else if(q<.88)dungLog(x,y,scale,seed);else{dungLog(x-8*scale,y,scale*.76,seed);dungLog(x+10*scale,y-4*scale,scale*.55,seed+7)}}
+  function dungFootstepsUpdate(){
+   if(theme?.terrain!=='dung')return;
+   let step=Math.floor(walkPhase/Math.PI);
+   if(!battle&&!event&&distance<dungExitWorld-13&&step!==lastDungStep){
+    lastDungStep=step;dungSteps.push({x:distance+113+(step%2?7:-7),at:time,seed:step+701});if(dungSteps.length>12)dungSteps.shift();
+   }else if(battle||event||distance>=dungExitWorld-13)lastDungStep=step;
+   dungSteps=dungSteps.filter(f=>time-f.at<1.6&&f.x-distance>-20);
+  }
+  function dungFootstepsDraw(front=false){
+   for(let f of dungSteps){let age=time-f.at,x=f.x-distance,q=Math.min(1,age/.46),fade=Math.max(0,1-age/1.6);
+    if(x> dungExitX()-12)continue;c.save();c.globalAlpha=fade;
+    if(!front){ellipse(c,x,178,4+q*8,1.5+q*2,'#674021');ellipse(c,x,177,3+q*4,1.3,'#c49354aa');}
+    else if(age<.46){for(let j=0;j<5;j++){let dx=(rng(f.seed+j*17)-.5)*(12+q*22),dy=Math.sin(q*Math.PI)*(5+rng(f.seed+j*31)*11);ellipse(c,x+dx,179-dy,1.2+rng(f.seed+j*13)*1.3,1.3,'#b07a42');}line(c,[[x-3,179],[x,178],[x+5,179]],'#d6a16588',1);}
+    c.restore()
+   }
+  }
   // A continuous side-scrolling cave: broad chambers, wet terraces, a narrow
   // organic cave mouth, then a completely clean daylight clearing.
-  function dungExitX(){return 113+totalDistance-distance-Math.min(95,totalDistance*.075)}
+  function dungExitX(){return 113+dungExitWorld-distance}
   function dungSmooth(v){v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)}
   function dungCleanAir(x){
    rect(c,0,0,480,240,grad(c,0,0,0,240,'#83bed6','#e8efd0'));
@@ -9981,8 +10008,9 @@ function crossroadsLab(){
    let off=distance;for(let j=Math.floor(off/16)-1;j<Math.floor(off/16)+33;j++){let xx=j*16-off,yy=218+rng(j+61)*17;line(c,[[xx-3,yy],[xx,yy-7-rng(j+2)*7],[xx+4,yy]],'#416d43',1.3);if(j%7===0){line(c,[[xx,yy],[xx,yy-10]],'#47733d',1);ellipse(c,xx,yy-11,2,2,'#fff0b0')}}
   }
   function dungLandscape(){
-   let p=distance/totalDistance,exit=dungExitX(),tight=dungSmooth((p-.64)/.30),wet=.75+.25*Math.sin(p*15),roof=12+tight*61;
-   rect(c,0,0,480,240,grad(c,0,0,0,240,'#24170f',p<.35?'#80603d':p<.68?'#96613b':'#70412c'));
+   let p=distance/dungExitWorld,exit=dungExitX(),tight=dungSmooth((p-.63)/.37),wet=.75+.25*Math.sin(p*15),roof=12+tight*45;
+   if(exit<-95){dungCleanAir(exit);return}
+   rect(c,0,0,480,240,grad(c,0,0,0,240,'#24170f',depthMix('#80603d','#96613b',Math.sin(Math.PI*Math.min(1,p)))));
    for(let layer=0;layer<3;layer++){
     let gap=[139,108,92][layer],speed=[.16,.30,.48][layer],shift=distance*speed;
     for(let i=Math.floor(shift/gap)-2;i<Math.floor(shift/gap)+8;i++){
@@ -10000,36 +10028,46 @@ function crossroadsLab(){
     c.save();c.clip();for(let j=0;j<4;j++){let y=((time*30+j*31+i*11)%h+h)%h;line(c,[[x+Math.sin(y*.05)*5,y],[x+Math.sin((y+13)*.05)*5,y+13]],'#e4b47588',1.6)}c.restore();
     ellipse(c,x,h+5,w*1.6,4,'#a36b36');let dy=((time*39+i*17)%40+40)%40;ellipse(c,x,h+dy,2.1,4.5,'#b17a43');
    }
-   for(let i=Math.floor(distance*.57/87)-2;i<Math.floor(distance*.57/87)+8;i++){let x=i*87-distance*.57;dungPile(x,157,(.46+rng(i+219)*.49)*(1-tight*.25),i+300)}
+   for(let i=Math.floor(distance*.57/87)-2;i<Math.floor(distance*.57/87)+8;i++){let x=i*87-distance*.57;dungDecoration(x,157,(.46+rng(i+219)*.49)*(1-tight*.25),i+300)}
    rect(c,0,156,480,84,grad(c,0,156,0,240,'#785131','#49301f'));
    for(let i=Math.floor(distance/83)-2;i<Math.floor(distance/83)+8;i++){
     let x=i*83-distance,y=177+rng(i+51)*26,w=28+rng(i+15)*18;
     ellipse(c,x,y,w,8,'#3d281c');ellipse(c,x,y-2,w*.87,6,wet>.85?'#a47749':'#8c6136');
     let q=((time*12+i*11)%24+24)%24;line(c,[[x-24+q,y-3],[x-10+q,y-4]],'#d0a16c88',1.5);
-    if(i%2===0)dungPile(x+20,165,.32+rng(i+99)*.18,i+500);
+    if(i%2===0)dungDecoration(x+20,165,.32+rng(i+99)*.18,i+500);
     if(i%3===0){let ph=((time*.44+i*.17)%1+1)%1,rad=1+Math.sin(ph*Math.PI)*4;ellipse(c,x+12,y-4,rad,rad*.66,'#c2935066');ellipse(c,x+11,y-5,rad*.48,rad*.25,'#e3b77799')}
    }
+   // A continuous wet walking surface at the hero's feet, with occasional
+   // raised ridges, slick trails and smaller pieces.
+   c.beginPath();c.moveTo(0,172);for(let xx=0;xx<=480;xx+=12)c.lineTo(xx,171+2*Math.sin((distance+xx)*.032)+Math.sin((distance+xx)*.079));c.lineTo(480,194);for(let xx=480;xx>=0;xx-=12)c.lineTo(xx,191+3*Math.sin((distance+xx)*.024));c.closePath();c.fillStyle=grad(c,0,170,0,196,'#956334','#634021');c.fill();
+   for(let i=Math.floor(distance/49)-1;i<Math.floor(distance/49)+12;i++){let x=i*49-distance,y=179+rng(i+71)*6;ellipse(c,x,y,15+rng(i+2)*8,2.4,'#4e301d88');let h=((time*10+i*7)%17+17)%17;line(c,[[x-9+h,y-1],[x-3+h,y-1.6]],'#d9aa6b99',1);if(i%3===0)dungLog(x+12,y+7,.24+rng(i+45)*.15,i+1200);}
    // Irregular roof folds progressively descend, leaving clearance for the hero.
-   c.beginPath();c.moveTo(0,0);c.lineTo(480,0);for(let xx=480;xx>=0;xx-=16){let near=dungSmooth((xx-exit+200)/220),yy=roof+near*tight*20+7*Math.sin((distance*.5+xx)*.026)+4*Math.sin((distance+xx)*.061);c.lineTo(xx,yy)}c.closePath();c.fillStyle=grad(c,0,0,0,115,'#372017','#855236');c.fill();
+   c.beginPath();c.moveTo(0,0);c.lineTo(480,0);for(let xx=480;xx>=0;xx-=16){let near=dungSmooth((xx-exit+300)/300),yy=roof+near*35+7*Math.sin((distance*.5+xx)*.026)+4*Math.sin((distance+xx)*.061);c.lineTo(xx,yy)}c.closePath();c.fillStyle=grad(c,0,0,0,115,'#372017','#855236');c.fill();
    for(let i=Math.floor(distance/66)-1;i<Math.floor(distance/66)+9;i++){let x=i*66-distance,y=roof+Math.sin(i*1.9)*5;ellipse(c,x,y-5,25,10,'#b17a4b38');if(i%2===0){let h=9+rng(i+71)*17;c.beginPath();c.moveTo(x-5,y-2);c.quadraticCurveTo(x-6,y+h,x,y+h);c.quadraticCurveTo(x+7,y+h,x+5,y-2);c.fillStyle='#9e6d3d';c.fill()}}
    if(exit<550){
-    // A soft folded rock/organic arch. Everything beyond the threshold is
-    // rendered as a clean outside landscape, not a faded brown cave.
-    let cy=132,rx=29+3*Math.sin(time*1.4),ry=48+2*Math.sin(time*1.4+.5),boundary=exit+rx*.5;
+    // One connected side-view mouth: upper and lower cave walls merge
+    // smoothly into the narrow threshold. The aperture meets the path at
+    // y=177, allowing the sprite to actually pass through it.
+    let cy=139,rx=31+2*Math.sin(time*1.4),ry=49+2*Math.sin(time*1.4+.5),boundary=exit+rx*.48;
     c.save();c.beginPath();c.moveTo(boundary,0);c.lineTo(480,0);c.lineTo(480,240);c.lineTo(boundary,240);c.lineTo(boundary,188);c.bezierCurveTo(exit-rx*.7,178,exit-rx*.85,93,boundary,82);c.closePath();c.clip();dungCleanAir(exit);c.restore();
-    // Ring-shaped mouth: layered scalloped contours and highlights.
+    // Continuous wedge-shaped walls; not a detached ring in the cave.
+    c.save();
+    c.beginPath();c.moveTo(Math.max(0,exit-300),0);c.lineTo(boundary,0);c.lineTo(boundary,cy-ry);c.bezierCurveTo(exit-22,cy-ry-9,exit-62,cy-ry-8,exit-112,cy-ry-27);c.bezierCurveTo(exit-182,cy-ry-59,exit-245,roof,exit-300,roof-8);c.closePath();c.fillStyle=grad(c,0,0,0,115,'#40251b','#96603d');c.fill();
+    c.beginPath();c.moveTo(Math.max(0,exit-300),240);c.lineTo(boundary,240);c.lineTo(boundary,cy+ry-7);c.bezierCurveTo(exit-35,cy+ry-5,exit-75,190,exit-130,200);c.quadraticCurveTo(exit-220,216,exit-300,226);c.closePath();c.fillStyle=grad(c,0,180,0,240,'#99663d','#4c2b1d');c.fill();
+    for(let j=0;j<3;j++){let yy=roof+j*9; c.beginPath();c.moveTo(exit-250,yy);c.bezierCurveTo(exit-165,yy+4,exit-90,cy-ry-25+j*5,exit-28,cy-ry+j*4);c.strokeStyle=['#a8744c66','#d0a07955','#4c2b2177'][j];c.lineWidth=2.2;c.stroke();}
+    c.restore();
     c.save();c.translate(exit,cy);
     for(let j=0;j<4;j++){
-     let rw=rx+(3-j)*7,rh=ry+(3-j)*12;
-     c.beginPath();for(let k=0;k<=64;k++){let ang=k/64*Math.PI*2,r=1+.045*Math.sin(ang*9+j*.7+time*.8);let xx=Math.cos(ang)*rw*r,yy=Math.sin(ang)*rh*r;k?c.lineTo(xx,yy):c.moveTo(xx,yy)}c.closePath();
-     let iw=rw-8,ih=rh-13;c.moveTo(iw,0);c.ellipse(0,0,Math.max(3,iw),Math.max(3,ih),0,0,Math.PI*2,true);
+     let rw=rx+(3-j)*7,rh=ry+(3-j)*10;
+     c.beginPath();for(let k=0;k<=48;k++){let ang=k/48*Math.PI*2,r=1+.045*Math.sin(ang*9+j*.7+time*.8);let xx=Math.cos(ang)*rw*r,yy=Math.sin(ang)*rh*r;k?c.lineTo(xx,yy):c.moveTo(xx,yy)}c.closePath();
+     let iw=rw-8,ih=rh-10;c.moveTo(iw,0);c.ellipse(0,0,Math.max(3,iw),Math.max(3,ih),0,0,Math.PI*2,true);
      c.fillStyle=['#523021','#86503b','#ad7655','#d29873'][j];c.fill('evenodd');c.strokeStyle='#e2b08938';c.lineWidth=1.1;c.stroke();
     }
-    c.beginPath();c.ellipse(0,0,Math.max(3,rx-8),Math.max(3,ry-13),0,0,Math.PI*2);c.clip();c.translate(-exit,-cy);dungCleanAir(exit);c.restore();
-    // A dry apron at the opening and a slim beam of daylight on the path.
-    c.save();c.globalAlpha=.30;poly(c,[[exit-12,172],[exit+20,172],[exit-30,212],[exit-78,205]],'#f7e1a3');c.restore();
+    c.beginPath();c.ellipse(0,0,Math.max(3,rx-8),Math.max(3,ry-10),0,0,Math.PI*2);c.clip();c.translate(-exit,-cy);dungCleanAir(exit);c.restore();
+    c.save();c.globalAlpha=.30;poly(c,[[exit-12,172],[exit+20,172],[exit-30,202],[exit-78,205]],'#f7e1a3');c.restore();
    }
   }
+
   function themedLandscape(){
    if(theme.terrain==='dung'){dungLandscape();return}
    const [sky,horizon,ground,glow,shade]=theme.palette,t=theme.terrain,p=distance/totalDistance,opening=Math.max(0,Math.min(1,(p-.78)/.22));
@@ -10058,7 +10096,7 @@ function crossroadsLab(){
    for(let i=0;i<18;i++){let x=((i*59-off*.9)%1062+1062)%1062-40,y=bank(x)-((time*12+i*7)%29);ellipse(c,x+Math.sin(time+i)*3,y,1,1,'#ffb659aa')}
    c.restore();
   }
-  function themedForeground(){if(theme.terrain==='dung'){let exit=dungExitX();for(let i=Math.floor(distance/126)-2;i<Math.floor(distance/126)+6;i++){let x=i*126-distance,fade=dungSmooth((exit-x-35)/90);if(fade<=.01)continue;c.save();c.globalAlpha=fade;dungPile(x,254,.70+rng(i+99)*.49,i+700);c.restore()}return}if(theme.terrain==='lava'){lavaForeground();return}for(let i=Math.floor(distance/88)-2;i<Math.floor(distance/88)+8;i++){let x=i*88-distance,fade=1-Math.max(0,Math.min(1,((distance+x-113)/totalDistance-.78)/.22));if(fade<=0)continue;c.save();c.globalAlpha=fade;themedProp(x,238,.8+rng(i+64)*.5,i+100);c.restore()}}
+  function themedForeground(){if(theme.terrain==='dung'){let exit=dungExitX();for(let i=Math.floor(distance/126)-2;i<Math.floor(distance/126)+6;i++){let x=i*126-distance,fade=dungSmooth((exit-x-35)/90);if(fade<=.01)continue;c.save();c.globalAlpha=fade;dungDecoration(x,254,.70+rng(i+99)*.49,i+700);c.restore()}return}if(theme.terrain==='lava'){lavaForeground();return}for(let i=Math.floor(distance/88)-2;i<Math.floor(distance/88)+8;i++){let x=i*88-distance,fade=1-Math.max(0,Math.min(1,((distance+x-113)/totalDistance-.78)/.22));if(fade<=0)continue;c.save();c.globalAlpha=fade;themedProp(x,238,.8+rng(i+64)*.5,i+100);c.restore()}}
   function themedEvent(v){const q=Math.min(1,(time-v.started)/v.duration),pulse=Math.sin(q*Math.PI),glow=theme.palette[3];c.save();c.globalAlpha=pulse*.85;if(v.stat){themedProp(310,176,1.5,53);for(let j=0;j<12;j++)ellipse(c,310+Math.cos(j*.52+time)*35,135+Math.sin(j*.52+time)*24,2,2,glow)}else if(v.visual==='theme0'){for(let j=0;j<50;j++)ellipse(c,(rng(j+2)*480+q*55)%480,20+rng(j+31)*140,1.5,2,glow)}else if(v.visual==='theme1'){c.globalAlpha=pulse*.42;themedCreature(0,400-q*180,149,1.65,-10,-10)}else if(v.visual==='theme2'){themedProp(325,174,2.4,77);ellipse(c,325,125,23*pulse,23*pulse,glow+'55')}else{ellipse(c,325,180,55,9,glow+'66');themedProp(365,175,1.2,24)}c.restore()}
   let previewDrawAt=-Infinity,previewUiAt=-Infinity,previewStatus='';
   function frame(now){
@@ -10066,19 +10104,20 @@ function crossroadsLab(){
    // Cap rendering at 30 fps while preserving elapsed simulation time on mobile.
    if(now-previewDrawAt<32){forestFrame=requestAnimationFrame(frame);return}previewDrawAt=now;
    let dt=last?Math.min(.15,(now-last)/1000):0;last=now;
-   if(!paused){time+=dt;if(battle)tickBattle();else if(event)tickForestEvent();else if(stage<route.length){distance+=dt*116;walkPhase+=dt*16;if(distance>=route[stage].position){distance=route[stage].position;if(route[stage].members)beginBattle();else beginEvent(route[stage])}}else if(!event&&distance<totalDistance){distance=Math.min(totalDistance,distance+dt*116);walkPhase+=dt*16}awakening=battle?Math.min(1,(time-battle.started)/6):Math.max(0,awakening-dt*.3);remains=remains.filter(m=>m.worldX-distance>-140);fx=fx.filter(f=>time-f.at<1.05)}
+   if(!paused){time+=dt;if(battle)tickBattle();else if(event)tickForestEvent();else if(stage<route.length){distance+=dt*116;walkPhase+=dt*16;if(distance>=route[stage].position){distance=route[stage].position;if(route[stage].members)beginBattle();else beginEvent(route[stage])}}else if(!event&&distance<totalDistance){distance=Math.min(totalDistance,distance+dt*116);walkPhase+=dt*16}awakening=battle?Math.min(1,(time-battle.started)/6):Math.max(0,awakening-dt*.3);remains=remains.filter(m=>m.worldX-distance>-140);fx=fx.filter(f=>time-f.at<1.05);dungFootstepsUpdate()}
    let progress=distance/totalDistance,opening=Math.max(0,Math.min(1,(progress-.78)/.22));opening=opening*opening*(3-2*opening);let palette=forestDepth().map((v,i)=>depthMix(v,['#526c58','#95a782','#736d4c'][i]||v,opening*.85));const edgeClear=(world)=>Math.max(0,Math.min(1,(world/totalDistance-.78)/.22));c.setTransform(2,0,0,2,0,0);if(theme){themedLandscape()}else{rect(c,0,0,480,240,grad(c,0,0,0,240,palette[0],palette[1]));
    for(let layer=0;layer<3;layer++){let speed=[.19,.4,.7][layer],spacing=[39,69,105][layer],offset=distance*speed;for(let i=Math.floor(offset/spacing)-2;i<Math.floor(offset/spacing)+Math.ceil(480/spacing)+3;i++){let x=i*spacing-offset+rng(i+layer*90)*22;let clearing=edgeClear(distance+(x-113)/speed);c.save();c.globalAlpha=1-clearing*.94;trunk(x,125+layer*13,8+layer*9+rng(i+77)*12,190,layer);for(let j=0;j<5;j++)ellipse(c,x+(j-2)*19,8+rng(i+j*8)*38,37,22,['#192e23','#233b29','#182e20'][layer]);c.restore()}}
    for(let i=0;i<6;i++)ellipse(c,80+i*85,115+Math.sin(i+time*.3)*7,100,14,'#a4b99a0c');
    rect(c,0,156,480,84,grad(c,0,156,0,240,palette[2],depthMix('#172a20','#554c36',opening)));c.save();c.globalAlpha=1-opening;forestAmbient();c.restore();for(let m of remains)if(m.k<6||m.k===7)fallenCreature(m,1.35,m.worldX-distance);for(let i=Math.floor(distance/13)-2;i<Math.floor(distance/13)+40;i++){let x=i*13-distance;{let fade=1-edgeClear(distance+x-113);if(fade>.01){c.save();c.globalAlpha=fade;grass(x,183+rng(i+800)*23,(22+rng(i+900)*30)*(.35+.65*fade),i+800);c.restore()}}}
    for(let i=0;i<34;i++){let x=((i*43-distance)%1462+1462)%1462-25;if(x<510)ellipse(c,x,181+rng(i)*17,3+rng(i+7)*4,1,'#394d2d55')}
-   }for(let m of remains)deathResidue(m,time-m.dead,m.worldX-distance);if(theme){for(let m of remains)fallenCreature(m,1.35,m.worldX-distance)}
+   }for(let m of remains)deathResidue(m,time-m.dead,m.worldX-distance);if(theme){for(let m of remains)if(theme.terrain!=='dung'||m.worldX-distance<dungExitX()-18)fallenCreature(m,1.35,m.worldX-distance)}
    let active=battle?.members||null;
    if(active){for(let m of [...active].sort((a,b)=>a.y-b.y)){if(!m.hp){deathResidue(m,time-m.dead);fallenCreature(m,time-m.dead);continue}c.save();if(!theme)ellipse(c,m.x,m.y+2,foes[m.k][1]==='melee'?39:23,6,'#101b1488');creature(m.k,m.x,m.y,m.scale,m.attack,m.hit);c.restore()}}
    else if(!event&&stage<route.length&&route[stage].members){let ahead=route[stage].position-distance;if(ahead<220){let members=formation(route[stage].members);for(let m of members.sort((a,b)=>a.y-b.y))creature(m.k,m.x+ahead,m.y,m.scale,-10,-10)}}
    if(!theme){for(let i=Math.floor(distance/19)-2;i<Math.floor(distance/19)+28;i++){let x=i*19-distance;{let fade=1-edgeClear(distance+x-113);if(fade>.01){c.save();c.globalAlpha=fade;grass(x,175,(26+rng(i)*27)*(.35+.65*fade),i);c.restore()}}}
    if(opening>0){c.save();c.globalAlpha=opening;const exitX=113+totalDistance-distance;ellipse(c,exitX,180,52,10,'#b3a57a55');for(let side of [-1,1]){let x=exitX+side*35;poly(c,[[x-7,178],[x-8,147],[x-3,137],[x+5,139],[x+9,150],[x+7,178]],'#777b67','#515746');line(c,[[x-3,149],[x+3,145]],'#c4c6a0',1)}c.restore()}
-   }wonderDraw(event);let strike=Math.max(0,1-(time-heroStrike)*3);sprite(c,113+strike*24,177-(event?.stat==='AGI'&&event.resolved&&event.statCheck.success?Math.sin(Math.min(1,(time-event.started)/event.duration)*Math.PI)*22:0),1.15,hero,battle||event?0:walkPhase,strike);
+   }wonderDraw(event);if(theme?.terrain==='dung')dungFootstepsDraw();let strike=Math.max(0,1-(time-heroStrike)*3);sprite(c,113+strike*24,177-(event?.stat==='AGI'&&event.resolved&&event.statCheck.success?Math.sin(Math.min(1,(time-event.started)/event.duration)*Math.PI)*22:0),1.15,hero,battle||event?0:walkPhase,strike);
+   if(theme?.terrain==='dung')dungFootstepsDraw(true);
    if(theme){themedForeground()}else{for(let i=Math.floor(distance/17)-2;i<Math.floor(distance/17)+31;i++){let x=i*17-distance;{let fade=1-edgeClear(distance+x-113);if(fade>.01){c.save();c.globalAlpha=fade;grass(x,224+rng(i+33)*16,(29+rng(i+40)*31)*(.35+.65*fade),i+300);c.restore()}}}
    for(let i=0;i<18+Math.floor(awakening*45+distance/totalDistance*25);i++){let x=(rng(i+500)*480+time*(2+i%3))%480,y=35+(rng(i+650)*135+time*(awakening>.3?8:1))%145;ellipse(c,x,y,.7+awakening*.6,.7+awakening*.6, distance/totalDistance>.5?'#b4e1bb88':'#d9d4a47a')}if(awakening>.45){for(let i=0;i<8;i++)leaf((rng(i+200)*480+time*5)%480,(time*19+i*37)%175,5,2,time*.5+i,'#a1a866')}
    }for(let f of fx){let age=time-f.at;c.save();c.globalAlpha=Math.max(0,1-age/1.05);if(f.label){c.font='bold 11px sans-serif';c.textAlign='center';c.strokeStyle='#18221a';c.lineWidth=2;c.strokeText(f.label,f.x,f.y-age*24);c.fillStyle=f.color;c.fillText(f.label,f.x,f.y-age*24)}else if(age<.55){let q=Math.min(1,age/.35),xx=f.from[0]+(f.to[0]-f.from[0])*q,yy=f.from[1]+(f.to[1]-f.from[1])*q-Math.sin(q*Math.PI)*14;if(f.kind==='slash'){c.strokeStyle=f.color;c.lineWidth=3*(1-age/.55);c.beginPath();c.arc(f.to[0]-10,f.to[1],20,-1.3,1.1);c.stroke()}else{line(c,[f.from,[xx,yy]],f.color+'66',1.2);ellipse(c,xx,yy,3,3,f.color)}}c.restore()}
