@@ -2698,7 +2698,7 @@ const crossroadsGearCatalog=[];
  let dungIndex=0;
  for(const [type,slot,twoHanded,material,names] of dungGroups)names.split('|').forEach((name,j)=>{
   const k=dungIndex++,shape=shapes[type],base=['#85532f','#a37340','#694326','#b38651','#795333'][k%5],light=['#e0ad6c','#c89b5c','#e8c18a','#c8ae69'][k%4],dark='#3e2719';
-  let mods=slot==='Main hand'?(type==='focus'?{[j?'WIS':'INT']:9,[j?'INT':'WIS']:4,'Poison damage':4,'Dark damage':2,ATK:-2}:{[type==='dagger'||type==='bow'||j===1?'DEX':'STR']:9,ATK:twoHanded?5:4,'Poison damage':3+j%2,[j%2?'AGI':'CON']:3}):slot==='Head'?{[type==='helm'?'CON':type==='hood'?(j?'WIS':'DEX'):'INT']:9,Poison:12,[type==='helm'?'AC':'MP']:type==='helm'?3:10}:slot==='Chest'?type==='robe'?{[j?'WIS':'INT']:9,MP:12,Poison:14,AC:2}:{CON:9,AC:5+j%2,Poison:14,AGI:-2}:slot==='Hands'?{[['STR','DEX','INT','WIS'][j]]:8,[j%2?'AGI':'CON']:4,'Poison damage':2}:slot==='Feet'?{AGI:9,[['CON','DEX','STR','LCK'][j]]:4,Poison:10}:slot==='Off hand'?{CON:8,AC:4+j%2,Poison:14+j%2*2,ATK:-2}:slot==='Amulet'?{[['CON','STR','DEX','WIS'][j]]:8,[j===3?'MP':'HP']:14,Poison:12}:{[['LCK','INT','WIS','STR'][j]]:8,[j%2?'CON':'LCK']:4,Poison:10};
+  let mods=slot==='Main hand'?(type==='focus'?{[j?'WIS':'INT']:9,[j?'INT':'WIS']:4,'Poison damage':4,'Dark damage':2,ATK:-2}:{[type==='dagger'||type==='bow'||j===1?'DEX':'STR']:9,ATK:twoHanded?5:4,'Poison damage':3+j%2,[j%2?'AGI':'CON']:3}):slot==='Head'?{[type==='helm'?'CON':type==='hood'?(j?'WIS':'DEX'):'INT']:9,Poison:12,[type==='helm'?'AC':'MP']:type==='helm'?3:10}:slot==='Chest'?type==='robe'?{[j?'WIS':'INT']:9,MP:12,Poison:14,AC:2}:{CON:9,AC:5+j%2,Poison:14,AGI:-2}:slot==='Hands'?{[['STR','DEX','INT','WIS'][j]]:8,[j%2?'AGI':'CON']:4,'Poison damage':2}:slot==='Feet'?{AGI:9,[['CON','DEX','STR','LCK'][j]]:4,Poison:10}:slot==='Off hand'?{CON:8,AC:4+j%2,Poison:14+j%2*2,ATK:-2}:slot==='Amulet'?{[['CON','STR','DEX','WIS'][j]]:8,[j===3?'MP':'HP']:14,Poison:12}:{[['LCK','INT','WIS','STR'][j]]:8,[j===0||j%2?'CON':'LCK']:4,Poison:10};
   const paths=[[shape[0],base,dark,1.8],[shape[2],['#56351f','#754523','#916032'][k%3],dark,1.4],[shape[3],light,dark,1.1],[shape[1],'none',light,1.6]];
   let [x,y,z]=type==='focus'?[32,14,.60]:type==='bow'?[24,31,.45]:type==='axe'?[43,19,.65]:type==='hammer'?[32,18,.84]:type==='sword'||type==='dagger'?[32,24,.52]:type==='boots'?[17,37,.58]:type==='gloves'?[18,36,.48]:type==='amulet'?[32,44,.68]:type==='ring'?[32,16,.63]:type==='shield'?[32,30,.97]:slot==='Head'?[32,18,.85]:[32,32,1.05];
   const a=(dx,dy)=>(x+dx*z).toFixed(2)+' '+(y+dy*z).toFixed(2);
@@ -2719,7 +2719,7 @@ for(const [name,slot,type,world,mods,artName] of [
  ["Guardian's Shield",'Off hand','shield','General',{CON:8,AC:6,Fire:8,Cold:8,ATK:-4},'Wildwood Shield'],
  ["Gambler's Trinket",'Trinket','trinket','General',{LCK:10,CHA:3,CON:-3,STR:-2},'Fortune Ring']
 ]){
- const palette=['#a85361','#9d8cde','#aaa18b','#9e83bd','#e7b66a','#83b7b0','#d3ac69'],n=crossroadsGearCatalog.length-104;
+ const palette=['#a85361','#9d8cde','#aaa18b','#9e83bd','#e7b66a','#83b7b0','#d3ac69'],n=['Bloodbound Sword',"Archmage's Hat",'Titan Armor','Phantom Boots','Elementalist Ring',"Guardian's Shield","Gambler's Trinket"].indexOf(name);
  weaponArtwork[name]=weaponArtwork[artName].map(([d,f,stroke,w],j)=>[d,j===1&&f!=='none'?palette[n%7]:f,stroke,w]);
  if(slot==='Trinket')weaponArtwork[name]=[['M12 14L32 3 52 14 53 47 32 61 11 47Z','#865f3c','#292631',1.8],['M18 18L32 10 46 18 46 43 32 53 18 43Z','#d4aa62','#725133',1.3],['M32 17L38 27 49 32 38 37 32 47 26 37 15 32 26 27Z','#fff0ad','#b47a3f',1.2],['M32 27L37 32 32 37 27 32Z','#694d83','none',0]];
  crossroadsGearCatalog.push({name,slot,type,world,mods,material:['sword','shield','chest'].includes(type)?'metal':'cloth',twoHanded:false});
@@ -3188,10 +3188,11 @@ const crossroadsConsumableDefs=[];
   crossroadsConsumableDefs.push(d);lesserItemDefs.push(d);
  });
 })();
+function crossroadsConsumableRarity(d){return d.category==='attack'?(d.amount>=32?'rare':d.amount>=24?'uncommon':'common'):foodItemRarity(d)}
 function rollCrossroadsConsumable(world,tier=0,depth=0,luck=10,random=gameplayRandom){
  let local=crossroadsConsumableDefs.filter(d=>d.world===world),general=crossroadsConsumableDefs.filter(d=>d.world==='General');
  let d=lootAffixPick(local.length&&random()<.85?local:general,random);
- let i=makeLesserLoot(d,foodItemRarity(d)),c=i.consumable;let f=[1,1.10,1.20,1.32][Math.max(0,Math.min(3,Math.floor(tier)||0))]*(1+Math.max(0,Math.min(4,depth||0))*.02);
+ let i=makeLesserLoot(d,crossroadsConsumableRarity(d)),c=i.consumable;let f=[1,1.10,1.20,1.32][Math.max(0,Math.min(3,Math.floor(tier)||0))]*(1+Math.max(0,Math.min(4,depth||0))*.02);
  let profile=world==='Crystal Caverns'||world==='Haunted Ruins'?{hp:.87,mp:1.18}:world==='Dark Forest'||world==='Mushroom Hollow'?{hp:1.15,mp:.92}:world==='Ashlands'||world==='Storm Highlands'?{hp:.95,mp:1}: {hp:1,mp:1};
  if(c.category==='healing')c.amount=Math.round(c.amount*f*profile.hp);
  if(c.category==='mana')c.amount=Math.round(c.amount*f*profile.mp);
@@ -3199,7 +3200,7 @@ function rollCrossroadsConsumable(world,tier=0,depth=0,luck=10,random=gameplayRa
  if(c.healingOverTime)c.healingOverTime=c.healingOverTime.map(x=>({...x,hp:Math.round(x.hp*f*profile.hp)}));
  if(c.category==='attack')c.amount=Math.round(c.amount*f*(world==='Ashlands'||world==='Storm Highlands'?1.1:1));
  if(c.category==='effect'){c.mods=Object.fromEntries(Object.entries(c.mods||{}).map(([k,v])=>[k,Math.round(v*(1+(f-1)*.5))]));c.duration=Math.round(c.duration*(1+(f-1)*.35));c.effectId='crossroadsSupply:'+Object.keys(c.mods).sort().join('|');}
- i.crossroadsConsumable=true;i.crossroadsTier=tier;i.value=Math.round(i.value*f);i.rarity=c.category==='attack'?(c.amount>=32?'rare':c.amount>=24?'uncommon':'common'):foodItemRarity(c);
+ i.crossroadsConsumable=true;i.crossroadsTier=tier;i.value=Math.round(i.value*f);i.rarity=crossroadsConsumableRarity({...c,advancedFood:d.advancedFood});
  return applyLootAffixes(i,luck,random);
 }
 
@@ -9386,7 +9387,7 @@ function crossroadsLab(){
   }
   return {tier,rows,links,path:[],complete:false,unlocked:prev?.unlocked||0,bricks:prev?.bricks||0,seed};
  }
- function rareDung(map,force=false){if(!force&&Math.random()>=.07)return map;if(map.rows.flat().some(n=>n.b[3]==='dung'))return map;const rare=biomes.find(b=>b[3]==='dung'),nodes=map.rows.flat(),eligible=nodes.filter(n=>primaryClue(n.b)==='Poison');if(eligible.length)eligible[Math.floor(Math.random()*eligible.length)].b=rare;else if(force&&nodes.length)nodes[0].b=rare;return map}
+ function rareDung(map,force=false){if(!force&&Math.random()>=.07)return map;if(map.rows.flat().some(n=>n.b[3]==='dung'))return map;const rare=biomes.find(b=>b[3]==='dung'),nodes=map.rows.flat(),eligible=nodes.filter(n=>primaryClue(n.b)==='Poison');if(eligible.length)eligible[Math.floor(Math.random()*eligible.length)].b=rare;return map}
  function newMap(tier,prev=null){
   // Require each real resistance and armor on the full map, not on every branch.
   for(let tries=0;tries<160;tries++){let map=generateMap(tier,prev);if(clueTypes.every(k=>map.rows.flat().some(n=>primaryClue(n.b)===k)))return rareDung(map)}
@@ -9398,7 +9399,13 @@ function crossroadsLab(){
     if(r)near.push(...map.rows[r-1].filter((_,j)=>connects(map.links[r],j,i)));
     if(r<4)near.push(...map.rows[r+1].filter((_,j)=>connects(map.links[r+1],i,j)));
     let b=biomes.find(b=>b[3]!=='dung'&&primaryClue(b)===k&&near.every(v=>compatible(v.b[3],b[3])));if(b){n.b=b;done=true;break}
-   }if(!done)return newMap(tier,prev);
+   }if(!done){
+    // Guaranteed bounded fallback: neutral forest corridors connect all six clue terrains.
+    for(const node of nodes)node.b=biomes.find(b=>b[0]==='Dark Forest');
+    const anchors=[['Fire','Holy'],['Lightning'],['Cold','Dark'],['Poison']];
+    anchors.forEach((keys,row)=>keys.forEach((key,col)=>{map.rows[row][col].b=biomes.find(b=>b[3]!=='dung'&&primaryClue(b)===key)}));
+    return rareDung(map);
+   }
   }return rareDung(map);
  }
  function linked(r,j,i){return connects(session.links[r],j,i)}
@@ -9912,7 +9919,7 @@ function crossroadsLab(){
   function formation(members){let f=0,r=0;return members.map(m=>{let front=foes[m.k][1]==='melee';let slot=front?f++:r++;return {...m,x:front?235+slot*74:350+slot*62,y:theme?177:front?190-slot*15:151-slot*12,hp:2,hit:-10,attack:-10,next:time+.55+slot*.23,dead:-10}})}
   function number(x,y,label,color){fx.push({x,y,label,color,at:time})}
   const combatPanel=detail.querySelector('[data-forest-combat]');let shownBattle=null,combatTracks=[],combatValues=[];
-  function updateForestCombat(){if(!battle){if(shownBattle){combatPanel.hidden=true;shownBattle=null;combatTracks=[];combatValues=[]}return}if(shownBattle!==battle){shownBattle=battle;combatPanel.hidden=false;combatPanel.innerHTML='<div class="current-encounter monster"><div class="encounter-heading"><span class="encounter-symbol" aria-hidden="true">'+routeIcons.monster[0]+'</span><div><h3>'+ (battle.members.length>1?'Monster group':esc(foes[battle.members[0].k][0]))+'</h3><small>Combat</small></div></div><div class="encounter-details"><div class="enemy-group-grid">'+battle.members.map((m,i)=>'<div class="group-enemy-card '+(i===0?'front':'rear')+'"><b>'+esc(foes[m.k][0])+'</b>'+enemyHealthTrack(i)+'</div>').join('')+'</div></div></div>';combatTracks=Array.from(combatPanel.querySelectorAll('[data-enemy-hp]'));combatValues=[]}for(let i=0;i<combatTracks.length;i++){let m=battle.members[i];if(m&&combatValues[i]!==m.hp){combatValues[i]=m.hp;combatTracks[i].firstElementChild.style.width=Math.max(0,m.hp/2*100)+'%'}}}
+  function updateForestCombat(){if(!battle){if(shownBattle){combatPanel.hidden=true;shownBattle=null;combatTracks=[];combatValues=[]}return}if(shownBattle!==battle){shownBattle=battle;combatPanel.hidden=false;combatPanel.innerHTML='<div class="current-encounter monster"><div class="encounter-heading"><span class="encounter-symbol" aria-hidden="true">'+routeIcons.monster[0]+'</span><div><h3>'+ (battle.members.length>1?'Monster group':esc(foes[battle.members[0].k][0]))+'</h3><small>Combat</small></div></div><div class="encounter-details"><div class="enemy-group-grid">'+battle.members.map((m,i)=>'<div class="group-enemy-card '+(foes[m.k][1]==='melee'?'front':'rear')+'"><b>'+esc(foes[m.k][0])+'</b>'+enemyHealthTrack(i)+'</div>').join('')+'</div></div></div>';combatTracks=Array.from(combatPanel.querySelectorAll('[data-enemy-hp]'));combatValues=[]}for(let i=0;i<combatTracks.length;i++){let m=battle.members[i];if(m&&combatValues[i]!==m.hp){combatValues[i]=m.hp;combatTracks[i].firstElementChild.style.width=Math.max(0,m.hp/2*100)+'%'}}}
   function beginBattle(){battle={members:formation(route[stage].members),nextHero:time+1.25,started:time,done:0};}
   function tickBattle(){let alive=battle.members.filter(m=>m.hp>0);if(!alive.length){if(!battle.done)battle.done=time+1.5;if(time>=battle.done){for(let m of battle.members)remains.push({...m,worldX:distance+m.x});testLoot(false,battle.members);battle=null;stage++}return}
    // A surviving rear unit advances only after the entire frontline has fallen.
@@ -10354,7 +10361,7 @@ function crossroadsLab(){
   function frame(now){
    if(!allowed()||!detail.open||!cv.isConnected){stopForest();return}
    // Cap rendering at 30 fps while preserving elapsed simulation time on mobile.
-   if(now-previewDrawAt<32){forestFrame=requestAnimationFrame(frame);return}previewDrawAt=now;
+   if(now-previewDrawAt<(paused||lootComplete?125:32)){forestFrame=requestAnimationFrame(frame);return}previewDrawAt=now;
    let dt=last?Math.min(.15,(now-last)/1000):0;last=now;
    if(!paused){time+=dt;if(battle)tickBattle();else if(event)tickForestEvent();else if(stage<route.length){distance+=dt*116;walkPhase+=dt*16;if(distance>=route[stage].position){distance=route[stage].position;if(route[stage].members)beginBattle();else beginEvent(route[stage])}}else if(!event&&distance<totalDistance){distance=Math.min(totalDistance,distance+dt*116);walkPhase+=dt*16}awakening=battle?Math.min(1,(time-battle.started)/6):Math.max(0,awakening-dt*.3);remains=remains.filter(m=>m.worldX-distance>-140);fx=fx.filter(f=>time-f.at<1.05);dungFootstepsUpdate()}
    let progress=distance/totalDistance,opening=Math.max(0,Math.min(1,(progress-.78)/.22));opening=opening*opening*(3-2*opening);let palette=forestDepth().map((v,i)=>depthMix(v,['#526c58','#95a782','#736d4c'][i]||v,opening*.85));const edgeClear=(world)=>Math.max(0,Math.min(1,(world/totalDistance-.78)/.22));c.setTransform(2,0,0,2,0,0);if(theme){themedLandscape()}else{rect(c,0,0,480,240,grad(c,0,0,0,240,palette[0],palette[1]));
@@ -10529,7 +10536,7 @@ function crossroadsLab(){
   }
   function frame(now){
    if(!allowed()||!detail.open||!cv.isConnected||session!==trialSession){stopForest();return}
-   if(now-drawAt<32){forestFrame=requestAnimationFrame(frame);return}drawAt=now;let dt=last?Math.min(.15,(now-last)/1000):0;last=now;if(!paused)time+=dt;
+   if(now-drawAt<(paused||claimed?125:32)){forestFrame=requestAnimationFrame(frame);return}drawAt=now;let dt=last?Math.min(.15,(now-last)/1000):0;last=now;if(!paused)time+=dt;
    const tr=brickTrialStep(time,model),allHits=model.phaseHits.reduce((a,b)=>a+b,0),earned=Math.min(reward,Math.floor(tr.hits/allHits*reward));
    if(tr.hits>oldHits){lastStrike=time;emitBricks(Math.min(5,tr.hits-oldHits+Math.max(0,earned-settled)));if(tr.phase===3){const previous=brickFragmentState({...tr,phaseHits:Math.max(0,tr.phaseHits-1)},model);fragmentStrike=previous.find(m=>m.alive)?.i??3;}oldHits=tr.hits;settled=earned;}
    if(tr.phase!==oldPhase){emitBricks(10);oldPhase=tr.phase;oldAttack=-1;}
@@ -10555,7 +10562,8 @@ function crossroadsLab(){
   detail.querySelector('[data-brick-restart]').onclick=()=>brickBossPreview(award&&!claimed&&!trialSession.complete,tier);
   forestFrame=requestAnimationFrame(frame);
  }
- function closeDetail(){stopForest();forestSelection=null;if(detail.open)detail.close();choice=null}
+ function cancelCrossroadsAction(){epoch++;pending=false}
+ function closeDetail(){cancelCrossroadsAction();stopForest();forestSelection=null;if(detail.open)detail.close();choice=null}
  function paintMenu(){root().innerHTML='<div class="da-panel stack"><h3>Adventure worlds</h3><button type="button" class="ghost" data-cr="crossLootCatalog">Crossroads loot · '+(crossroadsGearCatalog.length+crossroadsConsumableDefs.length)+' new items</button><div class="atlas-places"><button type="button" class="atlas-place" data-cr="world"><span class="atlas-thumbnail">'+art(true)+'</span><span><b>The Crossroads</b><small>Many roads. One forgotten destination.</small></span><span>›</span></button></div></div><div class="da-panel stack"><h3>Minigames</h3><button type="button" class="ghost" data-cr="minigames">✦ Minigame testing</button></div><div class="da-panel stack"><h3>Skill testing</h3><button type="button" class="ghost" data-cr="adaptiveTest">'+adaptiveInstinctArt()+' Adaptive Instinct</button></div>'}
  function paint(){
   if(!allowed()||!session)return;
@@ -10743,8 +10751,10 @@ function crossroadsLab(){
   if(!detail.open)detail.showModal();
  }
  async function click(e){
-  let b=e.target.closest('[data-cr]');if(!b||b.disabled||pending||!allowed())return;let a=b.dataset.cr,r=Number(b.dataset.r),i=Number(b.dataset.i);
+  let b=e.target.closest('[data-cr]');if(!b||b.disabled||!allowed())return;let a=b.dataset.cr,r=Number(b.dataset.r),i=Number(b.dataset.i);
   if(a==='detailClose'){closeDetail();return}if(a==='close'){closeDetail();d.close();return}
+  // These controls already run locally and must never block closing on a network request.
+  if(a==='forestPause'||a==='forestRestart'||pending)return;
   pending=true;let serial=daEpoch,id=owner,stamp=epoch;
   try{let access=await daRpc('access');if(!allowed()||id!==owner||!daCurrent(serial,id)||stamp!==epoch)return;if(access?.allowed!==true){clear();$('divineAdminDialog').close();return}
    if(a==='brickPreview'){worldPreviewTier=Number(detail.querySelector('[data-world-preview-tier]')?.value??session.tier)||0;brickBossPreview(false,worldPreviewTier);return}
@@ -10752,7 +10762,7 @@ function crossroadsLab(){
    if(a==='biomePicker'){choice=null;detail.innerHTML='<div class="stack atlas-detail"><div class="row spread"><h2>World previews</h2><button class="ghost small" data-cr="detailClose">×</button></div><label>Difficulty <select data-world-preview-tier>'+worldTierOptions(worldPreviewTier??session.tier)+'</select></label><label>Map depth <select data-preview-depth>'+Array.from({length:5},(_,i)=>'<option value="'+i+'" '+(i===worldPreviewDepth?'selected':'')+'>Stage '+(i+1)+'</option>').join('')+'</select></label>'+'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:6px">'+biomes.map((b,i)=>'<button class="ghost" style="display:flex;align-items:center;justify-content:flex-start;gap:7px;min-height:44px;padding:7px 8px;text-align:left;font-size:12px" data-cr="forestPreview" data-i="'+i+'"><span style="display:flex;flex:0 0 22px;width:22px;height:22px;align-items:center;justify-content:center;overflow:hidden">'+landscapeIcon(b[1]==='Holy'?'holy':b[3]).replace('class="cr-landscape-icon"','style="width:22px;height:22px;max-width:22px;max-height:22px;flex:none"')+'</span><span>'+esc(b[0])+'</span></button>').join('')+'</div><div class="stack" style="border-top:1px solid #66584c;padding-top:10px"><h3>Guardian trial</h3><button class="ghost" data-cr="brickPreview">🧱 The Brickwarden</button></div></div>';if(!detail.open)detail.showModal();return}
    if(a==='forestStart'&&forestSelection&&detail.open){const n=forestSelection;if(choice&&reachable(choice.r,choice.i)){session.path.push(choice.i);paint()}forestPreview(n);return}
    if(a==='forestPause'||a==='forestRestart')return;
-   if(a==='crossLootCatalog'){detail.innerHTML='<div class="stack atlas-detail"><div class="row spread"><h2>Crossroads loot</h2><button class="ghost small" data-cr="detailClose">×</button></div><label>World <select data-cr-loot-world>'+crossroadsGearThemes.map(t=>'<option>'+esc(t[0])+'</option>').join('')+'</select></label><label>Difficulty <select data-cr-loot-tier>'+levels.map((t,i)=>'<option value="'+i+'">'+esc(t[0])+'</option>').join('')+'</select></label><button class="primary" data-cr-loot-roll>Roll loot</button><div data-cr-loot-list></div></div>';let world=detail.querySelector('[data-cr-loot-world]'),tier=detail.querySelector('[data-cr-loot-tier]'),list=detail.querySelector('[data-cr-loot-list]');function renderCatalog(roll=false){let defs=crossroadsGearCatalog.filter(x=>x.world===world.value);list.innerHTML=roll?Array.from({length:12},()=>rollCrossroadsLoot(world.value,+tier.value,0,10,Math.random,{force:true,legacyKills:2})).flat().map(crossroadsGearRow).join(''):defs.map(x=>crossroadsGearRow({name:x.name,slot:x.slot,mods:x.mods,rarity:'common',twoHanded:x.twoHanded})).join('')+'<h3>Food & effects</h3>'+crossroadsConsumableDefs.filter(x=>x.world===world.value).map(x=>crossroadsGearRow(makeLesserLoot(x,foodItemRarity(x)))).join('')}world.onchange=()=>renderCatalog();tier.onchange=()=>renderCatalog(true);detail.querySelector('[data-cr-loot-roll]').onclick=()=>renderCatalog(true);renderCatalog();if(!detail.open)detail.showModal();return}
+   if(a==='crossLootCatalog'){detail.innerHTML='<div class="stack atlas-detail"><div class="row spread"><h2>Crossroads loot</h2><button class="ghost small" data-cr="detailClose">×</button></div><label>World <select data-cr-loot-world>'+crossroadsGearThemes.map(t=>'<option>'+esc(t[0])+'</option>').join('')+'</select></label><label>Difficulty <select data-cr-loot-tier>'+levels.map((t,i)=>'<option value="'+i+'">'+esc(t[0])+'</option>').join('')+'</select></label><button class="primary" data-cr-loot-roll>Roll loot</button><div data-cr-loot-list></div></div>';let world=detail.querySelector('[data-cr-loot-world]'),tier=detail.querySelector('[data-cr-loot-tier]'),list=detail.querySelector('[data-cr-loot-list]');function renderCatalog(roll=false){let defs=crossroadsGearCatalog.filter(x=>x.world===world.value);list.innerHTML=roll?Array.from({length:12},()=>rollCrossroadsLoot(world.value,+tier.value,0,10,Math.random,{force:true,legacyKills:2})).flat().map(crossroadsGearRow).join(''):defs.map(x=>crossroadsGearRow({name:x.name,slot:x.slot,mods:x.mods,rarity:'common',twoHanded:x.twoHanded})).join('')+'<h3>Food & effects</h3>'+crossroadsConsumableDefs.filter(x=>x.world===world.value).map(x=>crossroadsGearRow(makeLesserLoot(x,crossroadsConsumableRarity(x)))).join('')}world.onchange=()=>renderCatalog();tier.onchange=()=>renderCatalog(true);detail.querySelector('[data-cr-loot-roll]').onclick=()=>renderCatalog(true);renderCatalog();if(!detail.open)detail.showModal();return}
     if(a==='adaptiveTest'){detail.innerHTML=adaptivePreviewMarkup();if(!detail.open)detail.showModal();return}
    if(a==='minigames'){await woodLabOpen();return}
    if(a==='world'){view='places';paint();if(!d.open)d.showModal();return}
@@ -10769,7 +10779,7 @@ function crossroadsLab(){
  function clear(){epoch++;owner=null;session=null;pending=false;view='places';worldPreviewTier=null;worldPreviewDepth=0;closeDetail();if(d.open)d.close();d.replaceChildren();detail.replaceChildren()}
  async function open(serial,id){let a=await daRpc('access');if(!daCurrent(serial,id)||daTab!=='testing')return;if(a?.allowed!==true)throw Object.assign(Error('Access denied'),{code:'42501'});if(owner!==id||!session){owner=id;session=newMap(0);view='places'}paintMenu();$('daStatus').textContent='Server-verified operator access'}
  for(let el of [root(),d,detail])el.addEventListener('click',click);
- d.addEventListener('close',()=>{if(!d.open)closeDetail()});detail.addEventListener('close',()=>{if(!detail.open){stopForest();forestSelection=null;choice=null}});
+ d.addEventListener('close',()=>{if(!d.open)closeDetail()});detail.addEventListener('close',()=>{if(!detail.open){cancelCrossroadsAction();stopForest();forestSelection=null;choice=null}});
  return {open,clear};
 }
 const crossroadsPreview=crossroadsLab();
