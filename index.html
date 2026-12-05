@@ -9599,10 +9599,16 @@ function crossroadsLab(){
   const routeRandom=prng(Math.floor(Math.random()*2147483647)),shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(routeRandom()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
   const combat=Array.from({length:combatCount},(_,i)=>groups[Math.round(i*[2,3,3,4,5][mapDepth]/(combatCount-1))]);
   const statCount=mapDepth<2?1:2,nonCombat=shuffle([...shuffle(checks).slice(0,statCount),...shuffle([...events,...wonders]).slice(0,eventCount-statCount)]);
-  const selected=[];while(combat.length||nonCombat.length){if(nonCombat.length)selected.push(nonCombat.shift());if(nonCombat.length>combat.length)selected.push(nonCombat.shift());if(combat.length)selected.push(combat.shift())}
-  const spacing=[290,300,310,330,350][mapDepth];let routePosition=180;
-  const route=selected.map((v,i)=>{if(i)routePosition+=Math.round(spacing*(.85+routeRandom()*.3));return {...v,type:v.members?'monster':v.type,position:routePosition}});
-  const totalDistance=routePosition+180,trail=detail.querySelector('[data-forest-trail]'),fill=detail.querySelector('[data-forest-fill]'),percent=detail.querySelector('[data-forest-percent]'),eventPanel=detail.querySelector('[data-forest-event]');let routeKey='';
+  // Shuffle encounter order independently of terrain depth; preserve the combat/event budget.
+  const selected=shuffle([...combat,...nonCombat]);
+  const spacing=[290,300,310,330,350][mapDepth];
+  // Random gaps can cluster encounters or leave long quiet stretches without increasing total travel.
+  const weights=Array.from({length:selected.length+1},()=>{const roll=routeRandom();return roll<.28?.04+routeRandom()*.21:roll<.78?.55+routeRandom()*.85:1.6+routeRandom()*1.8});
+  const travelBudget=360+(selected.length-1)*spacing,weightSum=weights.reduce((sum,w)=>sum+w,0),minGap=8;
+  const gaps=weights.map(w=>minGap+(travelBudget-minGap*weights.length)*w/weightSum);
+  let routePosition=0;
+  const route=selected.map((v,i)=>{routePosition+=gaps[i];return {...v,type:v.members?'monster':v.type,position:routePosition}});
+  const totalDistance=routePosition+gaps[gaps.length-1],trail=detail.querySelector('[data-forest-trail]'),fill=detail.querySelector('[data-forest-fill]'),percent=detail.querySelector('[data-forest-percent]'),eventPanel=detail.querySelector('[data-forest-event]');let routeKey='';
   function updateMeter(){let progress=Math.min(100,distance/totalDistance*100);fill.style.width=progress+'%';percent.textContent=Math.floor(progress)+'%';let key=stage+':'+!!battle+':'+!!event;if(key===routeKey)return;routeKey=key;trail.innerHTML=route.map((v,i)=>i<stage||i===stage&&(battle||event)?routeMarker(v.type,i<stage?'complete':'current',v.position/totalDistance*100,i%4):'').join('');}
   function finishEvent(){event=null;eventPanel.hidden=true;eventPanel.replaceChildren();stage++;}
   function beginEvent(v){event={...v,started:time,resolved:false,duration:v.stat?4.6:v.visual?3.5:v.type==='campfire'?2.8:v.type==='trap'?1.8:2.2};if(v.stat){let value=13;event.statCheck=obstacleCheck(v,value,distance/totalDistance,groupRandom);event.description=event.statCheck.success?v.pass:v.fail;}eventPanel.hidden=false;eventPanel.innerHTML='<div class="row spread"><b>'+esc(v.name)+'</b><span>'+routeIcons[v.type][0]+'</span></div><p style="margin:5px 0">'+esc(v.desc)+'</p><small data-forest-event-result aria-live="polite"></small>';}
