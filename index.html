@@ -1347,6 +1347,7 @@ for(const [id,[name,icon,category,element,mana,cd,base,scaling,special={}]] of O
  let summary=id===ratSwarmId?'Summons four venomous rats for a short time. They attack independently and can intercept enemy attacks.':specialSummaries[id]||(element==='heal'?'Restores health.':element==='mana'?'Restores mana.':element==='buff'?'Temporary buff.':(element==='arcane'?'Arcane':element.charAt(0).toUpperCase()+element.slice(1))+' damage.');
  if(additionalSkillVfx[id]){let details=[];if(special.slow)details.push('Delays enemy attacks.');if(special.execute)details.push('Extra damage against wounded enemies.');if(special.drain)details.push('Steals life.');if(special.stun)details.push('Chance to stun.');if(special.armorPierce)details.push('Ignores part of enemy armor.');if(special.manaReturn)details.push(special.manaReturnPerTarget?'Restores 3 mana per damaged enemy (max 9). Hits up to 3 enemies, with 50% damage to secondary targets.':'Recovers mana on a hit.');if(special.scaledBuff)details.push('Raises '+Object.keys(special.mods).join(', ')+'.');summary=[summary,...details].join(' ');}
  skillDefs[id]={name,icon,category,cd:id,mana,element,base,special,description:(mana>0?mana+' mana · ':'')+cd+'s cooldown',summary};
+ if(newContentLaunchReleased&&(id===manaTempestId||id==='prismaticBolt'))skillDefs[id].description=skillBaseManaCost(id)+' mana · '+cd+'s cooldown';
 }
 for(const [id,[name,icon,mods,effects={}]] of Object.entries(destinyPassive)){
  let text=[Object.keys(mods).length?destinyModText(mods):'',destinyPassiveEffectsText(effects)].filter(Boolean).join(' ');
@@ -6315,7 +6316,7 @@ function adaptiveLiveChoices(p,r){
  for(const slot of p.skillSlots||[]){
   let id=slot.id,d=skillDefs[id];if(!slot.active||!d||id==='adaptiveInstinct'||id==='lesser'||skillEquipmentWarning(p,id)||passiveSkillDef(id)||id!=='normal'&&id!=='arcane'&&(!destinyActive[id]||destinySupport(d.element)||id===ratSwarmId))continue;
   let type=id==='normal'?'physical':id==='arcane'?'arcane':d.element,cd=effectiveSkillCooldown(id)||2,cost=skillManaCost(id,p),rule=areaSkillRules[id],power=id==='normal'?attack():id==='arcane'?arcaneAttack():null;
-  if(type==='physical')physical++;else magic++;elements[String(type).toLowerCase()]=(elements[String(type).toLowerCase()]||0)+1;
+  if(type==='physical')physical++;else magic++;if(splitPrismaticBolt(id)){for(const el of resist){const key=el.toLowerCase();elements[key]=(elements[key]||0)+1/resist.length;}}else elements[String(type).toLowerCase()]=(elements[String(type).toLowerCase()]||0)+1;
   actions.push({cd,cost,ready:r.cd?.[d.cd]||0,limit:rule?.limit||1,splash:rule?.splash||1,damage:e=>{
    if(splitPrismaticBolt(id))return Object.entries(prismaticBoltPowers()).reduce((sum,[el,n])=>sum+adaptiveEnemyDamage(e,n,el,0,true),0)*(1+skillCriticalChance(id)*(criticalSkillMultiplier(id,true)-1));
    let el=type==='prismatic'?prismaticElement(e):type,n=power??destinySkillPower(id,el);if(!Number.isFinite(n))return 0;
