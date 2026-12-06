@@ -2818,7 +2818,7 @@ function rollCrossroadsGear(world,tier=0,depth=0,luck=10,random=gameplayRandom,o
   mods[k]=(mods[k]||0)+amount;
  }
  // Separate regional progression from rarity. Preserve the item's stat profile and trade-offs.
- const budget=[12,16,20,26,34][rank]*[1,1.10,1.22,1.35][tier]*(1+depth*.025)*(options.guardianDef?1.10:1);
+ const budget=[12,16,20,26,34][rank]*[1,1.10,1.27,1.48][tier]*(1+depth*.025)*(options.guardianDef?1.10:1);
  const identity=clamp(Math.sqrt(gearPower(def.mods)/18),.86,1.10),strength=gearPower(mods);
  if(strength>0){const ratio=budget*identity/strength;for(const [k,v] of Object.entries(mods)){const unit=k==='Mana Regen'?.25:1;mods[k]=v===0?0:Math.sign(v)*Math.max(unit,Math.round(Math.abs(v)*ratio/unit)*unit);}}
  if(rank>=3&&random()<.55){let key=def.slot==='Main hand'?(def.type==='focus'?'WIS':'DEX'):def.slot==='Feet'?'AGI':def.slot==='Head'?'WIS':'CON';mods[key]=(mods[key]||0)+(rank===4?3:2)}
@@ -5670,7 +5670,7 @@ function crossroadsApplyWorldCombat(p,f,tier){
  if(world.arcaneTargets)p.arcaneResist=crossroadsRankResistance(p.arcaneResist,world.arcaneTargets[index],tier);
  if(world.weak)p.resistances[world.weak]=Math.max(-60,Math.min(p.resistances[world.weak],-20)-tier*5);
  // Crossroads-only magic pressure: keep elemental counters and native absorption intact.
- const elementalWard=[12,15,18,21][tier],arcaneWard=[16,19,22,25][tier];
+ const elementalWard=[12,16,23,32][tier],arcaneWard=[16,20,28,38][tier];
  for(const key of resist){
   const value=p.resistances[key];
   // All existing weaknesses take ten additional percentage points of vulnerability.
@@ -5681,6 +5681,7 @@ function crossroadsApplyWorldCombat(p,f,tier){
  if(p.arcaneResist<0)p.arcaneResist=Math.max(-75,p.arcaneResist-10);
  else if(p.arcaneResist<100)p.arcaneResist=Math.max(p.arcaneResist,Math.min(95,p.arcaneResist+arcaneWard));
  if(world.armor){const tank=f.trait.attrs[2]>=19;p.armorClass+=Math.round(world.armor*(tank?1:.35)*(1+tier*.45));p.physicalResist=Math.min(48,p.physicalResist+Math.round(world.armor*(tank?2:1)*(1+tier*.40)));}
+ p.armorClass+=[0,1,3,6][tier];p.physicalResist=Math.max(p.physicalResist,Math.min(65,p.physicalResist+[0,2,5,9][tier]));
  return p;
 }
 function crossroadsResistanceDamage(e,raw,resistance,fractional=false){
@@ -5703,10 +5704,10 @@ function makeCrossroadsEnemy(world,name,tier=0,depth=0,random=Math.random,groupS
  const f=crossroadsMonsterDefinitions[world]?.find(d=>d.name===name);if(!f)throw Error('Unknown Crossroads monster: '+world+' / '+name);
  tier=clamp(Math.floor(tier)||0,0,3);depth=clamp(Math.floor(depth)||0,0,4);
  const choose=(a,b)=>a+Math.floor(random()*(b-a+1)),m={...f,base:f.name,kind:'normal',size:1,crossroadsTier:tier,crossroadsDepth:depth},p=crossroadsApplyWorldCombat(rollMonsterStats(m,2,1,choose),f,tier);
- const hpFactor=[1,1.22,1.49,1.80][tier]*(1+depth*.055),powerFactor=[1,1.14,1.29,1.46][tier]*(1+depth*.035),packFactor=1-Math.max(0,Math.min(3,groupSize-1))*.065;
+ const hpFactor=[1,1.30,1.85,2.65][tier]*(1+depth*.055),powerFactor=[1,1.20,1.52,2.05][tier]*(1+depth*.035),packFactor=1-Math.max(0,Math.min(3,groupSize-1))*.065;
  // Larger packs retain their HP and numbers, but their combined attack pressure must not scale unchecked.
  const groupDamageFactor=[1,1,.90,.80][Math.max(0,Math.min(3,groupSize-1))],regionalPhysicalFactor=world==='Rocky Wasteland'?.90:1;
- p.maxHP=Math.max(1,Math.round(p.maxHP*hpFactor*packFactor));p.attackPower=Math.max(1,Math.round(p.attackPower*powerFactor*packFactor*groupDamageFactor*regionalPhysicalFactor));p.magicDamage=Math.round(p.magicDamage*powerFactor*packFactor*groupDamageFactor);p.maxMP=Math.round(p.maxMP*(1+tier*.12));p.xp=Math.round(p.xp*(1+tier*.16+depth*.035));p.attackInterval=Math.max(1.15,Math.round(p.attackInterval*(1-tier*.035)*100)/100);
+ p.maxHP=Math.max(1,Math.round(p.maxHP*hpFactor*packFactor));p.attackPower=Math.max(1,Math.round(p.attackPower*powerFactor*packFactor*groupDamageFactor*regionalPhysicalFactor));p.magicDamage=Math.round(p.magicDamage*powerFactor*packFactor*groupDamageFactor);p.maxMP=Math.round(p.maxMP*[1,1.14,1.35,1.65][tier]);p.xp=Math.round(p.xp*([1,1.20,1.45,1.80][tier]+depth*.035));p.attackInterval=Math.max([1.15,1.10,1.03,.96][tier],Math.round(p.attackInterval*[1,.96,.90,.82][tier]*100)/100);
  return {...m,...p,dexterity:p.stats.DEX,hp:p.maxHP,max:p.maxHP,atk:p.attackPower,mana:p.maxMP,maxMana:p.maxMP,attackCount:0,damageFactor:monsterBalance.damage};
 }
 // Shared attack decisions for the preview and the ordinary combat engine. Healing is limited by mana and cadence.
@@ -10796,7 +10797,7 @@ function crossroadsLab(){
   ['Astral Hammer','Plane Shatter','Orbiting Masonry','Astral Stone']
  ];
  function brickTrialModel(tier){
-  const approach=4.8,awakening=2.2,phaseHits=[8,9,10,12].map((n,i)=>n+tier*(2+i)),attackEvery=[2.5,2.1,1.7,1.35],strikeEvery=.92,transition=2.15;
+  const approach=4.8,awakening=2.2,phaseHits=[8,9,10,12].map(n=>Math.round(n*[1,1.35,1.95,2.70][tier])),attackEvery=[2.5,2.1,1.7,1.35],strikeEvery=.92,transition=2.15;
   return {tier,approach,awakening,phaseHits,attackEvery,strikeEvery,transition,reward:levels[tier][1],maxHp:phaseHits.reduce((a,b)=>a+b,0)*24,core:['#ffd17f','#ffb96a','#ff7459','#bce9ff'][tier]};
  }
  function brickTrialStep(t,m){
@@ -10874,7 +10875,7 @@ function crossroadsLab(){
    const members=brickFragmentState(tr,model);
    for(let m of [...members].sort((a,b)=>fragmentPosition(a.i,tr)[1]-fragmentPosition(b.i,tr)[1])){
     let [x,y]=fragmentPosition(m.i,tr),i=m.i;if(!m.alive){for(let j=0;j<4;j++)brick(x-14+j*8,y-2-(j%2)*3,8,5,i*19+j);continue}
-    const interval=(2.65-tier*.22),local=tr.elapsed+i*.57,wind=tr.mode==='fight'?Math.max(0,1-Math.abs((local%interval)-interval*.86)/.38):0,throwAge=fragmentShots.filter(p=>p.i===i).reduce((a,p)=>Math.min(a,time-p.at),9),throwing=Math.max(0,1-throwAge*4);
+    const interval=[2.65,2.40,2.00,1.55][tier],local=tr.elapsed+i*.57,wind=tr.mode==='fight'?Math.max(0,1-Math.abs((local%interval)-interval*.86)/.38):0,throwAge=fragmentShots.filter(p=>p.i===i).reduce((a,p)=>Math.min(a,time-p.at),9),throwing=Math.max(0,1-throwAge*4);
     let stride=tr.mode==='break'?Math.sin(tr.progress*Math.PI)*3:Math.sin(time*2.7+i)*1.3,scale=.70+tier*.025;
     c.save();c.translate(x,y);c.scale(scale,scale);ellipse(c,0,2,27,5,'#201c2399');
     for(let q of [-1,1]){masonry(q*10-7,-14,14,16,2,2,300+i*19+q);masonry(q*11-10,-4,20,7,1,2,310+i*19+q)}
@@ -10942,10 +10943,10 @@ function crossroadsLab(){
    const tr=brickTrialStep(time,model),allHits=model.phaseHits.reduce((a,b)=>a+b,0),earned=Math.min(reward,Math.floor(tr.hits/allHits*reward));
    if(tr.hits>oldHits){lastStrike=time;emitBricks(Math.min(5,tr.hits-oldHits+Math.max(0,earned-settled)));if(tr.phase===3){const previous=brickFragmentState({...tr,phaseHits:Math.max(0,tr.phaseHits-1)},model);fragmentStrike=previous.find(m=>m.alive)?.i??3;}oldHits=tr.hits;settled=earned;}
    if(tr.phase!==oldPhase){emitBricks(10);oldPhase=tr.phase;oldAttack=-1;}
-   if(tr.mode==='fight'&&tr.phase<3){let interval=model.attackEvery[tr.phase]*(1-tier*.065),a=Math.floor(tr.elapsed/interval);if(a!==oldAttack){if(a>0)lastAttack=time;oldAttack=a;}}
+   if(tr.mode==='fight'&&tr.phase<3){let interval=model.attackEvery[tr.phase]*[1,.93,.81,.68][tier],a=Math.floor(tr.elapsed/interval);if(a!==oldAttack){if(a>0)lastAttack=time;oldAttack=a;}}
    if(tr.phase===3&&(tr.mode==='fight'||tr.mode==='won')){
     for(let m of brickFragmentState(tr,model)){let [x,y]=fragmentPosition(m.i,tr);if(!m.alive){if(!fragmentDeaths.has(m.i)){fragmentDeaths.add(m.i);for(let j=0;j<5;j++)particles.push({at:time,x:x+(rng(j+30+m.i)-.5)*22,y:y-30,vx:(rng(j+80)-.5)*85,vy:-40-rng(j+28)*65,spin:j-2,id:j+13*m.i})}continue;}
-     if(tr.mode!=='fight')continue;let cycle=Math.floor((tr.elapsed+m.i*.57)/(2.65-tier*.22));if(cycle!==fragmentCycles[m.i]){fragmentCycles[m.i]=cycle;if(cycle>0){fragmentShots.push({i:m.i,at:time,x:x-18,y:y-32,tx:173,ty:140});}}
+     if(tr.mode!=='fight')continue;let cycle=Math.floor((tr.elapsed+m.i*.57)/([2.65,2.40,2.00,1.55][tier]));if(cycle!==fragmentCycles[m.i]){fragmentCycles[m.i]=cycle;if(cycle>0){fragmentShots.push({i:m.i,at:time,x:x-18,y:y-32,tx:173,ty:140});}}
     }
    }
    fragmentShots=fragmentShots.filter(p=>time-p.at<.8);
