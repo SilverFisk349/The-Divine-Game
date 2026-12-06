@@ -5826,23 +5826,77 @@ const crossroadsWorldCombat={
  'Sunlit Sanctum':{element:'Holy',weak:'Dark',targets:[105,88,110],stats:{WIS:3,INT:2},native:[0,2],text:'Holy magic, radiant strikes and healing.'},
  'The Dung Depths':{element:'Poison',weak:'Fire',targets:[110,100,88],stats:{CON:3,STR:1},native:[0,2],text:'Toxic sludge, sturdy bodies and life steal.'}
 };
+// Shared encounter planner: native runtime and preview use the same progression.
+const crEncounterProfiles={
+  'Dark Forest':[.10,.22,.15,.24],
+  'Ashlands':[.25,-.08,.22,.10],
+  'Poison Marsh':[.03,.22,.12,.17],
+  'Frozen Pass':[-.13,.14,-.17,.08],
+  'Haunted Ruins':[.03,.13,-.08,.34],
+  'Storm Highlands':[.15,.10,-.04,.23],
+  'Crystal Caverns':[-.12,.28,-.15,.19],
+  'Rocky Wasteland':[.21,-.08,.10,.03],
+  'Mushroom Hollow':[-.24,.32,.06,.26],
+  'Forgotten Desert':[-.15,.13,-.12,.12],
+  'Sunlit Sanctum':[-.12,.26,-.04,.25],
+  'The Dung Depths':[.12,.14,.26,.18]
+ };
+function crEncounterPlan(world,depth,tier,foes,random=Math.random){
+ depth=Math.max(0,Math.min(4,Math.floor(depth)||0));tier=Math.max(0,Math.min(3,Math.floor(tier)||0));
+ const [combatBias,eventBias,packBias,rearBias]=crEncounterProfiles[world]||[0,0,0,.15];
+ const baseC=[2,2,3,3,4][depth],baseE=[2,3,3,4,4][depth],delta=b=>{const r=random();return r<.25-b?-1:r>.75-b?1:0};
+ let c=Math.max(2,baseC+delta(combatBias)),e=Math.max(1,baseE+delta(eventBias));
+ if(c+e>baseC+baseE+1){if(c>baseC&&c>2&&random()<.5)c--;else if(e>1)e--;}
+ const first=1+(random()<.50+packBias*.5?1:0),finalMin=[4,4,5,5,6][depth],finalMax=[5,5,6,7,7][depth];
+ const finalSize=Math.min(finalMax,finalMin+Math.floor(random()*(finalMax-finalMin+1))+(tier===3&&random()<.35?1:0));
+ const sizes=[first];for(let i=1;i<c-1;i++){const min=Math.max(2,sizes[i-1]),max=Math.min(4,finalSize-1,2+Math.ceil(i*2/Math.max(1,c-2)));sizes.push(min+Math.floor(random()*(Math.max(min,max)-min+1)));}sizes.push(finalSize);
+ const front=foes.map((f,i)=>f[1]==='melee'?i:-1).filter(i=>i>=0),rear=foes.map((f,i)=>f[1]!=='melee'?i:-1).filter(i=>i>=0),ranged=rear.filter(i=>foes[i][1]!=='support'),all=foes.map((_,i)=>i),pick=a=>a[Math.floor(random()*a.length)];
+ const rearLimit=ranged.length?2:1,frontLimit=7-rearLimit;
+ const make=(size,final=false,strong=false)=>{
+  const kinds=[];let frontCount=0,rearCount=0,supportCount=0;
+  for(let j=0;j<size;j++){
+   let pool=j===0?(size===1&&random()<rearBias&&ranged.length?ranged:front):frontCount>=frontLimit?rear:rearCount>=rearLimit?front:random()<.40+rearBias*.55?rear:front;
+   const legal=k=>foes[k][1]==='melee'?frontCount<frontLimit:rearCount<rearLimit&&!(supportCount&&foes[k][1]==='support');
+   pool=pool.filter(legal);if(!pool.length)pool=all.filter(legal);if(!pool.length)throw Error('Crossroads formation has no legal position');
+   const fresh=pool.filter(k=>!kinds.includes(k));
+   let k=strong?[...all.filter(legal)].sort((a,b)=>foes[b][2]-foes[a][2])[0]:pick(fresh.length&&random()<.78?fresh:pool);
+   kinds.push(k);if(foes[k][1]==='melee')frontCount++;else{rearCount++;if(foes[k][1]==='support')supportCount++;}
+  }
+  const members=kinds.map(k=>({k,scale:(foes[k][1]==='melee'?.87:.72)*(size>=5?.86:1)}));
+  return {members,threat:members.reduce((sum,m)=>sum+foes[m.k][2],0),final};
+ };
+ const groups=sizes.slice(0,-1).map(size=>make(size));groups.sort((a,b)=>a.members.length-b.members.length||a.threat-b.threat);
+ let final=make(finalSize,true);const previousMax=Math.max(...groups.map(g=>g.threat));
+ for(let attempt=0;attempt<12&&final.threat<=previousMax;attempt++){const next=make(finalSize,true);if(next.threat>final.threat)final=next;}
+ if(final.threat<=previousMax)final=make(finalSize,true,true);
+ groups.push(final);
+ const statCount=Math.min(e,Math.max(0,(depth<2?1:2)+(random()<.36?(random()<.5?-1:1):0)));
+ return {groups,eventCount:e,statCount};
+}
+function crossroadsOrderEncounters(groups,events,random=Math.random){
+ const combat=groups.slice(0,-1),nonCombat=[...events],out=[];let consecutive=0;
+ while(combat.length||nonCombat.length){
+  const takeCombat=combat.length&&(!nonCombat.length||consecutive<2&&random()<combat.length/(combat.length+nonCombat.length));
+  if(takeCombat){out.push(combat.shift());consecutive++;}else{out.push(nonCombat.shift());consecutive=0;}
+ }out.push(groups.at(-1));return out;
+}
 function crossroadsRankResistance(base,target,tier){return Math.round(base+(target-base)*[0,.34,.68,1][tier]);}
 function crossroadsApplyWorldCombat(p,f,tier){
  const world=crossroadsWorldCombat[f.crossroadsWorld],index=crossroadsMonsterDefinitions[f.crossroadsWorld].indexOf(f);
  if(!world)return p;
  if(world.element){const base=f.trait.elements[resist.indexOf(world.element)];p.resistances[world.element]=crossroadsRankResistance(base,world.targets[index],tier);}
  if(world.arcaneTargets)p.arcaneResist=crossroadsRankResistance(p.arcaneResist,world.arcaneTargets[index],tier);
- if(world.weak)p.resistances[world.weak]=Math.max(-60,Math.min(p.resistances[world.weak],-20)-tier*5);
+ if(world.weak)p.resistances[world.weak]=Math.min(p.resistances[world.weak],-20);
  // Crossroads-only magic pressure: keep elemental counters and native absorption intact.
- const elementalWard=[12,16,23,32][tier],arcaneWard=[16,20,28,38][tier];
+ const elementalWard=[12,18,27,38][tier],arcaneWard=[16,23,33,45][tier],weaknessRecovery=[0,5,12,20][tier];
  for(const key of resist){
   const value=p.resistances[key];
-  // All existing weaknesses take ten additional percentage points of vulnerability.
-  if(value<0){p.resistances[key]=Math.max(-75,value-10);continue;}
+  // Higher ranks recover part of their vulnerability, but never lose their counter.
+  if(value<0){p.resistances[key]=Math.min(-8,Math.max(-75,value-10+weaknessRecovery));continue;}
   if(key===world.weak||key===world.element||value>=100)continue;
   p.resistances[key]=Math.max(value,Math.min(95,value+elementalWard));
  }
- if(p.arcaneResist<0)p.arcaneResist=Math.max(-75,p.arcaneResist-10);
+ if(p.arcaneResist<0)p.arcaneResist=Math.min(-8,Math.max(-75,p.arcaneResist-10+weaknessRecovery));
  else if(p.arcaneResist<100)p.arcaneResist=Math.max(p.arcaneResist,Math.min(95,p.arcaneResist+arcaneWard));
  if(world.armor){const tank=f.trait.attrs[2]>=19;p.armorClass+=Math.round(world.armor*(tank?1:.35)*(1+tier*.45));p.physicalResist=Math.min(48,p.physicalResist+Math.round(world.armor*(tank?2:1)*(1+tier*.40)));}
  p.armorClass+=[0,1,3,6][tier];p.physicalResist=Math.max(p.physicalResist,Math.min(65,p.physicalResist+[0,2,5,9][tier]));
@@ -5868,9 +5922,9 @@ function makeCrossroadsEnemy(world,name,tier=0,depth=0,random=Math.random,groupS
  const f=crossroadsMonsterDefinitions[world]?.find(d=>d.name===name);if(!f)throw Error('Unknown Crossroads monster: '+world+' / '+name);
  tier=clamp(Math.floor(tier)||0,0,3);depth=clamp(Math.floor(depth)||0,0,4);
  const choose=(a,b)=>a+Math.floor(random()*(b-a+1)),m={...f,base:f.name,kind:'normal',size:1,crossroadsTier:tier,crossroadsDepth:depth},p=crossroadsApplyWorldCombat(rollMonsterStats(m,2,1,choose),f,tier);
- const hpFactor=[1,1.30,1.85,2.65][tier]*(1+depth*.055),powerFactor=[1,1.20,1.52,2.05][tier]*(1+depth*.035),packFactor=1-Math.max(0,Math.min(3,groupSize-1))*.065;
+ const hpFactor=[1,1.30,1.85,2.65][tier]*(1+depth*.055),powerFactor=[1,1.20,1.52,2.05][tier]*(1+depth*.035),packFactor=[1,.935,.87,.805,.75,.70,.65][clamp(Math.floor(groupSize)-1,0,6)];
  // Larger packs retain their HP and numbers, but their combined attack pressure must not scale unchecked.
- const groupDamageFactor=[1,1,.90,.80][Math.max(0,Math.min(3,groupSize-1))],regionalPhysicalFactor=world==='Rocky Wasteland'?.90:1;
+ const groupDamageFactor=[1,1,.90,.80,.74,.68,.62][clamp(Math.floor(groupSize)-1,0,6)],regionalPhysicalFactor=world==='Rocky Wasteland'?.90:1;
  p.maxHP=Math.max(1,Math.round(p.maxHP*hpFactor*packFactor));p.attackPower=Math.max(1,Math.round(p.attackPower*powerFactor*packFactor*groupDamageFactor*regionalPhysicalFactor));p.magicDamage=Math.round(p.magicDamage*powerFactor*packFactor*groupDamageFactor);p.maxMP=Math.round(p.maxMP*[1,1.14,1.35,1.65][tier]);p.xp=Math.round(p.xp*([1,1.20,1.45,1.80][tier]+depth*.035));p.attackInterval=Math.max([1.15,1.10,1.03,.96][tier],Math.round(p.attackInterval*[1,.96,.90,.82][tier]*100)/100);
  return {...m,...p,dexterity:p.stats.DEX,hp:p.maxHP,max:p.maxHP,atk:p.attackPower,mana:p.maxMP,maxMana:p.maxMP,attackCount:0,damageFactor:monsterBalance.damage};
 }
@@ -10454,60 +10508,6 @@ function crossroadsLab(){
  }
  function stopForest(){cancelAnimationFrame(forestFrame);forestFrame=0}
 
- // Bounded expedition budgets vary each visit; no changes to the normal adventure engine.
- const crEncounterProfiles={
-  'Dark Forest':[.10,.22,.15,.24],
-  'Ashlands':[.25,-.08,.22,.10],
-  'Poison Marsh':[.03,.22,.12,.17],
-  'Frozen Pass':[-.13,.14,-.17,.08],
-  'Haunted Ruins':[.03,.13,-.08,.34],
-  'Storm Highlands':[.15,.10,-.04,.23],
-  'Crystal Caverns':[-.12,.28,-.15,.19],
-  'Rocky Wasteland':[.21,-.08,.10,.03],
-  'Mushroom Hollow':[-.24,.32,.06,.26],
-  'Forgotten Desert':[-.15,.13,-.12,.12],
-  'Sunlit Sanctum':[-.12,.26,-.04,.25],
-  'The Dung Depths':[.12,.14,.26,.18]
- };
- function crEncounterPlan(world,depth,tier,foes,random){
-  const [combatBias,eventBias,packBias,rearBias]=crEncounterProfiles[world]||[0,0,0,.15];
-  const baseC=[2,2,3,3,4][depth],baseE=[2,3,3,4,4][depth],baseUnits=[5,6,8,9,12][depth];
-  const delta=b=>{const r=random();return r<.25-b?-1:r>.75-b?1:0};
-  let c=baseC+delta(combatBias),e=baseE+delta(eventBias),maxSize=depth<2?3:4;
-  // A quiet expedition and a crowded expedition are both possible, but cap the total stops.
-  if(c+e>baseC+baseE+1){if(random()<.5&&c>baseC)c--;else if(e>baseE)e--;else c--;}
-  if(c+e<baseC+baseE-1){if(random()<.5&&c<baseC)c++;else if(e<baseE)e++;else c++;}
-  // Smaller combat counts may have larger packs, but a budget caps cumulative pressure.
-  const ceiling=Math.min(c*maxSize,baseUnits+2+(tier>=2?1:0));
-  let units=Math.max(c,Math.min(ceiling,baseUnits+(random()<.45?Math.round((random()-.5)*4):0)+(tier>=2?1:0)));
-  const sizes=Array(c).fill(1),pick=a=>a[Math.floor(random()*a.length)];
-  let large=0;
-  while(units>c){
-   const open=sizes.map((size,i)=>({size,i})).filter(v=>v.size<maxSize&&(v.size!==3||large===0));
-   if(!open.length)break;
-   // Prefer varied packs; occasionally concentrate encounters in naturally group-heavy worlds.
-   const weights=open.map(v=>v.size===1?1.35-packBias:v.size===2?.95+packBias:.23+Math.max(0,packBias));
-   let q=random()*weights.reduce((sum,w)=>sum+w,0),i=0;while(i<weights.length-1&&(q-=weights[i])>0)i++;
-   const k=open[i].i;sizes[k]++;if(sizes[k]===4)large++;units--;
-  }
-  const front=foes.map((f,i)=>f[1]==='melee'?i:-1).filter(i=>i>=0),rear=foes.map((f,i)=>f[1]!=='melee'?i:-1).filter(i=>i>=0);
-  const ranged=rear.filter(i=>foes[i][1]!=='support'),all=foes.map((_,i)=>i);
-  const groups=sizes.map(size=>{
-   let kinds=[],frontCount=0,rearCount=0,supportCount=0;
-   for(let j=0;j<size;j++){
-    // At most one supporting enemy, two rear positions and three front positions.
-    let pool=j===0?(size===1&&random()<rearBias&&ranged.length?ranged:front):frontCount>=3?rear:rearCount>=2?front:random()<.40+rearBias*.55?rear:front;
-    pool=pool.filter(k=>!(supportCount&&foes[k][1]==='support'));
-    if(!pool.length)pool=all.filter(k=>foes[k][1]==='melee'?frontCount<3:rearCount<2&&!(supportCount&&foes[k][1]==='support'));
-    const fresh=pool.filter(k=>!kinds.includes(k));let k=pick(fresh.length&&random()<.78?fresh:pool);kinds.push(k);
-    if(foes[k][1]==='melee')frontCount++;else{rearCount++;if(foes[k][1]==='support')supportCount++;}
-   }
-   const members=kinds.map(k=>({k,scale:foes[k][1]==='melee'?.87:.72}));
-   return {members,threat:members.reduce((sum,m)=>sum+foes[m.k][2],0)};
-  });
-  const statCount=Math.min(e,Math.max(0,(depth<2?1:2)+(random()<.36?(random()<.5?-1:1):0)));
-  return {groups,eventCount:e,statCount};
- }
  function forestPreview(n){
   stopForest();const theme=expeditionThemes[n.b[0]]||null,previewTier=worldDifficulty(n);
   detail.innerHTML='<div class="stack atlas-detail"><div class="row spread"><span class="eyebrow">Admin · '+esc(levels[previewTier][0])+' · Combat preview</span><button class="small ghost" data-cr="detailClose">×</button></div><h2 id="crDetailTitle">'+esc(n.b[0])+'</h2>'+(n.previewTier!=null?'<label>Difficulty <select data-world-preview-live>'+worldTierOptions(previewTier)+'</select></label>':'')+'<canvas width="960" height="480" style="width:100%;height:auto;border-radius:8px" aria-label="'+esc(n.b[0])+' walkthrough"></canvas><div class="expedition-layout" style="width:100%;margin:0"><div class="row spread"><small>Expedition progress</small><b class="gold" data-forest-percent>0%</b></div><div class="route-scale"><div class="bar progress"><i data-forest-fill style="width:0%"></i></div><div class="route-trail" data-forest-trail style="--route-lanes:4"></div></div></div><div data-forest-combat class="expedition-layout" style="width:100%;margin:0" hidden></div><div data-forest-event class="event-panel" hidden></div><small data-forest-status style="display:block;height:3.2em;overflow:hidden;line-height:1.4">Walking · 200% speed · Invulnerable</small><div class="row"><button class="ghost" data-cr="forestPause">Pause</button><button class="ghost" data-cr="forestRestart">Restart</button><button class="primary" data-cr="detailClose">Close</button></div></div>';
@@ -10535,11 +10535,9 @@ function crossroadsLab(){
   if(theme){events.splice(0,events.length,...theme.events.filter(entry=>typeof entry==='string'&&entry.split('|').length===3).map((entry,i)=>{const [name,desc,result]=entry.split('|');return {type:'discovery',name,desc,result,visual:'theme'+i}}));wonders.splice(0,wonders.length);checks.forEach((v,i)=>{const action=theme.checks[i];Object.assign(v,{name:action,action,desc:'The way through '+n.b[0]+' demands '+v.stat+'.',pass:'You overcome the challenge.',fail:'You struggle but find a way onward.',visual:'themeCheck'})})}
   const mapDepth=Math.max(0,Math.min(4,n.previewDepth??session.rows.findIndex(row=>row.includes(n))));
   const routeRandom=prng(Math.floor(Math.random()*2147483647)),shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(routeRandom()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-  const plan=crEncounterPlan(n.b[0],mapDepth,previewTier,foes,routeRandom),combat=shuffle(plan.groups),availableEvents=shuffle([...events,...wonders]);
+  const plan=crEncounterPlan(n.b[0],mapDepth,previewTier,foes,routeRandom),availableEvents=shuffle([...events,...wonders]);
   const statCount=Math.max(plan.statCount,plan.eventCount-availableEvents.length),nonCombat=shuffle([...shuffle(checks).slice(0,statCount),...availableEvents.slice(0,plan.eventCount-statCount)]);
-  // Vary sequence too, but do not place more than two combat stops consecutively if an event remains.
-  const selected=shuffle([...combat,...nonCombat]);
-  for(let i=2;i<selected.length;i++)if(selected[i].members&&selected[i-1].members&&selected[i-2].members){let j=selected.findIndex((v,k)=>k>i&&!v.members);if(j>=0)[selected[i],selected[j]]=[selected[j],selected[i]];}
+  const selected=crossroadsOrderEncounters(plan.groups,nonCombat,routeRandom);
   const spacing=[290,300,310,330,350][mapDepth];
   // Random gaps can cluster encounters or leave long quiet stretches without increasing total travel.
   const weights=Array.from({length:selected.length},()=>{const roll=routeRandom();return roll<.28?.04+routeRandom()*.21:roll<.78?.55+routeRandom()*.85:1.6+routeRandom()*1.8});
@@ -10560,7 +10558,7 @@ function crossroadsLab(){
   detail.querySelector('[data-cr="forestRestart"]').onclick=()=>forestPreview(n);
   fleeButton.onclick=()=>{if(mapCombat&&!paused&&battle?.members.some(m=>m.hp>0)&&fleeCrossroadsMap(mapSession))crossLoot.length=0;};
   const liveTier=detail.querySelector('[data-world-preview-live]');if(liveTier)liveTier.onchange=()=>{worldPreviewTier=Math.max(0,Math.min(3,Number(liveTier.value)||0));const next={...n,previewTier:worldPreviewTier};forestSelection=next;forestPreview(next)};
-  function formation(members,combat=false){let f=0,r=0;return members.map(m=>{let front=foes[m.k][1]==='melee';let slot=front?f++:r++,profile=combat?makeCrossroadsEnemy(n.b[0],foes[m.k][0],previewTier,mapDepth,groupRandom,members.length):{};return {...m,...profile,x:front?235+slot*74:350+slot*62,y:theme?177:front?190-slot*15:151-slot*12,hit:-10,attack:-10,next:time+(combat?Math.max(.35,1.05-profile.stats.AGI*.027):.55)+slot*.23,dead:-10}})}
+  function formation(members,combat=false){let f=0,r=0;const dense=members.length>=5,frontTotal=members.filter(m=>foes[m.k][1]==='melee').length;return members.map(m=>{let front=foes[m.k][1]==='melee';let slot=front?f++:r++,profile=combat?makeCrossroadsEnemy(n.b[0],foes[m.k][0],previewTier,mapDepth,groupRandom,members.length):{};let x=dense?(front?210+slot*Math.min(56,240/Math.max(1,frontTotal-1)):335+slot*76):(front?235+slot*74:350+slot*62);let y=dense?(front?190-slot*7:145-slot*13):theme?177:front?190-slot*15:151-slot*12;return {...m,...profile,x,y,hit:-10,attack:-10,next:time+(combat?Math.max(.35,1.05-profile.stats.AGI*.027):.55)+slot*.23,dead:-10}})}
   function number(x,y,label,color){fx.push({x,y,label,color,at:time})}
   const combatPanel=detail.querySelector('[data-forest-combat]');let shownBattle=null,combatTracks=[],combatValues=[];
   function updateForestCombat(){if(!battle){if(shownBattle){combatPanel.hidden=true;shownBattle=null;combatTracks=[];combatValues=[]}return}if(shownBattle!==battle){shownBattle=battle;combatPanel.hidden=false;combatPanel.innerHTML='<div class="current-encounter monster"><div class="encounter-heading"><span class="encounter-symbol" aria-hidden="true">'+routeIcons.monster[0]+'</span><div><h3>'+ (battle.members.length>1?'Monster group':esc(foes[battle.members[0].k][0]))+'</h3><small>Combat</small></div></div><div class="encounter-details"><div class="enemy-group-grid">'+battle.members.map((m,i)=>'<div class="group-enemy-card '+(foes[m.k][1]==='melee'?'front':'rear')+'"><b>'+esc(foes[m.k][0])+'</b>'+enemyHealthTrack(i)+'</div>').join('')+'</div></div></div>';combatTracks=Array.from(combatPanel.querySelectorAll('[data-enemy-hp]'));combatValues=[]}for(let i=0;i<combatTracks.length;i++){let m=battle.members[i];if(m&&combatValues[i]!==m.hp){combatValues[i]=m.hp;combatTracks[i].firstElementChild.style.width=Math.max(0,m.hp/m.max*100)+'%'}}}
@@ -11028,7 +11026,7 @@ function crossroadsLab(){
    for(let i=0;i<18+Math.floor(awakening*45+distance/totalDistance*25);i++){let x=(rng(i+500)*480+time*(2+i%3))%480,y=35+(rng(i+650)*135+time*(awakening>.3?8:1))%145;ellipse(c,x,y,.7+awakening*.6,.7+awakening*.6, distance/totalDistance>.5?'#b4e1bb88':'#d9d4a47a')}if(awakening>.45){for(let i=0;i<8;i++)leaf((rng(i+200)*480+time*5)%480,(time*19+i*37)%175,5,2,time*.5+i,'#a1a866')}
    }for(let f of fx){let age=time-f.at;c.save();c.globalAlpha=Math.max(0,1-age/1.05);if(f.label){c.font='bold 11px sans-serif';c.textAlign='center';c.strokeStyle='#18221a';c.lineWidth=2;c.strokeText(f.label,f.x,f.y-age*24);c.fillStyle=f.color;c.fillText(f.label,f.x,f.y-age*24)}else if(age<.55){let q=Math.min(1,age/.35),xx=f.from[0]+(f.to[0]-f.from[0])*q,yy=f.from[1]+(f.to[1]-f.from[1])*q-Math.sin(q*Math.PI)*14;if(f.kind==='slash'){c.strokeStyle=f.color;c.lineWidth=3*(1-age/.55);c.beginPath();c.arc(f.to[0]-10,f.to[1],20,-1.3,1.1);c.stroke()}else{line(c,[f.from,[xx,yy]],f.color+'66',1.2);ellipse(c,xx,yy,3,3,f.color)}}c.restore()}
    if(theme?.terrain==='storm'){let flash=stormPulse().flash;if(flash>0){c.save();c.globalAlpha=flash*.16;rect(c,0,0,480,240,'#c7e0ff');c.restore()}}
-   if(active){for(let m of active){if(m.hp<=0)continue;let w=active.length>1?54:70,x=m.x,y=59;rect(c,x-w/2-1,y,w+2,10,'#172522');rect(c,x-w/2,y+1,w,8,'#4e3031');let fill=w*Math.max(0,m.hp/m.max);rect(c,x-w/2,y+1,fill,8,grad(c,x,y+1,x,y+9,'#e3988d','#a64e4c'));rect(c,x-w/2,y+1,fill,1,'#efb1a3')}}
+   if(active){for(let m of active){if(m.hp<=0)continue;let w=active.length>=5?38:active.length>1?54:70,x=m.x,y=active.length>=5?(foes[m.k][1]==='melee'?69:52):59;rect(c,x-w/2-1,y,w+2,10,'#172522');rect(c,x-w/2,y+1,w,8,'#4e3031');let fill=w*Math.max(0,m.hp/m.max);rect(c,x-w/2,y+1,fill,8,grad(c,x,y+1,x,y+9,'#e3988d','#a64e4c'));rect(c,x-w/2,y+1,fill,1,'#efb1a3')}}
    const canFlee=mapCombat&&!!battle?.members.some(m=>m.hp>0);fleeButton.hidden=!canFlee;fleeButton.disabled=!canFlee||paused;
    if(distance>=totalDistance&&!lootComplete){lootComplete=true;testLoot(true)}if(now-previewUiAt>=100){previewUiAt=now;updateForestCombat();updateMeter();const nextStatus=distance>=totalDistance?(theme?n.b[0]+' cleared':'Forest cleared')+' · Expedition complete · Restart to test again':(paused?'Paused':battle?'Combat · Invulnerable':event?event.name:'Walking · 200% speed')+' · Encounter '+Math.min(stage+1,route.length)+'/'+route.length+(battle?' · '+battle.members.filter(m=>m.hp>0).length+' remaining':'');if(nextStatus!==previewStatus){previewStatus=nextStatus;status.textContent=nextStatus}}
    forestFrame=requestAnimationFrame(frame);
