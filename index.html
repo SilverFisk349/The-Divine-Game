@@ -3680,12 +3680,14 @@ function timberAchievementAdd(p,key,amount=1){if(accountMode!=='account')return;
  }
  function expansionRecordWorldClear(p,r,world,tier,stage){
   if(!expansionLiveRun(p,r)||!Object.hasOwn(crossroadsMonsterDefinitions,world)||!Number.isInteger(tier)||tier<0||tier>3||!Number.isInteger(stage)||stage<0||stage>4||r.crossroadsTier!==tier)return false;
-  const seen=r.expansionWorldAwards||={};if(Object.hasOwn(seen,stage))return false;seen[stage]=world;
+  const seen=r.expansionWorldAwards||={};if(Object.hasOwn(seen,stage))return false;
+  if(!crossroadsRewardEnter(p,r,world,tier,stage))return false;seen[stage]=world;
   const x=expansionProgress(p);(x.worlds[world]||={})[tier]=true;return true;
  }
  // Invoke at the native successful reward transaction, never when the preview finishes.
  function expansionRecordGuardianReward(p,r,tier,bricks){
   if(!expansionLiveRun(p,r)||r.expansionGuardianAwarded||r.crossroadsTier!==tier||!Number.isInteger(tier)||tier<0||tier>3||bricks!==[10,20,35,50][tier]||Object.keys(r.expansionWorldAwards||{}).length!==5)return false;
+  if(!crossroadsRewardEnter(p,r,'Brickwarden',tier,5))return false;
   r.expansionGuardianAwarded=true;const x=expansionProgress(p);x.boss[tier]=(x.boss[tier]||0)+1;x.bricks+=bricks;return true;
  }
  // Native event completion hook; preview events never call this.
@@ -3939,12 +3941,12 @@ function levelReady(){return !!state&&state.xp>=xpGoal()}
 // A first successful clearance establishes the history; later attempts count even
 // if abandoned, so repeatedly leaving before the end cannot bypass the reduction.
 const questRewardCurve=[[1,1,1],[.8,.95,1],[.65,.90,.95],[.55,.85,.90],[.45,.80,.85],[.35,.75,.80],[.28,.65,.70],[.20,.55,.60],[.15,.45,.50],[.10,.30,.35],[.05,.15,.20],[0,0,0]];
-function questRewardKey(r){return r?.roadStage?'road:'+r.roadStage:r?.questId?'quest:'+r.zone+':'+r.questId:null}
+function questRewardKey(r){return r?.crossroadsLive?null:r?.roadStage?'road:'+r.roadStage:r?.questId?'quest:'+r.zone+':'+r.questId:null}
 function questRewardPreviouslyCleared(p,r){
  if(r?.roadStage)return r.roadStage<=Math.max(Number(p.road?.best)||0,Number(p.achievementProgress?.roadCleared)||0,Number(r.roadCleared)||0);
  return !!(r?.questId&&atlasProgress(p,r.zone).completed[r.questId])
 }
-function questReplay(p,r){if(!r?.questId||r.roadStage)return false;if(typeof r.replayQuest!=='boolean')r.replayQuest=questRewardPreviouslyCleared(p,r);return r.replayQuest}
+function questReplay(p,r){if(r?.crossroadsLive||!r?.questId||r.roadStage)return false;if(typeof r.replayQuest!=='boolean')r.replayQuest=questRewardPreviouslyCleared(p,r);return r.replayQuest}
 function questRewardLedger(p){if(!p.questRewardHistory||typeof p.questRewardHistory!=='object'||Array.isArray(p.questRewardHistory))p.questRewardHistory={};return p.questRewardHistory}
 function questRewardBegin(p,r){
  const key=questRewardKey(r);if(!key)return null;
@@ -3966,7 +3968,34 @@ function questRewardComplete(p,r,day){
  questRewardLedger(p)[snapshot.key]={count:1,lastDay:Math.max(0,Math.floor(Number(day)||0))};
  // Keep this attempt's multiplier unchanged, even after the first clear.
 }
+// Crossroads uses the same hidden XP fatigue curve, keyed by biome and difficulty,
+// never by the randomized map, node, or seed. Count attempts before awarding XP,
+// including the first attempt if it ends in a retreat. Preview runs never write saves.
+function crossroadsRewardBegin(p,r,world,stage){
+ if(!p||!r?.crossroadsLive||r.preview||r.testOnly)return null;
+ const tier=r.crossroadsTier,prior=r.crossroadsReward;
+ world=world??r.crossroadsWorld??r.enemy?.crossroadsWorld??prior?.world;
+ if(!Number.isInteger(tier)||tier<0||tier>3||!(world==='Brickwarden'||Object.hasOwn(crossroadsMonsterDefinitions,world)))return null;
+ stage=stage??r.crossroadsStage??(prior?.world===world?prior.stage:Object.keys(r.expansionWorldAwards||{}).length);
+ if(!Number.isInteger(stage)||stage<0||stage>5)return null;
+ const key='crossroads:'+tier+':'+world;
+ if(prior?.key===key&&prior.stage===stage)return prior;
+ const history=questRewardLedger(p),day=Math.max(0,Math.floor(Number(p.days)||0)),entry=history[key];
+ let count=entry&&Number.isFinite(entry.count)&&Number.isFinite(entry.lastDay)?Math.max(0,Math.floor(entry.count)-Math.floor(Math.max(0,day-entry.lastDay)/10)):0;
+ count=Math.min(questRewardCurve.length-1,count);
+ history[key]={count:Math.min(questRewardCurve.length-1,count+1),lastDay:day+1};
+ return r.crossroadsReward={key,world,stage,count};
+}
+// Native runtime: call on each world entry, before combat/events or a save.
+// Re-entering the same stage after a reload is idempotent; a new map has a new run.
+function crossroadsRewardEnter(p,r,world,tier,stage){
+ if(!r?.crossroadsLive||r.preview||r.testOnly||r.crossroadsTier!==tier||!Number.isInteger(stage)||stage<0||stage>5)return null;
+ const snapshot=crossroadsRewardBegin(p,r,world,stage);
+ if(snapshot){r.crossroadsWorld=world;r.crossroadsStage=stage;}
+ return snapshot;
+}
 function questRewardProfile(p,r){
+ if(r?.crossroadsLive){const snapshot=crossroadsRewardBegin(p,r);return {xp:snapshot?questRewardCurve[snapshot.count][0]:0,loot:1,gold:1};}
  const snapshot=questRewardBegin(p,r),row=questRewardCurve[snapshot?.count||0]||questRewardCurve.at(-1);
  // Boss quests retain more of their rewards while still reaching zero.
  const boss=r?.questTier==='boss',factor=n=>boss?Math.sqrt(n):n;
