@@ -4391,9 +4391,25 @@ function brickQuestNeed(p){if(!p)return false;const f=p.homePhaseTwo,stock=Math.
 function brickQuestAvailable(p,i=2,preview=false){return i===2&&(preview||brickQuestEnabled()&&!p.crossroadsUnlocked&&brickQuestNeed(p)&&atlasUnlocked(p,2));}
 function brickQuestNode(nodes){const candidates=[[87,49],[15,49],[68,15],[33,86],[83,90],[17,12],[50,44]];const gap=([x,y])=>Math.min(Infinity,...nodes.map(n=>Math.hypot((x-n.x)*1.5,y-n.y)));const [x,y]=candidates.reduce((a,b)=>gap(b)>gap(a)?b:a);return {q:brickQuestDefinition,tier:'brickQuest',x,y,heavy:false};}
 function brickQuestHint(p){if(!brickQuestEnabled()||!brickQuestNeed(p))return '';return brickQuestHintMarkup(p);}
-function brickQuestHintMarkup(p,preview=false){const unlocked=!!p.crossroadsUnlocked,ruins=preview||atlasUnlocked(p,2),act=preview?' data-bq-preview-map':' data-act="atlasOpen:2"';return '<div class="brick-quest-hint stack"><b>🧱 '+(unlocked?'Bricks · The Crossroads':'Bricks needed')+'</b><small>'+ (unlocked?'Bricks can be earned by defeating the Brickwarden in The Crossroads.':ruins?'Search the Old Ruins for Quest for Bricks. Look for the dotted ring on the map.':'Unlock the Old Ruins to search for Quest for Bricks.')+'</small>'+(!unlocked&&ruins?'<button class="small ghost"'+act+'>Find Quest for Bricks ›</button>':'')+'</div>';}
-function brickQuestResourceMarkup(p){const original=phaseTwoBrickMarkup(p);if(!brickQuestEnabled()||original)return original;return brickQuestNeed(p)||p.crossroadsUnlocked||Number(p.bricks)>0?'<span class="settlement-wood'+(p.bricks?'':' empty')+'">🧱 <b>'+Math.max(0,Math.floor(Number(p.bricks)||0))+'</b> bricks</span>':'';}
-function brickQuestHomeMarkup(p){let markup=phaseTwoHomeMarkup(p);if(!brickQuestEnabled()||!brickQuestNeed(p)||!markup)return markup;return markup.replace(/<p[^>]*>The developers are still making bricks![\s\S]*?<\/p>/, '').replace(/<\/div>$/,()=>brickQuestHintMarkup(p)+'</div>');}
+function brickQuestHintMarkup(p,preview=false){
+ const unlocked=!!p.crossroadsUnlocked,ruins=preview||atlasUnlocked(p,2);
+ const act=preview?' data-bq-preview-map':unlocked?' data-act="crossroadsOpen"':' data-act="atlasOpen:2"';
+ const home=p.homePhaseTwo,stock=Math.max(0,Math.floor(Number(p.bricks)||0)),remaining=home&&(home.stage==='waiting'||home.stage==='building'&&p.homeBuild?.bricksShown)?Math.max(0,phaseTwoBricksRequired-Math.max(0,Number(home.bricks)||0)-stock):0;
+ return '<div class="brick-quest-hint stack"><b>🧱 '+(unlocked?'Bricks · The Crossroads':'Bricks needed')+'</b>'+
+ (remaining?'<small>Your residence still needs '+remaining+' bricks to complete construction.</small>':'')+
+ '<small>'+(unlocked?'Defeat the Brickwarden at the end of The Crossroads to earn bricks.':ruins?'Search the Old Ruins for Quest for Bricks. Look for the dotted ring on the map.':'Unlock the Old Ruins to search for Quest for Bricks.')+'</small>'+
+ (unlocked&&!preview?'<button class="small ghost"'+act+'>Open The Crossroads ›</button>':!unlocked&&ruins?'<button class="small ghost"'+act+'>Find Quest for Bricks ›</button>':'')+'</div>';
+}
+function brickQuestResourceMarkup(p){
+ const original=phaseTwoBrickMarkup(p);if(!brickQuestEnabled()||original)return original;
+ return brickQuestNeed(p)||p.crossroadsUnlocked||Number(p.bricks)>0?'<span class="settlement-wood'+(p.bricks?'':' empty')+'">🧱 <b>'+Math.max(0,Math.floor(Number(p.bricks)||0))+'</b> bricks</span>':'';
+}
+function brickQuestHomeMarkup(p){
+ let markup=phaseTwoHomeMarkup(p);if(!brickQuestEnabled()||!markup)return markup;
+ // Never show the development placeholder after the expansion is enabled.
+ markup=markup.replace(/<p[^>]*>The developers are still making bricks![\s\S]*?<\/p>/,'').replace('Construction is paused until bricks become available.','Construction is paused while your villagers await the remaining bricks.');
+ return brickQuestNeed(p)?markup.replace(/<\/div>$/,()=>brickQuestHintMarkup(p)+'</div>'):markup;
+}
 function brickQuestComplete(p,r,won){if(!brickQuestEnabled()||!won||r.questId!==brickQuestId||r.zone!==2||!r.brickQuestGateFound||p.crossroadsUnlocked)return false;p.crossroadsUnlocked=true;p.bricks=Math.max(0,Math.floor(Number(p.bricks)||0));return true;}
 function atlasBoard(p,i,preview=false){
  if(!Number.isInteger(i)||!atlasAreas[i]||!atlasUnlocked(p,i))return [];
